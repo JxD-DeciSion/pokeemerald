@@ -40,6 +40,7 @@
 #include "palette.h"
 #include "play_time.h"
 #include "random.h"
+#include "rng_hud.h"
 #include "roamer.h"
 #include "rotating_gate.h"
 #include "safari_zone.h"
@@ -1473,6 +1474,7 @@ static void OverworldBasic(void)
     UpdatePaletteFade();
     UpdateTilesetAnimations();
     DoScheduledBgTilemapCopiesToVram();
+    RngHud_Draw();
 }
 
 // This CB2 is used when starting

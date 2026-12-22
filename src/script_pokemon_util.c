@@ -17,6 +17,7 @@
 #include "pokedex.h"
 #include "pokemon.h"
 #include "random.h"
+#include "rng_hud.h"
 #include "script.h"
 #include "sprite.h"
 #include "string_util.h"
@@ -65,7 +66,9 @@ u8 ScriptGiveMon(u16 species, u8 level, u16 item, u32 unused1, u32 unused2, u8 u
     u8 heldItem[2];
     struct Pokemon mon;
 
+    RngHud_BeginHit();
     CreateMon(&mon, species, level, USE_RANDOM_IVS, FALSE, 0, OT_ID_PLAYER_ID, 0);
+    RngHud_EndHit(&mon);
     heldItem[0] = item;
     heldItem[1] = item >> 8;
     SetMonData(&mon, MON_DATA_HELD_ITEM, heldItem);
@@ -139,7 +142,9 @@ void CreateScriptedWildMon(u16 species, u8 level, u16 item)
     u8 heldItem[2];
 
     ZeroEnemyPartyMons();
+    RngHud_BeginHit();
     CreateMon(&gEnemyParty[0], species, level, USE_RANDOM_IVS, 0, 0, OT_ID_PLAYER_ID, 0);
+    RngHud_EndHit(&gEnemyParty[0]);
     if (item)
     {
         heldItem[0] = item;

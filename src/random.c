@@ -3,6 +3,7 @@
 
 EWRAM_DATA static u8 sUnknown = 0;
 EWRAM_DATA static u32 sRandCount = 0;
+EWRAM_DATA u16 gRngSeed = 0;
 
 // IWRAM common
 COMMON_DATA u32 gRngValue = 0;
@@ -18,6 +19,7 @@ u16 Random(void)
 void SeedRng(u16 seed)
 {
     gRngValue = seed;
+    gRngSeed = seed;
     sUnknown = 0;
 }
 

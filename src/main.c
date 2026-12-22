@@ -11,6 +11,7 @@
 #include "overworld.h"
 #include "play_time.h"
 #include "random.h"
+#include "rng_hud.h"
 #include "dma3.h"
 #include "gba/flash_internal.h"
 #include "load_save.h"
@@ -131,6 +132,7 @@ void AgbMain(void)
     for (;;)
     {
         ReadKeys();
+        RngHud_HandleInput();
 
         if (gSoftResetDisabled == FALSE
          && JOY_HELD_RAW(A_BUTTON)
@@ -365,6 +367,7 @@ static void VBlankIntr(void)
     if (!gMain.inBattle || !(gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_FRONTIER | BATTLE_TYPE_RECORDED)))
         Random();
 
+    RngHud_VBlank(); // After Random, so that the RNG advances at the same time as in the original
     UpdateWirelessStatusIndicatorSprite();
 
     INTR_CHECK |= INTR_FLAG_VBLANK;

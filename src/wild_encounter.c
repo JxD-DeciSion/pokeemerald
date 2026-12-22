@@ -11,6 +11,7 @@
 #include "pokeblock.h"
 #include "pokemon.h"
 #include "random.h"
+#include "rng_hud.h"
 #include "roamer.h"
 #include "safari_zone.h"
 #include "script.h"
@@ -424,6 +425,7 @@ static bool8 TryGenerateWildMon(const struct WildPokemonInfo *wildMonInfo, u8 ar
     u8 wildMonIndex = 0;
     u8 level;
 
+    RngHud_BeginHit();
     switch (area)
     {
     case WILD_AREA_LAND:
@@ -452,15 +454,21 @@ static bool8 TryGenerateWildMon(const struct WildPokemonInfo *wildMonInfo, u8 ar
         return FALSE;
 
     CreateWildMon(wildMonInfo->wildPokemon[wildMonIndex].species, level);
+    RngHud_EndHit(&gEnemyParty[0]);
     return TRUE;
 }
 
 static u16 GenerateFishingWildMon(const struct WildPokemonInfo *wildMonInfo, u8 rod)
 {
-    u8 wildMonIndex = ChooseWildMonIndex_Fishing(rod);
-    u8 level = ChooseWildMonLevel(&wildMonInfo->wildPokemon[wildMonIndex]);
+    u8 wildMonIndex;
+    u8 level;
+
+    RngHud_BeginHit();
+    wildMonIndex = ChooseWildMonIndex_Fishing(rod);
+    level = ChooseWildMonLevel(&wildMonInfo->wildPokemon[wildMonIndex]);
 
     CreateWildMon(wildMonInfo->wildPokemon[wildMonIndex].species, level);
+    RngHud_EndHit(&gEnemyParty[0]);
     return wildMonInfo->wildPokemon[wildMonIndex].species;
 }
 
@@ -471,7 +479,9 @@ static bool8 SetUpMassOutbreakEncounter(u8 flags)
     if (flags & WILD_CHECK_REPEL && !IsWildLevelAllowedByRepel(gSaveBlock1Ptr->outbreakPokemonLevel))
         return FALSE;
 
+    RngHud_BeginHit();
     CreateWildMon(gSaveBlock1Ptr->outbreakPokemonSpecies, gSaveBlock1Ptr->outbreakPokemonLevel);
+    RngHud_EndHit(&gEnemyParty[0]);
     for (i = 0; i < MAX_MON_MOVES; i++)
         SetMonMoveSlot(&gEnemyParty[0], gSaveBlock1Ptr->outbreakPokemonMoves[i], i);
 
@@ -783,10 +793,13 @@ void FishingWildEncounter(u8 rod)
 
     if (CheckFeebas() == TRUE)
     {
-        u8 level = ChooseWildMonLevel(&sWildFeebas);
+        u8 level;
 
+        RngHud_BeginHit();
+        level = ChooseWildMonLevel(&sWildFeebas);
         species = sWildFeebas.species;
         CreateWildMon(species, level);
+        RngHud_EndHit(&gEnemyParty[0]);
     }
     else
     {
