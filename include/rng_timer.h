@@ -15,7 +15,13 @@ u32 RngTimer_GetInterval(void); // Between two signals
 u32 RngTimer_GetSignal(void); // For flashing along with the sound
 bool32 RngTimer_IsTraining(void);
 
-// How much earlier the final signal has to be, in advances
+// How much earlier than the button press the final signal has to be, in advances.
+// This is the reaction time, corrected by the shift that the player chose.
+s32 RngTimer_GetLead(void);
+u8 *RngTimer_AddShift(u8 *dest);
+void RngTimer_ChangeShift(s32 change);
+
+// How late the player presses the button after the final signal. The shift makes no difference to it.
 s32 RngTimer_GetReaction(void);
 void RngTimer_AddReaction(s32 reaction);
 void RngTimer_CopyToSave(void);

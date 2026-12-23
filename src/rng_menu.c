@@ -108,7 +108,9 @@ static const u8 sText_Hidden[] = _("HIDDEN");
 static const u8 sText_NothingFound[] = _("NOTHING FOUND");
 static const u8 sText_HasStarter[] = _("YOU ALREADY HAVE YOUR STARTER");
 static const u8 sText_NoTarget[] = _("NONE");
-static const u8 sText_FrameHelp[] = _("A:ENTER A FRAME  SELECT:NO TARGET");
+static const u8 sText_FrameHelp[] = _("A:ENTER  LEFT/RIGHT:SHIFT  SELECT:NONE");
+static const u8 sText_NoShift[] = _("   ");
+static const u8 sText_Shift[] = _("SHIFT");
 static const u8 sText_FrameEditHelp[] = _("CONTROL PAD:CHANGE  A:OK  B:CANCEL");
 static const u8 sText_NoFrame[] = _("SEARCH FOR EGGS INSTEAD");
 static const u8 sText_NoId[] = _("ENTER TID AND SID TO FIND SHINY ONES");
@@ -387,8 +389,10 @@ static u8 *AddItemValue(u8 *dest, u32 item)
         if (sIsEditingFrame)
             return RngText_AddDecimal(dest, sFrame, RNG_FRAME_DIGITS);
         if (!gSaveBlock1Ptr->rngTarget.active)
-            return RngText_AddString(dest, sText_NoTarget);
-        return RngText_AddDecimal(dest, gSaveBlock1Ptr->rngTarget.advances, RNG_FRAME_DIGITS);
+            dest = RngText_AddString(RngText_AddString(dest, sText_NoTarget) - 1, sText_NoShift);
+        else
+            dest = RngText_AddDecimal(dest, gSaveBlock1Ptr->rngTarget.advances, RNG_FRAME_DIGITS);
+        return RngTimer_AddShift(RngText_AddString(dest, sText_Shift));
     case ITEM_REACTION:
         return RngTimer_AddMenuValue(dest);
     case ITEM_DISPLAY:
@@ -981,8 +985,10 @@ static void ChangeItem(s32 change)
     case ITEM_REACTION:
     case ITEM_TRAINER_ID:
     case ITEM_SEARCH:
-    case ITEM_TARGET:
         return;
+    case ITEM_TARGET:
+        RngTimer_ChangeShift(change);
+        break;
     default:
         sFilter.minIvs[sCursor - ITEM_FIRST_IV] = RngMenu_Cycle(sFilter.minIvs[sCursor - ITEM_FIRST_IV], MAX_PER_STAT_IVS + 1, change);
         break;

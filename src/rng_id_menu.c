@@ -65,7 +65,9 @@ static const u8 sText_Unknown[] = _("UNKNOWN");
 static const u8 sText_EnterInfo[] = _("USED TO FIND SHINY POKEMON");
 static const u8 sText_EnterHelp[] = _("A:CHANGE  SELECT:UNKNOWN  B:BACK");
 static const u8 sText_NoTarget[] = _("NONE");
-static const u8 sText_FrameHelp[] = _("A:ENTER A FRAME  SELECT:NO TARGET");
+static const u8 sText_FrameHelp[] = _("A:ENTER  LEFT/RIGHT:SHIFT  SELECT:NONE");
+static const u8 sText_NoShift[] = _("   ");
+static const u8 sText_Shift[] = _("SHIFT");
 static const u8 sText_EditHelp[] = _("CONTROL PAD:CHANGE  A:OK");
 static const u8 sText_ResultHelp[] = _("A:SET TARGET  B:BACK  R:MORE");
 
@@ -132,8 +134,12 @@ static u8 *AddItemValue(u8 *dest, u32 item)
     if (item == ITEM_FRAME)
     {
         if (!sIsEditing && !RngId_IsTargetSet())
-            return RngText_AddString(dest, sText_NoTarget);
-        return RngText_AddDecimal(dest, sIsEditing ? sFrame : RngId_GetTargetFrame(), RNG_FRAME_DIGITS);
+            dest = RngText_AddString(RngText_AddString(dest, sText_NoTarget) - 1, sText_NoShift);
+        else
+            dest = RngText_AddDecimal(dest, sIsEditing ? sFrame : RngId_GetTargetFrame(), RNG_FRAME_DIGITS);
+        if (sIsEditing)
+            return dest;
+        return RngTimer_AddShift(RngText_AddString(dest, sText_Shift));
     }
     if (!*GetItemFlag(item))
         return RngText_AddString(dest, sIsEntering ? sText_Unknown : sText_Any);
@@ -378,6 +384,12 @@ static void Task_Filters(u8 taskId)
     {
         PlaySE(SE_SELECT);
         RngId_ClearTarget();
+        DrawItem(ITEM_FRAME);
+    }
+    else if (JOY_REPEAT(DPAD_LEFT | DPAD_RIGHT) && sCursor == ITEM_FRAME)
+    {
+        PlaySE(SE_SELECT);
+        RngTimer_ChangeShift((gMain.newAndRepeatedKeys & DPAD_RIGHT) ? 1 : -1);
         DrawItem(ITEM_FRAME);
     }
     else if (JOY_NEW(A_BUTTON) && sCursor < ITEM_REACTION)

@@ -194,9 +194,12 @@ void RngHud_CancelHit(void)
 
 static void LearnReaction(u32 bestPress)
 {
-    u32 finalSignal = bestPress - RngTimer_GetReaction();
+    u32 finalSignal = bestPress - RngTimer_GetLead();
 
-    RngTimer_AddReaction(sPressAdvances - finalSignal);
+    // The player is correcting the signal by hand. If the average changed at the same time,
+    // the same shift would lead to another result on each attempt.
+    if (RngTimer_GetLead() == RngTimer_GetReaction())
+        RngTimer_AddReaction(sPressAdvances - finalSignal);
 }
 
 static void FinishHit(u32 personality)
@@ -299,13 +302,13 @@ static bool32 GetRemaining(u32 advances, s32 *remaining)
     {
         if (!RngId_GetTarget(&target, &id))
             return FALSE;
-        *remaining = target - RngId_GetDelay() - advances - RngTimer_GetReaction();
+        *remaining = target - RngId_GetDelay() - advances - RngTimer_GetLead();
         return TRUE;
     }
 
     if (!IsTargetValid())
         return FALSE;
-    *remaining = GetAdvancesToPress(advances) - RngTimer_GetReaction();
+    *remaining = GetAdvancesToPress(advances) - RngTimer_GetLead();
     return TRUE;
 }
 
@@ -432,6 +435,15 @@ static u8 *AddRemaining(u8 *dest, s32 remaining)
         return RngText_AddString(dest, sText_Passed);
 }
 
+// With the shift of the signals, if there is one
+static u8 *AddTargetFrame(u8 *dest, u32 target)
+{
+    dest = RngText_AddDecimal(dest, target, 7);
+    if (RngTimer_GetLead() != RngTimer_GetReaction())
+        dest = RngTimer_AddShift(dest - 1);
+    return dest;
+}
+
 static void DrawIdTargetRow(u32 advances)
 {
     u8 text[RNG_TEXT_COLUMNS + 1];
@@ -444,7 +456,7 @@ static void DrawIdTargetRow(u32 advances)
     if (GetRemaining(advances, &remaining))
     {
         RngId_GetTarget(&target, &id);
-        end = RngText_AddDecimal(end, target, 7);
+        end = AddTargetFrame(end, target);
         end = RngText_AddString(end, RngId_IsAimingForSid() ? sText_Sid : sText_Tid);
         end = RngText_AddDecimal(end, id, 5);
         end = AddRemaining(end, remaining);
@@ -471,7 +483,7 @@ static void DrawTargetRow(u32 advances)
     if (sFindingEgg)
         end = RngText_AddString(end, sText_Searching);
     else
-        end = RngText_AddDecimal(end, target->advances, 7);
+        end = AddTargetFrame(end, target->advances);
 
     if (sFindingEgg)
     {
@@ -480,7 +492,7 @@ static void DrawTargetRow(u32 advances)
     }
     else if (IsTargetValid())
     {
-        end = AddRemaining(end, GetAdvancesToPress(advances) - RngTimer_GetReaction());
+        end = AddRemaining(end, GetAdvancesToPress(advances) - RngTimer_GetLead());
         if (target->type == RNG_TYPE_EGG)
         {
             end = RngText_AddString(end, sText_Steps);

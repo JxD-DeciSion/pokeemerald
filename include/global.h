@@ -802,6 +802,7 @@ struct RngSignals
 {
     u8 warnings;                // Signals before the final one
     u8 interval;                // In advances
+    s8 shift;                   // How much later than calculated the final signal comes, in advances
 };
 
 // What the RNG search looks for

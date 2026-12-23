@@ -24,6 +24,8 @@
 #define MAX_INTERVAL     120
 #define INTERVAL_STEP    3
 
+#define MAX_SHIFT 99
+
 // Other things in the game use up advances too, which makes the time between two signals shorter.
 // With all but the shortest intervals, it still is at least half a second.
 #define MAX_SHORTENING 4
@@ -203,6 +205,28 @@ s32 RngTimer_GetReaction(void)
     for (i = 0; i < data->count; i++)
         sum += data->times[i];
     return sum / data->count;
+}
+
+s32 RngTimer_GetLead(void)
+{
+    return RngTimer_GetReaction() - GetKept()->signals.shift;
+}
+
+u8 *RngTimer_AddShift(u8 *dest)
+{
+    s32 shift = GetKept()->signals.shift;
+
+    *dest++ = (shift < 0) ? CHAR_HYPHEN : CHAR_PLUS;
+    return RngText_AddDecimal(dest, abs(shift), 2);
+}
+
+void RngTimer_ChangeShift(s32 change)
+{
+    s32 shift = GetKept()->signals.shift + change;
+
+    if (abs(shift) <= MAX_SHIFT)
+        GetKept()->signals.shift = shift;
+    RngTimer_CopyToSave();
 }
 
 void RngTimer_AddReaction(s32 reaction)

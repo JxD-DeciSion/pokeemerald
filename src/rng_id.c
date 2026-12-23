@@ -24,7 +24,7 @@
 
 // After missing the SID, the next chance is at least this far away
 #define NEXT_CHANCE_WAIT 300
-#define MISSED_AFTER     (SID_DELAY + 150) // The target has to stay until the ID is decided
+#define MISSED_AFTER     (SID_DELAY + 250) // The target has to stay until the ID is decided
 
 #define ADVANCES_PER_CHECK 32
 
