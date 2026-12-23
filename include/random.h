@@ -21,4 +21,9 @@ u16 Random2(void);
 void SeedRng(u16 seed);
 void SeedRng2(u16 seed);
 
+//Keep VBlank from advancing the RNG in between
+void LockRngFromVBlank(void);
+void UnlockRngFromVBlank(void);
+void AdvanceRngOnVBlank(void);
+
 #endif // GUARD_RANDOM_H

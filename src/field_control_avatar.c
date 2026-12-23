@@ -20,6 +20,7 @@
 #include "metatile_behavior.h"
 #include "overworld.h"
 #include "pokemon.h"
+#include "rng_menu.h"
 #include "safari_zone.h"
 #include "script.h"
 #include "secret_base.h"
@@ -179,6 +180,12 @@ int ProcessPlayerFieldInput(struct FieldInput *input)
     }
     if (input->pressedAButton && TrySetupDiveDownScript() == TRUE)
         return TRUE;
+    if (input->pressedStartButton && JOY_HELD(R_BUTTON) && !IsOverworldLinkActive())
+    {
+        PlaySE(SE_WIN_OPEN);
+        OpenRngMenu();
+        return TRUE;
+    }
     if (input->pressedStartButton)
     {
         PlaySE(SE_WIN_OPEN);

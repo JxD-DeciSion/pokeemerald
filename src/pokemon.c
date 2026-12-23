@@ -2778,7 +2778,7 @@ void CreateEnemyEventMon(void)
     s32 itemId = gSpecialVar_0x8006;
 
     ZeroEnemyPartyMons();
-    RngHud_BeginHit();
+    RngHud_BeginHit(RNG_TYPE_STATIC);
     CreateEventMon(&gEnemyParty[0], species, level, USE_RANDOM_IVS, FALSE, 0, OT_ID_PLAYER_ID, 0);
     RngHud_EndHit(&gEnemyParty[0]);
     if (itemId)

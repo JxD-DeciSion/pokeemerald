@@ -89,7 +89,7 @@ static void CreateInitialRoamerMon(bool16 createLatios)
     else
         ROAMER->species = SPECIES_LATIOS;
 
-    RngHud_BeginHit();
+    RngHud_BeginHit(RNG_TYPE_STATIC);
     CreateMon(&gEnemyParty[0], ROAMER->species, 40, USE_RANDOM_IVS, FALSE, 0, OT_ID_PLAYER_ID, 0);
     RngHud_EndHit(&gEnemyParty[0]);
     ROAMER->level = 40;

@@ -15,6 +15,7 @@
 #include "constants/maps.h"
 #include "constants/pokemon.h"
 #include "constants/easy_chat.h"
+#include "constants/rng.h"
 #include "constants/trainer_hill.h"
 
 // Prevent cross-jump optimization.
@@ -786,6 +787,17 @@ struct DaycareMon
     u32 steps;
 };
 
+// The RNG advance that the player is aiming for
+struct RngTarget
+{
+    u32 advances;
+    u32 eggDifference;          // Only for RNG_TYPE_EGG
+    u16 seed;
+    bool8 active;
+    u8 type;
+    u16 delays[RNG_TYPE_COUNT]; // Advances from the button press to the Pokémon, for each type
+};
+
 struct DayCare
 {
     struct DaycareMon mons[DAYCARE_MON_COUNT];
@@ -1064,7 +1076,8 @@ struct SaveBlock1
     /*0x31DC*/ struct Roamer roamer;
     /*0x31F8*/ struct EnigmaBerry enigmaBerry;
     /*0x322C*/ struct MysteryGiftSave mysteryGift;
-    /*0x3598*/ u8 unused_3598[0x180];
+    /*0x3598*/ struct RngTarget rngTarget;
+    /*0x35B8*/ u8 unused_35B8[0x180 - sizeof(struct RngTarget)];
     /*0x3718*/ u32 trainerHillTimes[NUM_TRAINER_HILL_MODES];
     /*0x3728*/ struct RamScript ramScript;
     /*0x3B14*/ struct RecordMixingGift recordMixingGift;

@@ -132,7 +132,7 @@ void AgbMain(void)
     for (;;)
     {
         ReadKeys();
-        RngHud_HandleInput();
+        RngHud_Update();
 
         if (gSoftResetDisabled == FALSE
          && JOY_HELD_RAW(A_BUTTON)
@@ -365,9 +365,9 @@ static void VBlankIntr(void)
     TryReceiveLinkBattleData();
 
     if (!gMain.inBattle || !(gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_FRONTIER | BATTLE_TYPE_RECORDED)))
-        Random();
+        AdvanceRngOnVBlank();
 
-    RngHud_VBlank(); // After Random, so that the RNG advances at the same time as in the original
+    RngHud_VBlank(); // After that, so that the RNG advances at the same time as in the original
     UpdateWirelessStatusIndicatorSprite();
 
     INTR_CHECK |= INTR_FLAG_VBLANK;

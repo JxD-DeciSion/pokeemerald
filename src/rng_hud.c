@@ -1,20 +1,22 @@
 #include "global.h"
+#include "daycare.h"
 #include "main.h"
 #include "pokemon.h"
 #include "pokemon_summary_screen.h"
 #include "random.h"
 #include "rng_hud.h"
+#include "rng_search.h"
+#include "rng_text.h"
+#include "sound.h"
 #include "sprite.h"
-#include "string_util.h"
 #include "constants/characters.h"
 #include "constants/rgb.h"
+#include "constants/songs.h"
 
 // The display is made of rows of 32x8 sprites that are written to VRAM and OAM directly.
 // It uses the last OAM entries and OBJ tiles, which the sprite system doesn't reach on the
 // screens that call RngHud_Draw. If the tiles do get allocated the display hides itself.
 
-#define CHAR_WIDTH        6
-#define ROW_CHARS         (DISPLAY_WIDTH / CHAR_WIDTH)
 #define SPRITE_WIDTH      32
 #define SPRITES_PER_ROW   (DISPLAY_WIDTH / SPRITE_WIDTH + 1)
 #define TILES_PER_SPRITE  (SPRITE_WIDTH / TILE_WIDTH)
@@ -31,8 +33,18 @@
 #define TOGGLE_HOLD       R_BUTTON
 #define TOGGLE_PRESS      SELECT_BUTTON
 
+// The countdown to a target is this many signals, and the last one is on the target
+#define SIGNAL_COUNT      5
+#define SIGNAL_INTERVAL   30
+#define FLASH_LENGTH      8
+#define ADVANCES_PER_SECOND 60
+
+// Anything longer isn't a reaction to the last button press
+#define MAX_DELAY         1800
+
 enum {
     ROW_RNG,
+    ROW_TARGET,
     ROW_HIT,
     ROW_IVS,
     ROW_COUNT
@@ -41,95 +53,53 @@ enum {
 struct RngHit
 {
     bool8 exists;
+    bool8 hasTarget;
     bool8 isShiny;
+    u8 type;
     u32 advances;
     u32 personality;
-    u8 ivs[NUM_STATS]; // In display order
+    s32 offset;         // From the target
+    u8 ivs[NUM_STATS];  // In the order of gRngIvOrder
 };
 
 static EWRAM_DATA struct RngHit sHit = {0};
-static EWRAM_DATA u32 sHitStartState = 0;
+static EWRAM_DATA u8 sPendingType = 0;
+static EWRAM_DATA u32 sPendingAdvances = 0;
+static EWRAM_DATA u32 sPressAdvances = 0;     // At the last press of A
+static EWRAM_DATA u32 sStepAdvances = 0;      // At the last press of the D-Pad
+static EWRAM_DATA u8 sSignalsLeft = 0;
+static EWRAM_DATA u8 sFlashTimer = 0;
+static EWRAM_DATA bool8 sFindingEgg = FALSE;
+static EWRAM_DATA u32 sFindingEggDifference = 0;
 static EWRAM_DATA bool8 sHidden = FALSE;      // Turned off by the player
 static EWRAM_DATA bool8 sDrawn = FALSE;       // RngHud_Draw ran in this main loop iteration
 static EWRAM_DATA bool8 sVisible = FALSE;     // Whether VBlank should show the display
 static EWRAM_DATA u8 sPaletteNum = 0;
+static EWRAM_DATA bool8 sDrawing = FALSE;     // sTiles is being changed
 static EWRAM_DATA u8 sRowsShown = 0;          // Bitfield of rows
+static EWRAM_DATA u8 sRowsDrawn = 0;          // Same, but still being drawn
 static EWRAM_DATA u8 sRowsToCopy = 0;         // Bitfield of rows whose tiles have to go to VRAM
-static EWRAM_DATA u8 sText[ROW_COUNT][ROW_CHARS] = {0}; // What sTiles currently shows
-static EWRAM_DATA u32 sTiles[ROW_COUNT][TILES_PER_ROW][TILE_SIZE_4BPP / sizeof(u32)] = {0};
+static EWRAM_DATA u8 sText[ROW_COUNT][RNG_TEXT_COLUMNS] = {0}; // What sTiles currently shows
+static EWRAM_DATA u32 sTiles[ROW_COUNT][TILES_PER_ROW * TILE_SIZE_4BPP / sizeof(u32)] = {0};
 
 static const u8 sText_Adv[] = _("ADV");
 static const u8 sText_Seed[] = _("SEED");
 static const u8 sText_Rng[] = _("RNG");
+static const u8 sText_Target[] = _("TARGET");
 static const u8 sText_Hit[] = _("HIT");
 static const u8 sText_Pid[] = _("PID");
 static const u8 sText_Shiny[] = _("SHINY");
 static const u8 sText_Ivs[] = _("IV");
+static const u8 sText_Off[] = _("OFF");
+static const u8 sText_NoEgg[] = _("NO EGG");
+static const u8 sText_Now[] = _("NOW");
+static const u8 sText_Passed[] = _("PASSED");
+static const u8 sText_OtherSeed[] = _("OTHER SEED");
+static const u8 sText_SearchAgain[] = _("SEARCH AGAIN");
+static const u8 sText_Searching[] = _("SEARCHING");
+static const u8 sText_Steps[] = _("STEPS");
 
-static const u8 sHitIvs[NUM_STATS] =
-{
-    MON_DATA_HP_IV,
-    MON_DATA_ATK_IV,
-    MON_DATA_DEF_IV,
-    MON_DATA_SPATK_IV,
-    MON_DATA_SPDEF_IV,
-    MON_DATA_SPEED_IV,
-};
-
-enum {
-    GLYPH_0,
-    GLYPH_A = 10,
-    GLYPH_SLASH = 36,
-    GLYPH_SPACE,
-    GLYPH_COUNT
-};
-
-#define GLYPH_HEIGHT 7
-
-// 5x7 font. The lowest bit is the leftmost pixel.
-static const u8 sGlyphs[GLYPH_COUNT][GLYPH_HEIGHT] =
-{
-    {0x0E, 0x11, 0x19, 0x15, 0x13, 0x11, 0x0E}, // 0
-    {0x04, 0x06, 0x04, 0x04, 0x04, 0x04, 0x0E}, // 1
-    {0x0E, 0x11, 0x10, 0x08, 0x04, 0x02, 0x1F}, // 2
-    {0x1F, 0x08, 0x04, 0x08, 0x10, 0x11, 0x0E}, // 3
-    {0x08, 0x0C, 0x0A, 0x09, 0x1F, 0x08, 0x08}, // 4
-    {0x1F, 0x01, 0x0F, 0x10, 0x10, 0x11, 0x0E}, // 5
-    {0x0C, 0x02, 0x01, 0x0F, 0x11, 0x11, 0x0E}, // 6
-    {0x1F, 0x10, 0x08, 0x04, 0x02, 0x02, 0x02}, // 7
-    {0x0E, 0x11, 0x11, 0x0E, 0x11, 0x11, 0x0E}, // 8
-    {0x0E, 0x11, 0x11, 0x1E, 0x10, 0x08, 0x06}, // 9
-    {0x0E, 0x11, 0x11, 0x11, 0x1F, 0x11, 0x11}, // A
-    {0x0F, 0x11, 0x11, 0x0F, 0x11, 0x11, 0x0F}, // B
-    {0x0E, 0x11, 0x01, 0x01, 0x01, 0x11, 0x0E}, // C
-    {0x07, 0x09, 0x11, 0x11, 0x11, 0x09, 0x07}, // D
-    {0x1F, 0x01, 0x01, 0x0F, 0x01, 0x01, 0x1F}, // E
-    {0x1F, 0x01, 0x01, 0x0F, 0x01, 0x01, 0x01}, // F
-    {0x0E, 0x11, 0x01, 0x1D, 0x11, 0x11, 0x1E}, // G
-    {0x11, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11}, // H
-    {0x0E, 0x04, 0x04, 0x04, 0x04, 0x04, 0x0E}, // I
-    {0x1C, 0x08, 0x08, 0x08, 0x08, 0x09, 0x06}, // J
-    {0x11, 0x09, 0x05, 0x03, 0x05, 0x09, 0x11}, // K
-    {0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x1F}, // L
-    {0x11, 0x1B, 0x15, 0x15, 0x11, 0x11, 0x11}, // M
-    {0x11, 0x11, 0x13, 0x15, 0x19, 0x11, 0x11}, // N
-    {0x0E, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E}, // O
-    {0x0F, 0x11, 0x11, 0x0F, 0x01, 0x01, 0x01}, // P
-    {0x0E, 0x11, 0x11, 0x11, 0x15, 0x09, 0x16}, // Q
-    {0x0F, 0x11, 0x11, 0x0F, 0x05, 0x09, 0x11}, // R
-    {0x1E, 0x01, 0x01, 0x0E, 0x10, 0x10, 0x0F}, // S
-    {0x1F, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04}, // T
-    {0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E}, // U
-    {0x11, 0x11, 0x11, 0x11, 0x11, 0x0A, 0x04}, // V
-    {0x11, 0x11, 0x11, 0x15, 0x15, 0x15, 0x0A}, // W
-    {0x11, 0x11, 0x0A, 0x04, 0x0A, 0x11, 0x11}, // X
-    {0x11, 0x11, 0x11, 0x0A, 0x04, 0x04, 0x04}, // Y
-    {0x1F, 0x10, 0x08, 0x04, 0x02, 0x01, 0x1F}, // Z
-    {0x00, 0x10, 0x08, 0x04, 0x02, 0x01, 0x00}, // /
-    {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}, // space
-};
-
-u32 RngStateToAdvances(u32 state)
+u32 RngHud_StateToAdvances(u32 state)
 {
     // Walk through the bits from lowest to highest. The lowest n bits of the state repeat
     // every 2^n advances, so each bit of the state decides one bit of the result.
@@ -153,30 +123,168 @@ u32 RngStateToAdvances(u32 state)
     return advances;
 }
 
-void RngHud_BeginHit(void)
+u32 RngHud_GetAdvances(void)
 {
-    sHitStartState = gRngValue;
+    u32 advances = RngHud_StateToAdvances(gRngValue);
+
+    if (gRngSeed != 0)
+        advances -= RngHud_StateToAdvances(gRngSeed);
+    return advances;
+}
+
+u32 RngHud_GetEggDifference(void)
+{
+    u32 difference;
+    u16 savedIme = REG_IME;
+
+    // VBlank changes both
+    REG_IME = 0;
+    difference = RngHud_GetAdvances() - gMain.vblankCounter2;
+    REG_IME = savedIme;
+    return difference;
+}
+
+void RngHud_SetTarget(u32 type, u32 advances, bool32 fromReset)
+{
+    struct RngTarget *target = &gSaveBlock1Ptr->rngTarget;
+
+    target->active = TRUE;
+    target->type = type;
+    target->advances = advances;
+    target->seed = fromReset ? 0 : gRngSeed;
+    target->eggDifference = RngHud_GetEggDifference();
+}
+
+void RngHud_ClearTarget(void)
+{
+    gSaveBlock1Ptr->rngTarget.active = FALSE;
+}
+
+bool32 RngHud_ArePeoplePaused(void)
+{
+    return gSaveBlock1Ptr->rngTarget.active && gSaveBlock1Ptr->rngTarget.type == RNG_TYPE_EGG;
+}
+
+void RngHud_BeginHit(u32 type)
+{
+    LockRngFromVBlank();
+    sPendingType = type;
+    sPendingAdvances = RngHud_GetAdvances();
+}
+
+void RngHud_CancelHit(void)
+{
+    UnlockRngFromVBlank();
+}
+
+static void FinishHit(u32 personality)
+{
+    struct RngTarget *target = &gSaveBlock1Ptr->rngTarget;
+    u32 delay;
+
+    UnlockRngFromVBlank();
+
+    sHit.exists = TRUE;
+    sHit.type = sPendingType;
+    sHit.advances = sPendingAdvances;
+    sHit.personality = personality;
+    sHit.hasTarget = target->active && target->type == sPendingType && target->seed == gRngSeed;
+    sHit.offset = sPendingAdvances - target->advances;
+
+    // Remember how long it took from the button press, for the countdown
+    if (sPendingType == RNG_TYPE_EGG)
+        delay = sPendingAdvances - sStepAdvances;
+    else
+        delay = sPendingAdvances - sPressAdvances;
+    if (delay <= MAX_DELAY)
+        target->delays[sPendingType] = delay;
 }
 
 void RngHud_EndHit(struct Pokemon *mon)
 {
     u32 i;
 
-    sHit.advances = RngStateToAdvances(sHitStartState) - RngStateToAdvances(gRngSeed);
-    sHit.personality = GetMonData(mon, MON_DATA_PERSONALITY);
+    FinishHit(GetMonData(mon, MON_DATA_PERSONALITY));
     sHit.isShiny = IsMonShiny(mon);
     for (i = 0; i < NUM_STATS; i++)
-        sHit.ivs[i] = GetMonData(mon, sHitIvs[i]);
-    sHit.exists = TRUE;
+        sHit.ivs[i] = GetMonData(mon, gRngIvOrder[i]);
 }
 
-void RngHud_HandleInput(void)
+void RngHud_EndEggHit(u32 personality)
 {
+    u32 trainerId = gSaveBlock2Ptr->playerTrainerId[0]
+                  | (gSaveBlock2Ptr->playerTrainerId[1] << 8)
+                  | (gSaveBlock2Ptr->playerTrainerId[2] << 16)
+                  | (gSaveBlock2Ptr->playerTrainerId[3] << 24);
+
+    FinishHit(personality);
+    sHit.isShiny = personality != 0 && GET_SHINY_VALUE(trainerId, personality) < SHINY_ODDS;
+
+    // There can't be another Egg until this one is picked up
+    if (personality != 0 && gSaveBlock1Ptr->rngTarget.type == RNG_TYPE_EGG)
+        RngHud_ClearTarget();
+}
+
+// Advances until the button has to be pressed
+static s32 GetAdvancesToPress(u32 advances)
+{
+    const struct RngTarget *target = &gSaveBlock1Ptr->rngTarget;
+
+    return target->advances - target->delays[target->type] - advances;
+}
+
+static bool32 IsTargetValid(void)
+{
+    const struct RngTarget *target = &gSaveBlock1Ptr->rngTarget;
+
+    return target->active
+        && target->type < RNG_TYPE_COUNT
+        && target->seed == gRngSeed
+        && (target->type != RNG_TYPE_EGG || target->eggDifference == RngHud_GetEggDifference());
+}
+
+static void UpdateSignals(u32 advances)
+{
+    s32 remaining;
+    u32 signals;
+
+    if (sFlashTimer != 0)
+        sFlashTimer--;
+
+    if (!IsTargetValid())
+    {
+        sSignalsLeft = 0;
+        return;
+    }
+
+    remaining = GetAdvancesToPress(advances);
+    if (remaining <= 0)
+        signals = 0;
+    else
+        signals = min((remaining + SIGNAL_INTERVAL - 1) / SIGNAL_INTERVAL, SIGNAL_COUNT);
+
+    if (signals < sSignalsLeft)
+    {
+        PlaySE(signals == 0 ? SE_PIN : SE_BALL);
+        sFlashTimer = FLASH_LENGTH;
+    }
+    sSignalsLeft = signals;
+}
+
+void RngHud_Update(void)
+{
+    u32 advances = RngHud_GetAdvances();
+
     // Hide the display once a screen stops drawing it. Lag frames don't get here,
     // so it doesn't flicker on those.
     if (!sDrawn)
         sVisible = FALSE;
     sDrawn = FALSE;
+
+    if (JOY_NEW(A_BUTTON))
+        sPressAdvances = advances;
+    if (JOY_NEW(DPAD_ANY))
+        sStepAdvances = advances;
 
     if ((gMain.heldKeysRaw & TOGGLE_HOLD) && (gMain.newKeysRaw & TOGGLE_PRESS))
     {
@@ -185,49 +293,8 @@ void RngHud_HandleInput(void)
         gMain.newKeys &= ~TOGGLE_PRESS;
         gMain.newAndRepeatedKeys &= ~TOGGLE_PRESS;
     }
-}
 
-static u32 CharToGlyph(u8 c)
-{
-    if (c >= CHAR_0 && c <= CHAR_9)
-        return GLYPH_0 + c - CHAR_0;
-    if (c >= CHAR_A && c <= CHAR_Z)
-        return GLYPH_A + c - CHAR_A;
-    if (c == CHAR_SLASH)
-        return GLYPH_SLASH;
-    return GLYPH_SPACE;
-}
-
-static void DrawChar(u32 row, u32 column, u8 c)
-{
-    const u8 *glyph = sGlyphs[CharToGlyph(c)];
-    u32 x = column * CHAR_WIDTH;
-    u32 *tile = sTiles[row][x / TILE_WIDTH];
-    u32 shift = (x % TILE_WIDTH) * 4;
-    u32 line, i;
-
-    // The first line stays empty as a gap between rows
-    for (line = 1; line <= GLYPH_HEIGHT; line++)
-    {
-        u32 bits = glyph[line - 1];
-        u32 pixels = 0;
-
-        for (i = 0; i < CHAR_WIDTH; i++)
-        {
-            pixels |= ((bits & 1) ? COLOR_TEXT : COLOR_BG) << (i * 4);
-            bits >>= 1;
-        }
-
-        tile[line] = (tile[line] & ~(0xFFFFFF << shift)) | (pixels << shift);
-        if (shift > (TILE_WIDTH - CHAR_WIDTH) * 4)
-        {
-            // The rest of the character is in the next tile
-            u32 *next = &tile[line + TILE_SIZE_4BPP / sizeof(u32)];
-            u32 nextShift = 32 - shift;
-
-            *next = (*next & ~(0xFFFFFF >> nextShift)) | (pixels >> nextShift);
-        }
-    }
+    UpdateSignals(advances);
 }
 
 // Only draws the characters that changed since the last time
@@ -238,7 +305,7 @@ static void DrawRow(u32 row, const u8 *text)
     if (sText[row][0] == 0)
         CpuFastFill8(COLOR_BG | (COLOR_BG << 4), sTiles[row], sizeof(sTiles[row]));
 
-    for (i = 0; i < ROW_CHARS; i++)
+    for (i = 0; i < RNG_TEXT_COLUMNS; i++)
     {
         u8 c = CHAR_SPACE;
 
@@ -252,86 +319,142 @@ static void DrawRow(u32 row, const u8 *text)
         if (sText[row][i] != c)
         {
             sText[row][i] = c;
-            DrawChar(row, i, c);
+            RngText_DrawChar(sTiles[row], i, c, COLOR_TEXT, COLOR_BG);
             sRowsToCopy |= 1 << row;
         }
     }
-    sRowsShown |= 1 << row;
+    sRowsDrawn |= 1 << row;
 }
 
-static u8 *AddLabel(u8 *dest, const u8 *label)
+// Whenever a map is loaded or a person on it moves, the advances and the VBlank counter move apart.
+// Every Egg is another one from then on, so look for the next one that matches the last search.
+static void UpdateEggTarget(u32 advances)
 {
-    dest = StringCopy(dest, label);
-    *dest++ = CHAR_SPACE;
-    return dest;
-}
+    const struct RngTarget *target = &gSaveBlock1Ptr->rngTarget;
+    u32 difference = RngHud_GetEggDifference();
 
-static u8 *AddDecimal(u8 *dest, u32 value, u32 digits)
-{
-    u32 i;
-
-    for (i = digits; i > 0; i--)
+    if (!target->active || target->type != RNG_TYPE_EGG || target->seed != gRngSeed
+     || (target->eggDifference == difference && GetAdvancesToPress(advances) > -ADVANCES_PER_SECOND))
     {
-        dest[i - 1] = CHAR_0 + value % 10;
-        value /= 10;
+        sFindingEgg = FALSE;
+        return;
     }
-    dest[digits] = CHAR_SPACE;
-    return dest + digits + 1;
-}
 
-static u8 *AddHex(u8 *dest, u32 value, u32 digits)
-{
-    while (digits != 0)
+    if (!sFindingEgg || sFindingEggDifference != difference)
     {
-        u32 digit;
-
-        digits--;
-        digit = (value >> (digits * 4)) & 0xF;
-        *dest++ = (digit < 10) ? CHAR_0 + digit : CHAR_A + digit - 10;
+        sFindingEgg = FALSE;
+        // The filter is lost when the game is turned off
+        if (RngSearch_GetFilter()->type != RNG_TYPE_EGG || RngSearch_Restart() != RNG_SEARCH_OK)
+            return;
+        sFindingEgg = TRUE;
+        sFindingEggDifference = difference;
     }
-    *dest++ = CHAR_SPACE;
-    return dest;
+
+    RngSearch_Run();
+    if (RngSearch_GetResultCount() != 0)
+    {
+        RngHud_SetTarget(RNG_TYPE_EGG, RngSearch_GetResult(0)->advances, FALSE);
+        sFindingEgg = FALSE;
+    }
 }
 
-static void DrawRngRow(void)
+static void DrawRngRow(u32 advances)
 {
-    u8 text[ROW_CHARS + 1];
+    u8 text[RNG_TEXT_COLUMNS + 1];
     u8 *end;
-    u32 state = gRngValue; // Read once, VBlank changes it
 
-    end = AddLabel(text, sText_Adv);
-    end = AddDecimal(end, RngStateToAdvances(state) - RngStateToAdvances(gRngSeed), 10);
-    end = AddLabel(end, sText_Seed);
-    end = AddHex(end, gRngSeed, 4);
-    end = AddLabel(end, sText_Rng);
-    end = AddHex(end, state, 8);
+    end = RngText_AddString(text, sText_Adv);
+    end = RngText_AddDecimal(end, advances, 10);
+    end = RngText_AddString(end, sText_Seed);
+    end = RngText_AddHex(end, gRngSeed, 4);
+    end = RngText_AddString(end, sText_Rng);
+    end = RngText_AddHex(end, gRngValue, 8);
     *end = EOS;
     DrawRow(ROW_RNG, text);
 }
 
+static void DrawTargetRow(u32 advances)
+{
+    const struct RngTarget *target = &gSaveBlock1Ptr->rngTarget;
+    u8 text[RNG_TEXT_COLUMNS + 1];
+    u8 *end;
+
+    end = RngText_AddString(text, sText_Target);
+    if (sFindingEgg)
+        end = RngText_AddString(end, sText_Searching);
+    else
+        end = RngText_AddDecimal(end, target->advances, 7);
+
+    if (sFindingEgg)
+    {
+        end = RngText_AddString(end, sText_Steps);
+        end = RngText_AddDecimal(end, GetStepsToEggCheck(), 3);
+    }
+    else if (IsTargetValid())
+    {
+        s32 remaining = GetAdvancesToPress(advances);
+
+        if (remaining > 0)
+            end = RngText_AddTime(end, remaining + ADVANCES_PER_SECOND - 1); // Rounded up
+        else if (remaining > -SIGNAL_INTERVAL)
+            end = RngText_AddString(end, sText_Now);
+        else
+            end = RngText_AddString(end, sText_Passed);
+        if (target->type == RNG_TYPE_EGG)
+        {
+            end = RngText_AddString(end, sText_Steps);
+            end = RngText_AddDecimal(end, GetStepsToEggCheck(), 3);
+        }
+    }
+    else if (target->seed != gRngSeed)
+    {
+        end = RngText_AddString(end, sText_OtherSeed);
+    }
+    else
+    {
+        // An Egg target from before a reset
+        end = RngText_AddString(end, sText_SearchAgain);
+    }
+    *end = EOS;
+    DrawRow(ROW_TARGET, text);
+}
+
 static void DrawHitRows(void)
 {
-    u8 text[ROW_CHARS + 1];
+    u8 text[RNG_TEXT_COLUMNS + 1];
     u8 *end;
-    u32 i;
 
-    end = AddLabel(text, sText_Hit);
-    end = AddDecimal(end, sHit.advances, 10);
-    end = AddLabel(end, sText_Pid);
-    end = AddHex(end, sHit.personality, 8);
-    if (sHit.isShiny)
-        end = AddLabel(end, sText_Shiny);
+    end = RngText_AddString(text, sText_Hit);
+    end = RngText_AddDecimal(end, sHit.advances, 10);
+    if (sHit.type == RNG_TYPE_EGG && sHit.personality == 0)
+    {
+        end = RngText_AddString(end, sText_NoEgg);
+    }
+    else
+    {
+        end = RngText_AddString(end, sText_Pid);
+        end = RngText_AddHex(end, sHit.personality, 8);
+        if (sHit.isShiny)
+            end = RngText_AddString(end, sText_Shiny);
+    }
     *end = EOS;
     DrawRow(ROW_HIT, text);
 
-    end = AddLabel(text, sText_Ivs);
-    for (i = 0; i < NUM_STATS; i++)
+    end = text;
+    if (RngSearch_TypeHasIvs(sHit.type))
     {
-        end = AddDecimal(end, sHit.ivs[i], 2);
-        if (i != NUM_STATS - 1)
-            end[-1] = CHAR_SLASH;
+        end = RngText_AddString(end, sText_Ivs);
+        end = RngText_AddIvs(end, sHit.ivs);
     }
-    StringCopy(end, gNatureNamePointers[GetNatureFromPersonality(sHit.personality)]);
+    if (sHit.type != RNG_TYPE_EGG || sHit.personality != 0)
+        end = RngText_AddString(end, gNatureNamePointers[GetNatureFromPersonality(sHit.personality)]);
+    if (sHit.hasTarget)
+    {
+        end = RngText_AddString(end, sText_Off);
+        end[-1] = (sHit.offset < 0) ? CHAR_HYPHEN : CHAR_PLUS;
+        end = RngText_AddDecimal(end, abs(sHit.offset), 4);
+    }
+    *end = EOS;
     DrawRow(ROW_IVS, text);
 }
 
@@ -362,28 +485,52 @@ static u32 FindFreePalette(void)
 
 void RngHud_Draw(void)
 {
-    bool32 wasVisible = sVisible;
+    u32 paletteNum;
 
-    sVisible = FALSE; // In case VBlank happens while drawing
     sDrawn = TRUE;
 
-    if (sHidden || !AreTilesFree())
-        return;
-    sPaletteNum = FindFreePalette();
-    if (sPaletteNum == PALETTE_NONE)
-        return;
+    if (!gMain.inBattle)
+        UpdateEggTarget(RngHud_GetAdvances());
 
-    sRowsShown = 0;
+    paletteNum = FindFreePalette();
+    if (sHidden || paletteNum == PALETTE_NONE || !AreTilesFree())
+    {
+        sVisible = FALSE;
+        return;
+    }
+
+    // If VBlank happens while drawing, it still shows the previous state
+    sDrawing = TRUE;
+    sRowsDrawn = 0;
     // The top of the screen is needed for the health boxes in battle, and what matters there is the hit
     if (!gMain.inBattle)
-        DrawRngRow();
+    {
+        u32 advances = RngHud_GetAdvances();
+
+        DrawRngRow(advances);
+        if (gSaveBlock1Ptr->rngTarget.active)
+            DrawTargetRow(advances);
+    }
     if (sHit.exists)
         DrawHitRows();
 
     // Another screen may have overwritten the tiles
-    if (!wasVisible)
-        sRowsToCopy = sRowsShown;
+    if (!sVisible)
+        sRowsToCopy = sRowsDrawn;
+    sRowsShown = sRowsDrawn;
+    sPaletteNum = paletteNum;
     sVisible = TRUE;
+    sDrawing = FALSE;
+}
+
+static u16 GetBgColor(void)
+{
+    if (sFlashTimer == 0)
+        return RGB(3, 3, 6);
+    else if (sSignalsLeft == 0)
+        return RGB(0, 18, 0);
+    else
+        return RGB(20, 4, 0);
 }
 
 void RngHud_VBlank(void)
@@ -412,8 +559,11 @@ void RngHud_VBlank(void)
         y += TILE_HEIGHT;
     }
 
-    ((u16 *)OBJ_PLTT)[sPaletteNum * 16 + COLOR_BG] = RGB(3, 3, 6);
+    ((u16 *)OBJ_PLTT)[sPaletteNum * 16 + COLOR_BG] = GetBgColor();
     ((u16 *)OBJ_PLTT)[sPaletteNum * 16 + COLOR_TEXT] = RGB_WHITE;
+
+    if (sDrawing)
+        return;
 
     for (row = 0; row < ROW_COUNT; row++)
     {

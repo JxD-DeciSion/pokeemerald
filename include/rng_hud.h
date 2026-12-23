@@ -1,21 +1,36 @@
 #ifndef GUARD_RNG_HUD_H
 #define GUARD_RNG_HUD_H
 
-// On-screen display for RNG manipulation. It only ever reads the RNG state,
+// On-screen display for RNG manipulation. It never uses the RNG itself,
 // so the sequence of random numbers is the same as in the original game.
 
 struct Pokemon;
 
 // Number of Random() calls needed to get from seed 0 to the given RNG state.
-u32 RngStateToAdvances(u32 state);
+u32 RngHud_StateToAdvances(u32 state);
 
-// Call right before the first Random() call that belongs to a Pokémon,
-// and again with the finished Pokémon, to show it as the last hit.
-void RngHud_BeginHit(void);
+// Number of Random() calls since the RNG was last seeded.
+u32 RngHud_GetAdvances(void);
+
+// How far the advances are ahead of the VBlank counter, which is the other half of an Egg's personality.
+u32 RngHud_GetEggDifference(void);
+
+// Call right before the first Random() call that belongs to a Pokémon, with its RNG_TYPE,
+// and one of the End functions afterwards to show it as the last hit.
+// VBlank doesn't advance the RNG in between.
+void RngHud_BeginHit(u32 type);
 void RngHud_EndHit(struct Pokemon *mon);
+void RngHud_EndEggHit(u32 personality); // With 0 if there was no Egg
+void RngHud_CancelHit(void);
 
-void RngHud_HandleInput(void); // Once per main loop iteration, after reading the keys
-void RngHud_Draw(void);        // At the end of each main callback that should show the display
+void RngHud_SetTarget(u32 type, u32 advances, bool32 fromReset);
+void RngHud_ClearTarget(void);
+
+// People who move on their own change which Egg there will be, so they stop while aiming for one.
+bool32 RngHud_ArePeoplePaused(void);
+
+void RngHud_Update(void); // Once per main loop iteration, after reading the keys
+void RngHud_Draw(void);   // At the end of each main callback that should show the display
 void RngHud_VBlank(void);
 
 #endif // GUARD_RNG_HUD_H

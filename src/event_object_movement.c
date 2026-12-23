@@ -17,6 +17,7 @@
 #include "overworld.h"
 #include "palette.h"
 #include "random.h"
+#include "rng_hud.h"
 #include "sprite.h"
 #include "task.h"
 #include "trainer_see.h"
@@ -94,6 +95,7 @@ static void MoveCoordsInDirection(u8, s16 *, s16 *, s16, s16);
 static bool8 ObjectEventExecSingleMovementAction(struct ObjectEvent *, struct Sprite *);
 static void SetMovementDelay(struct Sprite *, s16);
 static bool8 WaitForMovementDelay(struct Sprite *);
+static bool8 WaitForActionDelay(struct Sprite *);
 static u8 GetCollisionInDirection(struct ObjectEvent *, u8);
 static u8 GetCopyDirection(u8, u8, u8);
 static void TryEnableObjectEventAnim(struct ObjectEvent *, struct Sprite *);
@@ -6520,7 +6522,7 @@ bool8 MovementAction_RockSmashBreak_Step1(struct ObjectEvent *objectEvent, struc
 bool8 MovementAction_RockSmashBreak_Step2(struct ObjectEvent *objectEvent, struct Sprite *sprite)
 {
     objectEvent->invisible ^= TRUE;
-    if (WaitForMovementDelay(sprite))
+    if (WaitForActionDelay(sprite))
     {
         objectEvent->invisible = TRUE;
         sprite->sActionFuncId = 3;
@@ -6548,7 +6550,7 @@ bool8 MovementAction_CutTree_Step1(struct ObjectEvent *objectEvent, struct Sprit
 bool8 MovementAction_CutTree_Step2(struct ObjectEvent *objectEvent, struct Sprite *sprite)
 {
     objectEvent->invisible ^= TRUE;
-    if (WaitForMovementDelay(sprite))
+    if (WaitForActionDelay(sprite))
     {
         objectEvent->invisible = TRUE;
         sprite->sActionFuncId = 3;
@@ -8503,7 +8505,16 @@ static void SetMovementDelay(struct Sprite *sprite, s16 timer)
     sprite->data[3] = timer;
 }
 
+// Between the movements that people do on their own, most of which use the RNG
 static bool8 WaitForMovementDelay(struct Sprite *sprite)
+{
+    if (RngHud_ArePeoplePaused())
+        return FALSE;
+
+    return WaitForActionDelay(sprite);
+}
+
+static bool8 WaitForActionDelay(struct Sprite *sprite)
 {
     if (--sprite->data[3] == 0)
         return TRUE;
