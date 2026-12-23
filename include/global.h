@@ -797,6 +797,13 @@ struct RngReaction
     s8 manual;                  // Instead of the average
 };
 
+// The countdown to the final signal. 0 for the default
+struct RngSignals
+{
+    u8 warnings;                // Signals before the final one
+    u8 interval;                // In advances
+};
+
 // What the RNG search looks for
 struct RngFilter
 {
@@ -831,6 +838,7 @@ struct RngTarget
     u16 enteredSid;
     struct RngReaction reaction;
     struct RngSettings settings;
+    struct RngSignals signals;
 };
 
 struct DayCare

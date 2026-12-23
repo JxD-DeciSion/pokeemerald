@@ -3,8 +3,6 @@
 
 // The metronome that counts down to a target, and how late the player usually presses the button after it
 
-#define RNG_SIGNAL_INTERVAL 36 // 0.6 seconds
-
 enum {
     RNG_SIGNAL_NONE,
     RNG_SIGNAL_TICK,
@@ -13,6 +11,7 @@ enum {
 
 // Once per main loop iteration. 'remaining' is the time until the final signal in advances or frames
 void RngTimer_Update(bool32 hasTarget, s32 remaining);
+u32 RngTimer_GetInterval(void); // Between two signals
 u32 RngTimer_GetSignal(void); // For flashing along with the sound
 bool32 RngTimer_IsTraining(void);
 

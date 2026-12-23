@@ -59,6 +59,7 @@ struct RngHit
     u32 advances;
     u32 personality;
     s32 offset;         // From the target
+    bool8 hasOldTarget; // A new target was set since then
     u8 ivs[NUM_STATS];  // In the order of gRngIvOrder
 };
 
@@ -156,11 +157,13 @@ void RngHud_SetTarget(u32 type, u32 advances, bool32 fromReset)
     target->advances = advances;
     target->seed = fromReset ? 0 : gRngSeed;
     target->eggDifference = RngHud_GetEggDifference();
+    sHit.hasOldTarget = TRUE;
 }
 
 void RngHud_ClearTarget(void)
 {
     gSaveBlock1Ptr->rngTarget.active = FALSE;
+    sHit.hasOldTarget = TRUE;
 }
 
 bool32 RngHud_ArePeoplePaused(void)
@@ -209,6 +212,7 @@ static void FinishHit(u32 personality)
     sHit.personality = personality;
     sHit.hasTarget = target->active && target->type == sPendingType && target->seed == gRngSeed;
     sHit.offset = sPendingAdvances - target->advances;
+    sHit.hasOldTarget = FALSE;
 
     // Eggs are about when to start walking, which isn't a reaction
     if (sHit.hasTarget && sPendingType != RNG_TYPE_EGG)
@@ -243,7 +247,7 @@ void RngHud_EndEggHit(u32 personality)
 
     // There can't be another Egg until this one is picked up
     if (personality != 0 && gSaveBlock1Ptr->rngTarget.type == RNG_TYPE_EGG)
-        RngHud_ClearTarget();
+        gSaveBlock1Ptr->rngTarget.active = FALSE;
 }
 
 void RngHud_EndIdHit(u32 trainerId)
@@ -262,6 +266,7 @@ void RngHud_EndIdHit(u32 trainerId)
     if (sHit.hasTarget)
     {
         sHit.offset = sPendingAdvances - target;
+        sHit.hasOldTarget = FALSE;
         LearnReaction(target - RngId_GetDelay());
     }
 }
@@ -331,7 +336,7 @@ void RngHud_Update(void)
         gMain.newAndRepeatedKeys &= ~TOGGLE_PRESS;
     }
 
-    if (!RngTimer_IsTraining())
+    if (!RngTimer_IsTraining() && gSaveBlock1Ptr != NULL)
     {
         hasTarget = GetRemaining(advances, &remaining);
         RngTimer_Update(hasTarget, remaining);
@@ -421,7 +426,7 @@ static u8 *AddRemaining(u8 *dest, s32 remaining)
 {
     if (remaining > 0)
         return RngText_AddTime(dest, remaining + ADVANCES_PER_SECOND - 1); // Rounded up
-    else if (remaining > -RNG_SIGNAL_INTERVAL)
+    else if (remaining > -(s32)RngTimer_GetInterval())
         return RngText_AddString(dest, sText_Now);
     else
         return RngText_AddString(dest, sText_Passed);
@@ -598,6 +603,12 @@ static u32 FindFreePalette(void)
     return PALETTE_NONE;
 }
 
+// Until the next hit or target
+static bool32 WasTargetHit(void)
+{
+    return sHit.exists && sHit.hasTarget && !sHit.hasOldTarget && sHit.offset == 0;
+}
+
 static u16 GetBgColor(void)
 {
     switch (RngTimer_GetSignal())
@@ -607,8 +618,18 @@ static u16 GetBgColor(void)
     case RNG_SIGNAL_FINAL:
         return RGB(0, 18, 0);
     default:
+        if (WasTargetHit())
+            return RGB(31, 25, 5);
         return RGB(3, 3, 6);
     }
+}
+
+static u16 GetTextColor(void)
+{
+    // White can't be read on gold
+    if (RngTimer_GetSignal() == RNG_SIGNAL_NONE && WasTargetHit())
+        return RGB(4, 3, 1);
+    return RGB_WHITE;
 }
 
 // This goes through the buffers that VBlank copies anyway. If the display was only added after
@@ -639,7 +660,7 @@ static void UpdateBuffers(void)
         ((u16 *)oam)[0] = ST_OAM_AFFINE_ERASE << 8;
 
     gPlttBufferFaded[OBJ_PLTT_ID(sPaletteNum) + COLOR_BG] = GetBgColor();
-    gPlttBufferFaded[OBJ_PLTT_ID(sPaletteNum) + COLOR_TEXT] = RGB_WHITE;
+    gPlttBufferFaded[OBJ_PLTT_ID(sPaletteNum) + COLOR_TEXT] = GetTextColor();
 }
 
 static void Hide(void)
@@ -723,7 +744,7 @@ void RngHud_VBlank(void)
         return;
 
     ((u16 *)OBJ_PLTT)[sPaletteNum * 16 + COLOR_BG] = GetBgColor();
-    ((u16 *)OBJ_PLTT)[sPaletteNum * 16 + COLOR_TEXT] = RGB_WHITE;
+    ((u16 *)OBJ_PLTT)[sPaletteNum * 16 + COLOR_TEXT] = GetTextColor();
 
     if (sDrawing)
         return;

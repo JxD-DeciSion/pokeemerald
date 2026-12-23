@@ -33,7 +33,8 @@ struct RngKept
 {
     u16 delays[RNG_TYPE_STARTER];
     struct RngReaction reaction;
-    bool8 hasReaction;
+    struct RngSignals signals;
+    bool8 hasReaction; // And the signals
     bool8 hasSettings;
     struct RngSettings settings;
 };
