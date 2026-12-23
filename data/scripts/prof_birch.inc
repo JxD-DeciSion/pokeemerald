@@ -35,6 +35,10 @@ ProfBirch_EventScript_MoveToRoute103::
 ProfBirch_EventScript_RatePokedexOrRegister::
 	lock
 	faceplayer
+	goto_if_unset FLAG_SYS_NATIONAL_DEX, ProfBirch_EventScript_CheckRegister
+	goto_if_unset FLAG_RECEIVED_SHINY_CHARM, ProfBirch_EventScript_GiveShinyCharm
+
+ProfBirch_EventScript_CheckRegister::
 	goto_if_unset FLAG_HAS_MATCH_CALL, ProfBirch_EventScript_AskRatePokedex
 	goto_if_unset FLAG_ENABLE_PROF_BIRCH_MATCH_CALL, EventScript_RegisterProfBirch
 
@@ -42,6 +46,15 @@ ProfBirch_EventScript_AskRatePokedex::
 	msgbox gBirchDexRatingText_AreYouCurious, MSGBOX_YESNO
 	goto_if_eq VAR_RESULT, NO, ProfBirch_EventScript_DeclineRating
 	call ProfBirch_EventScript_RatePokedex
+	release
+	end
+
+ProfBirch_EventScript_GiveShinyCharm::
+	msgbox ProfBirch_Text_TakeShinyCharm, MSGBOX_DEFAULT
+	giveitem ITEM_SHINY_CHARM
+	goto_if_eq VAR_RESULT, FALSE, Common_EventScript_ShowBagIsFull
+	setflag FLAG_RECEIVED_SHINY_CHARM
+	msgbox ProfBirch_Text_ExplainShinyCharm, MSGBOX_DEFAULT
 	release
 	end
 

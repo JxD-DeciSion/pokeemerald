@@ -34,6 +34,7 @@
 #include "task.h"
 #include "text.h"
 #include "trainer_hill.h"
+#include "tv.h"
 #include "util.h"
 #include "constants/abilities.h"
 #include "constants/battle_frontier.h"
@@ -2203,6 +2204,20 @@ void CreateMon(struct Pokemon *mon, u16 species, u8 level, u8 fixedIV, u8 hasFix
     CalculateMonStats(mon);
 }
 
+// Number of personalities to generate for a Pokémon that will belong to the player.
+// The first shiny one is used, otherwise the last one.
+u8 GetNumShinyRolls(void)
+{
+    if (CheckBagHasItem(ITEM_SHINY_CHARM, 1))
+        return SHINY_CHARM_ROLLS;
+    return 1;
+}
+
+bool8 IsPlayerPersonalityShiny(u32 personality)
+{
+    return GET_SHINY_VALUE(GetPlayerIDAsU32(), personality) < SHINY_ODDS;
+}
+
 void CreateBoxMon(struct BoxPokemon *boxMon, u16 species, u8 level, u8 fixedIV, u8 hasFixedPersonality, u32 fixedPersonality, u8 otIdType, u32 fixedOtId)
 {
     u8 speciesName[POKEMON_NAME_LENGTH + 1];
@@ -2213,9 +2228,21 @@ void CreateBoxMon(struct BoxPokemon *boxMon, u16 species, u8 level, u8 fixedIV, 
     ZeroBoxMonData(boxMon);
 
     if (hasFixedPersonality)
+    {
         personality = fixedPersonality;
+    }
+    else if (otIdType == OT_ID_PLAYER_ID)
+    {
+        u32 rolls = GetNumShinyRolls();
+        do
+        {
+            personality = Random32();
+        } while (--rolls != 0 && !IsPlayerPersonalityShiny(personality));
+    }
     else
+    {
         personality = Random32();
+    }
 
     SetBoxMonData(boxMon, MON_DATA_PERSONALITY, &personality);
 
@@ -2305,12 +2332,17 @@ void CreateBoxMon(struct BoxPokemon *boxMon, u16 species, u8 level, u8 fixedIV, 
 void CreateMonWithNature(struct Pokemon *mon, u16 species, u8 level, u8 fixedIV, u8 nature)
 {
     u32 personality;
+    u32 rolls = GetNumShinyRolls();
 
     do
     {
-        personality = Random32();
+        do
+        {
+            personality = Random32();
+        }
+        while (nature != GetNatureFromPersonality(personality));
     }
-    while (nature != GetNatureFromPersonality(personality));
+    while (--rolls != 0 && !IsPlayerPersonalityShiny(personality));
 
     CreateMon(mon, species, level, fixedIV, TRUE, personality, OT_ID_PLAYER_ID, 0);
 }
@@ -2334,12 +2366,18 @@ void CreateMonWithGenderNatureLetter(struct Pokemon *mon, u16 species, u8 level,
     }
     else
     {
+        u32 rolls = GetNumShinyRolls();
+
         do
         {
-            personality = Random32();
+            do
+            {
+                personality = Random32();
+            }
+            while (nature != GetNatureFromPersonality(personality)
+                || gender != GetGenderFromSpeciesAndPersonality(species, personality));
         }
-        while (nature != GetNatureFromPersonality(personality)
-            || gender != GetGenderFromSpeciesAndPersonality(species, personality));
+        while (--rolls != 0 && !IsPlayerPersonalityShiny(personality));
     }
 
     CreateMon(mon, species, level, fixedIV, TRUE, personality, OT_ID_PLAYER_ID, 0);
