@@ -20,16 +20,6 @@ enum {
     RNG_SEARCH_EGG_WAITING,      // No new Egg as long as one is waiting
 };
 
-struct RngFilter
-{
-    u8 type;
-    bool8 fromReset;
-    bool8 shiny;
-    u8 nature;              // Nature + 1, or 0 for any
-    u16 species;            // Or SPECIES_NONE for any
-    u8 minIvs[NUM_STATS];   // In the order of gRngIvOrder
-};
-
 struct RngResult
 {
     u32 advances;

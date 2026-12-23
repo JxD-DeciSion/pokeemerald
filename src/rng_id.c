@@ -362,6 +362,8 @@ void RngId_FinishNewGame(void)
     gSaveBlock1Ptr->rngTarget.mode = RngId_IsEasyMode() ? RNG_MODE_EASY : RNG_MODE_NORMAL;
     sChosenMode = 0;
     RngTimer_CopyToSave();
+    if (sTarget.kept.hasSettings)
+        gSaveBlock1Ptr->rngTarget.settings = sTarget.kept.settings;
 }
 
 bool32 RngId_IsAimingForSid(void)

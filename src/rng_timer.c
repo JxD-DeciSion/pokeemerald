@@ -14,6 +14,9 @@
 #define SIGNAL_COUNT 8
 #define FLASH_LENGTH 8
 
+// At least half a second is between two signals, even if other things in the game use up advances
+#define MIN_SIGNAL_DISTANCE 30
+
 // The music gets quieter during the countdown, so that the signals stand out
 #define BGM_VOLUME_LOW    64
 #define BGM_VOLUME_NORMAL 256
@@ -31,6 +34,7 @@
 
 static EWRAM_DATA u8 sSignalsLeft = 0;
 static EWRAM_DATA u8 sFlashTimer = 0;
+static EWRAM_DATA u32 sLastSignalTime = 0;      // Compared to gMain.vblankCounter1
 static EWRAM_DATA bool8 sIsBgmQuiet = FALSE;
 static EWRAM_DATA bool8 sIsTraining = FALSE;
 static EWRAM_DATA bool8 sHasPressed = FALSE;    // In this round of the training
@@ -44,7 +48,7 @@ static const u8 sText_Manual[] = _("MANUAL");
 static const u8 sText_Ms[] = _("MS");
 static const u8 sText_MenuHelp[] = _("A:AUTO/MANUAL START:TRAIN SELECT:FORGET");
 static const u8 sText_TrainingTitle[] = _("REACTION TRAINING");
-static const u8 sText_TrainingInfo[] = _("PRESS A ON THE LAST AND HIGHEST SIGNAL");
+static const u8 sText_TrainingInfo[] = _("PRESS A WHEN THE SOUND CHANGES");
 static const u8 sText_TrainingHelp[] = _("A:PRESS  B:BACK");
 static const u8 sText_Last[] = _("LAST TIME");
 static const u8 sText_Average[] = _("AVERAGE  ");
@@ -60,8 +64,19 @@ void RngTimer_Update(bool32 hasTarget, s32 remaining)
     if (hasTarget && remaining > 0)
         signals = min((remaining + RNG_SIGNAL_INTERVAL - 1) / RNG_SIGNAL_INTERVAL, SIGNAL_COUNT);
 
+    if (hasTarget && signals < sSignalsLeft && signals != 0)
+    {
+        // The final signal has to be on time, so rather leave out the one before it
+        if (remaining < MIN_SIGNAL_DISTANCE)
+            sSignalsLeft = signals;
+        // Wait
+        else if (gMain.vblankCounter1 - sLastSignalTime < MIN_SIGNAL_DISTANCE)
+            signals = sSignalsLeft;
+    }
+
     if (hasTarget && signals < sSignalsLeft)
     {
+        sLastSignalTime = gMain.vblankCounter1;
         if (!sIsBgmQuiet)
         {
             m4aMPlayVolumeControl(&gMPlayInfo_BGM, TRACKS_ALL, BGM_VOLUME_LOW);

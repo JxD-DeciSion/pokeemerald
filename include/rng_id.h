@@ -34,6 +34,8 @@ struct RngKept
     u16 delays[RNG_TYPE_STARTER];
     struct RngReaction reaction;
     bool8 hasReaction;
+    bool8 hasSettings;
+    struct RngSettings settings;
 };
 
 struct RngKept *RngId_GetKept(void);

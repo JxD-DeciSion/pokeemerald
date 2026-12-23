@@ -114,7 +114,7 @@ static const u8 sText_NoFrame[] = _("SEARCH FOR EGGS INSTEAD");
 static const u8 sText_NoId[] = _("ENTER TID AND SID TO FIND SHINY ONES");
 static const u8 sText_Now[] = _("NOW");
 static const u8 sText_Reset[] = _("NEXT RESET");
-static const u8 sText_FilterHelp[] = _("A:SEARCH  B:EXIT");
+static const u8 sText_FilterHelp[] = _("A:SEARCH  B:EXIT  L+R:RESET OPTIONS");
 static const u8 sText_ResultHelp[] = _("A:SET TARGET  B:BACK  R:MORE");
 static const u8 sText_Searching[] = _("SEARCHING");
 static const u8 sText_SearchedTo[] = _("SEARCHED");
@@ -805,9 +805,39 @@ void RngMenu_InitScreen(void (*drawPage)(void), TaskFunc inputTask)
     SetMainCallback2(CB2_RngMenu);
 }
 
+static u32 GetMap(void)
+{
+    return (gSaveBlock1Ptr->location.mapGroup << 8 | gSaveBlock1Ptr->location.mapNum) + 1;
+}
+
+// The settings are in the save file, but also survive a reset without saving
+static void LoadSettings(void)
+{
+    struct RngKept *kept = RngId_GetKept();
+    const struct RngSettings *saved = &gSaveBlock1Ptr->rngTarget.settings;
+
+    // After loading a save file from before going to another map, what was chosen back then fits better
+    if (!kept->hasSettings || (kept->settings.map != GetMap() && saved->map == GetMap()))
+    {
+        kept->settings = *saved;
+        kept->hasSettings = TRUE;
+    }
+    sFilter = kept->settings.filter;
+    sLastMap = kept->settings.map;
+}
+
+static void StoreSettings(void)
+{
+    struct RngKept *kept = RngId_GetKept();
+
+    kept->settings.filter = sFilter;
+    kept->settings.map = sLastMap;
+    gSaveBlock1Ptr->rngTarget.settings = kept->settings;
+}
+
 static void ResetTypeOnNewMap(void)
 {
-    u32 map = (gSaveBlock1Ptr->location.mapGroup << 8 | gSaveBlock1Ptr->location.mapNum) + 1;
+    u32 map = GetMap();
 
     if (map == sLastMap)
         return;
@@ -829,7 +859,9 @@ static void ResetTypeOnNewMap(void)
 static void CB2_InitRngMenu(void)
 {
     sStatus = RNG_SEARCH_OK;
+    LoadSettings();
     ResetTypeOnNewMap();
+    StoreSettings();
     RngMenu_InitScreen(DrawFilters, Task_Filters);
 }
 
@@ -909,6 +941,17 @@ static void ChangeSpecies(s32 change)
     sFilter.species = entries[current].species;
 }
 
+static void ResetSettings(void)
+{
+    memset(&sFilter, 0, sizeof(sFilter));
+    sLastMap = 0;
+    ResetTypeOnNewMap();
+    StoreSettings();
+    sStatus = RNG_SEARCH_OK;
+    PlaySE(SE_SUCCESS);
+    DrawFilters();
+}
+
 static void ChangeItem(s32 change)
 {
     if (!IsItemEnabled(sCursor))
@@ -944,6 +987,7 @@ static void ChangeItem(s32 change)
         sFilter.minIvs[sCursor - ITEM_FIRST_IV] = RngMenu_Cycle(sFilter.minIvs[sCursor - ITEM_FIRST_IV], MAX_PER_STAT_IVS + 1, change);
         break;
     }
+    StoreSettings();
     sStatus = RNG_SEARCH_OK;
     PlaySE(SE_SELECT);
     DrawFilters();
@@ -1026,6 +1070,10 @@ static void Task_Filters(u8 taskId)
     {
         PlaySE(SE_SELECT);
         StartExit(taskId);
+    }
+    else if (JOY_HELD(L_BUTTON) && JOY_HELD(R_BUTTON) && JOY_NEW(L_BUTTON | R_BUTTON))
+    {
+        ResetSettings();
     }
     else if (sCursor == ITEM_REACTION && !JOY_REPEAT(DPAD_UP | DPAD_DOWN))
     {

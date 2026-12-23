@@ -3,7 +3,7 @@
 
 // The metronome that counts down to a target, and how late the player usually presses the button after it
 
-#define RNG_SIGNAL_INTERVAL 30 // Half a second
+#define RNG_SIGNAL_INTERVAL 36 // 0.6 seconds
 
 enum {
     RNG_SIGNAL_NONE,

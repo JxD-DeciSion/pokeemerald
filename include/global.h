@@ -797,6 +797,23 @@ struct RngReaction
     s8 manual;                  // Instead of the average
 };
 
+// What the RNG search looks for
+struct RngFilter
+{
+    u8 type;
+    bool8 fromReset;
+    bool8 shiny;
+    u8 nature;              // Nature + 1, or 0 for any
+    u16 species;            // Or SPECIES_NONE for any
+    u8 minIvs[NUM_STATS];   // In the order of gRngIvOrder
+};
+
+struct RngSettings
+{
+    struct RngFilter filter;
+    u16 map;                    // Plus 1. Where the type and the species were chosen
+};
+
 // The RNG advance that the player is aiming for
 struct RngTarget
 {
@@ -813,6 +830,7 @@ struct RngTarget
     u16 enteredTid;             // Only for RNG_MODE_NORMAL
     u16 enteredSid;
     struct RngReaction reaction;
+    struct RngSettings settings;
 };
 
 struct DayCare
