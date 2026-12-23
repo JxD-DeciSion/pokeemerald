@@ -113,3 +113,15 @@ gBirchDexRatingText_OnANationwideBasis::
 	.string "On a nationwide basis…\p"
 	.string "You've seen {STR_VAR_1} POKéMON,\n"
 	.string "and you've caught {STR_VAR_2} POKéMON…$"
+
+ProfBirch_Text_TakeShinyCharm::
+	.string "PROF. BIRCH: Ah, {PLAYER}{KUN}!\p"
+	.string "Out in the field, I once saw a POKéMON\n"
+	.string "in a color I'd never seen before.\p"
+	.string "You travel more than I do these days,\n"
+	.string "so this will serve you better!$"
+
+ProfBirch_Text_ExplainShinyCharm::
+	.string "With that SHINY CHARM in your BAG,\n"
+	.string "you'll meet shiny POKéMON more often.\p"
+	.string "It works on EGGS, too!$"

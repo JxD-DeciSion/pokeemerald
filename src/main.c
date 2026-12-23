@@ -76,9 +76,7 @@ static EWRAM_DATA u16 sTrainerId = 0;
 static void UpdateLinkAndCallCallbacks(void);
 static void InitMainCallbacks(void);
 static void CallCallbacks(void);
-#ifdef BUGFIX
 static void SeedRngWithRtc(void);
-#endif
 static void ReadKeys(void);
 void InitIntrHandlers(void);
 static void WaitForVBlank(void);
@@ -105,9 +103,7 @@ void AgbMain(void)
     CheckForFlashMemory();
     InitMainCallbacks();
     InitMapMusic();
-#ifdef BUGFIX
     SeedRngWithRtc(); // see comment at SeedRngWithRtc definition below
-#endif
     ClearDma3Requests();
     ResetBgs();
     SetDefaultFontsPointer();
@@ -208,7 +204,7 @@ void StartTimer1(void)
 void SeedRngAndSetTrainerId(void)
 {
     u16 val = REG_TM1CNT_L;
-    SeedRng(val);
+    StirRng(val); // The original reseeded with val, which is also the visible Trainer ID
     REG_TM1CNT_H = 0;
     sTrainerId = val;
 }
@@ -225,15 +221,21 @@ void EnableVCountIntrAtLine150(void)
     EnableInterrupts(INTR_FLAG_VCOUNT);
 }
 
-// FRLG commented this out to remove RTC, however Emerald didn't undo this!
-#ifdef BUGFIX
+// The original game never seeds the RNG on startup, so it always begins at 0.
+// Use the clock down to the second. If the clock isn't working RtcGetInfo returns
+// a fixed date, and the RNG starts from the same value every time, as it did originally.
 static void SeedRngWithRtc(void)
 {
-    u32 seed = RtcGetMinuteCount();
-    seed = (seed >> 16) ^ (seed & 0xFFFF);
-    SeedRng(seed);
+    struct SiiRtcInfo rtc;
+    u32 seconds;
+
+    RtcGetInfo(&rtc);
+    seconds = RtcGetDayCount(&rtc) * HOURS_PER_DAY;
+    seconds = (seconds + ConvertBcdToBinary(rtc.hour)) * MINUTES_PER_HOUR;
+    seconds = (seconds + ConvertBcdToBinary(rtc.minute)) * SECONDS_PER_MINUTE;
+    seconds += ConvertBcdToBinary(rtc.second);
+    StirRng(seconds);
 }
-#endif
 
 void InitKeys(void)
 {

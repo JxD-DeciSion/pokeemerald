@@ -409,6 +409,9 @@ enum {
     ITEM_MAGMA_EMBLEM,
     ITEM_OLD_SEA_MAP,
 
+    // Added in this version. New items go last, so that existing save files stay valid
+    ITEM_SHINY_CHARM,
+
     ITEMS_COUNT
 };
 

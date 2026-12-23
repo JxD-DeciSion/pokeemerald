@@ -20,4 +20,7 @@ u16 Random2(void);
 void SeedRng(u16 seed);
 void SeedRng2(u16 seed);
 
+//Mixes extra entropy into the current state instead of replacing it
+void StirRng(u32 entropy);
+
 #endif // GUARD_RANDOM_H

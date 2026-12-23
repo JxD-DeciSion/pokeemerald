@@ -452,24 +452,20 @@ static s32 GetParentToInheritNature(struct DayCare *daycare)
     return parent;
 }
 
-static void _TriggerPendingDaycareEgg(struct DayCare *daycare)
+static u32 GenerateEggPersonality(struct DayCare *daycare, s32 parent)
 {
-    s32 parent;
     s32 natureTries = 0;
-
-    SeedRng2(gMain.vblankCounter2);
-    parent = GetParentToInheritNature(daycare);
+    u32 personality;
 
     // don't inherit nature
     if (parent < 0)
     {
-        daycare->offspringPersonality = (Random2() << 16) | ((Random() % 0xfffe) + 1);
+        personality = (Random2() << 16) | ((Random() % 0xfffe) + 1);
     }
     // inherit nature
     else
     {
         u8 wantedNature = GetNatureFromPersonality(GetBoxMonData(&daycare->mons[parent].mon, MON_DATA_PERSONALITY, NULL));
-        u32 personality;
 
         do
         {
@@ -479,10 +475,26 @@ static void _TriggerPendingDaycareEgg(struct DayCare *daycare)
 
             natureTries++;
         } while (natureTries <= 2400);
-
-        daycare->offspringPersonality = personality;
     }
 
+    return personality;
+}
+
+static void _TriggerPendingDaycareEgg(struct DayCare *daycare)
+{
+    s32 parent;
+    u32 personality;
+    u32 rolls = GetNumShinyRolls();
+
+    SeedRng2(gMain.vblankCounter2);
+    parent = GetParentToInheritNature(daycare);
+
+    do
+    {
+        personality = GenerateEggPersonality(daycare, parent);
+    } while (--rolls != 0 && !IsPlayerPersonalityShiny(personality));
+
+    daycare->offspringPersonality = personality;
     FlagSet(FLAG_PENDING_DAYCARE_EGG);
 }
 

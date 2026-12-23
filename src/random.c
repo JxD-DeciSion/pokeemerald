@@ -21,6 +21,21 @@ void SeedRng(u16 seed)
     sUnknown = 0;
 }
 
+// Mixes entropy into the full 32-bit state. Unlike SeedRng, this doesn't throw away
+// the current state or limit it to 65536 possible values.
+// Every step is reversible, so different entropy always gives a different state.
+void StirRng(u32 entropy)
+{
+    u32 value = gRngValue ^ entropy;
+
+    value ^= value >> 16;
+    value *= 0x85EBCA6B;
+    value ^= value >> 13;
+    value *= 0xC2B2AE35;
+    value ^= value >> 16;
+    gRngValue = value;
+}
+
 void SeedRng2(u16 seed)
 {
     gRng2Value = seed;
