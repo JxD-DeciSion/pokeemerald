@@ -20,6 +20,8 @@
 #include "trig.h"
 #include "field_effect.h"
 #include "pokemon_icon.h"
+#include "rng_hud.h"
+#include "rng_id.h"
 #include "data.h"
 #include "strings.h"
 #include "menu.h"
@@ -409,7 +411,10 @@ void DoNamingScreen(u8 templateNum, u8 *destBuffer, u16 monSpecies, u16 monGende
         sNamingScreen->returnCallback = returnCallback;
 
         if (templateNum == NAMING_SCREEN_PLAYER)
+        {
             StartTimer1();
+            RngId_StartNaming();
+        }
 
         SetMainCallback2(CB2_LoadNamingScreen);
     }
@@ -2011,6 +2016,8 @@ static void CB2_NamingScreen(void)
     AnimateSprites();
     BuildOamBuffer();
     UpdatePaletteFade();
+    if (sNamingScreen != NULL && sNamingScreen->templateNum == NAMING_SCREEN_PLAYER)
+        RngHud_DrawNewGame(FALSE);
 }
 
 static void ResetVHBlank(void)

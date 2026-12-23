@@ -2,6 +2,8 @@
 #include "new_game.h"
 #include "random.h"
 #include "pokemon.h"
+#include "rng_hud.h"
+#include "rng_id.h"
 #include "roamer.h"
 #include "pokemon_size_record.h"
 #include "script.h"
@@ -83,7 +85,12 @@ void CopyTrainerId(u8 *dst, u8 *src)
 
 static void InitPlayerTrainerId(void)
 {
-    u32 trainerId = (Random() << 16) | GetGeneratedTrainerIdLower();
+    u32 trainerId;
+
+    RngHud_BeginHit(RNG_HIT_SID);
+    trainerId = (Random() << 16) | GetGeneratedTrainerIdLower();
+    RngHud_EndIdHit(trainerId);
+    RngId_FinishNewGame();
     SetTrainerId(trainerId, gSaveBlock2Ptr->playerTrainerId);
 }
 

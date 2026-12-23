@@ -5,6 +5,7 @@
 #include "pokemon_summary_screen.h"
 #include "random.h"
 #include "rng_hud.h"
+#include "rng_id.h"
 #include "rng_search.h"
 #include "rng_text.h"
 #include "sound.h"
@@ -72,6 +73,8 @@ static EWRAM_DATA u8 sFlashTimer = 0;
 static EWRAM_DATA bool8 sFindingEgg = FALSE;
 static EWRAM_DATA u32 sFindingEggDifference = 0;
 static EWRAM_DATA bool8 sHidden = FALSE;      // Turned off by the player
+static EWRAM_DATA bool8 sIsNewGame = FALSE;   // Before the game starts, there is another target
+static EWRAM_DATA u8 sTop = 0;               // Y coordinate of the first row
 static EWRAM_DATA bool8 sDrawn = FALSE;       // RngHud_Draw ran in this main loop iteration
 static EWRAM_DATA bool8 sVisible = FALSE;     // Whether VBlank should show the display
 static EWRAM_DATA u8 sPaletteNum = 0;
@@ -98,6 +101,8 @@ static const u8 sText_OtherSeed[] = _("OTHER SEED");
 static const u8 sText_SearchAgain[] = _("SEARCH AGAIN");
 static const u8 sText_Searching[] = _("SEARCHING");
 static const u8 sText_Steps[] = _("STEPS");
+static const u8 sText_Tid[] = _("TID");
+static const u8 sText_Sid[] = _("SID");
 
 u32 RngHud_StateToAdvances(u32 state)
 {
@@ -225,6 +230,23 @@ void RngHud_EndEggHit(u32 personality)
         RngHud_ClearTarget();
 }
 
+void RngHud_EndIdHit(u32 trainerId)
+{
+    u32 target;
+    u16 id;
+
+    UnlockRngFromVBlank();
+
+    sHit.exists = TRUE;
+    sHit.type = sPendingType;
+    sHit.advances = sPendingAdvances;
+    sHit.personality = trainerId;
+    sHit.isShiny = sPendingType == RNG_HIT_SID && RngId_IsWantedPidShiny(trainerId);
+    sHit.hasTarget = RngId_GetTarget(&target, &id);
+    if (sHit.hasTarget)
+        sHit.offset = sPendingAdvances - target;
+}
+
 // Advances until the button has to be pressed
 static s32 GetAdvancesToPress(u32 advances)
 {
@@ -243,6 +265,24 @@ static bool32 IsTargetValid(void)
         && (target->type != RNG_TYPE_EGG || target->eggDifference == RngHud_GetEggDifference());
 }
 
+// Returns FALSE if there is nothing to count down to
+static bool32 GetRemaining(u32 advances, s32 *remaining)
+{
+    u32 target;
+    u16 id;
+
+    if (sIsNewGame)
+    {
+        if (!RngId_GetTarget(&target, &id))
+            return FALSE;
+        *remaining = target - RngId_GetDelay() - advances;
+        return TRUE;
+    }
+
+    *remaining = GetAdvancesToPress(advances);
+    return IsTargetValid();
+}
+
 static void UpdateSignals(u32 advances)
 {
     s32 remaining;
@@ -251,13 +291,12 @@ static void UpdateSignals(u32 advances)
     if (sFlashTimer != 0)
         sFlashTimer--;
 
-    if (!IsTargetValid())
+    if (!GetRemaining(advances, &remaining))
     {
         sSignalsLeft = 0;
         return;
     }
 
-    remaining = GetAdvancesToPress(advances);
     if (remaining <= 0)
         signals = 0;
     else
@@ -373,6 +412,45 @@ static void DrawRngRow(u32 advances)
     DrawRow(ROW_RNG, text);
 }
 
+static u8 *AddRemaining(u8 *dest, s32 remaining)
+{
+    if (remaining > 0)
+        return RngText_AddTime(dest, remaining + ADVANCES_PER_SECOND - 1); // Rounded up
+    else if (remaining > -SIGNAL_INTERVAL)
+        return RngText_AddString(dest, sText_Now);
+    else
+        return RngText_AddString(dest, sText_Passed);
+}
+
+static void DrawIdTargetRow(u32 advances)
+{
+    u8 text[RNG_TEXT_COLUMNS + 1];
+    u8 *end;
+    s32 remaining;
+    u32 target;
+    u16 id;
+
+    end = RngText_AddString(text, sText_Target);
+    if (GetRemaining(advances, &remaining))
+    {
+        RngId_GetTarget(&target, &id);
+        end = RngText_AddDecimal(end, target, 7);
+        end = RngText_AddString(end, RngId_IsAimingForSid() ? sText_Sid : sText_Tid);
+        end = RngText_AddDecimal(end, id, 5);
+        end = AddRemaining(end, remaining);
+    }
+    else if (RngId_IsAimingForSid())
+    {
+        end = RngText_AddString(end, sText_Searching);
+    }
+    else
+    {
+        end = RngText_AddString(end, sText_OtherSeed);
+    }
+    *end = EOS;
+    DrawRow(ROW_TARGET, text);
+}
+
 static void DrawTargetRow(u32 advances)
 {
     const struct RngTarget *target = &gSaveBlock1Ptr->rngTarget;
@@ -392,14 +470,7 @@ static void DrawTargetRow(u32 advances)
     }
     else if (IsTargetValid())
     {
-        s32 remaining = GetAdvancesToPress(advances);
-
-        if (remaining > 0)
-            end = RngText_AddTime(end, remaining + ADVANCES_PER_SECOND - 1); // Rounded up
-        else if (remaining > -SIGNAL_INTERVAL)
-            end = RngText_AddString(end, sText_Now);
-        else
-            end = RngText_AddString(end, sText_Passed);
+        end = AddRemaining(end, GetAdvancesToPress(advances));
         if (target->type == RNG_TYPE_EGG)
         {
             end = RngText_AddString(end, sText_Steps);
@@ -417,6 +488,45 @@ static void DrawTargetRow(u32 advances)
     }
     *end = EOS;
     DrawRow(ROW_TARGET, text);
+}
+
+static u8 *AddOffset(u8 *dest)
+{
+    if (!sHit.hasTarget)
+        return dest;
+
+    dest = RngText_AddString(dest, sText_Off);
+    dest[-1] = (sHit.offset < 0) ? CHAR_HYPHEN : CHAR_PLUS;
+    return RngText_AddDecimal(dest, abs(sHit.offset), 4);
+}
+
+static void DrawIdHitRow(void)
+{
+    u8 text[RNG_TEXT_COLUMNS + 1];
+    u8 *end;
+
+    end = RngText_AddString(text, sText_Hit);
+    end = RngText_AddDecimal(end, sHit.advances, 7);
+    end = RngText_AddString(end, sText_Tid);
+    end = RngText_AddDecimal(end, sHit.personality & 0xFFFF, 5);
+    if (sHit.type == RNG_HIT_SID)
+    {
+        end = RngText_AddString(end, sText_Sid);
+        end = RngText_AddDecimal(end, sHit.personality >> 16, 5);
+    }
+    if (!sHit.isShiny)
+        end = AddOffset(end);
+    *end = EOS;
+    DrawRow(ROW_HIT, text);
+    if (!sHit.isShiny)
+        return;
+
+    end = RngText_AddString(text, sText_Pid);
+    end = RngText_AddHex(end, RngId_GetFilter()->pid, 8);
+    end = RngText_AddString(end, sText_Shiny);
+    end = AddOffset(end);
+    *end = EOS;
+    DrawRow(ROW_IVS, text);
 }
 
 static void DrawHitRows(void)
@@ -448,12 +558,7 @@ static void DrawHitRows(void)
     }
     if (sHit.type != RNG_TYPE_EGG || sHit.personality != 0)
         end = RngText_AddString(end, gNatureNamePointers[GetNatureFromPersonality(sHit.personality)]);
-    if (sHit.hasTarget)
-    {
-        end = RngText_AddString(end, sText_Off);
-        end[-1] = (sHit.offset < 0) ? CHAR_HYPHEN : CHAR_PLUS;
-        end = RngText_AddDecimal(end, abs(sHit.offset), 4);
-    }
+    end = AddOffset(end);
     *end = EOS;
     DrawRow(ROW_IVS, text);
 }
@@ -483,13 +588,15 @@ static u32 FindFreePalette(void)
     return PALETTE_NONE;
 }
 
-void RngHud_Draw(void)
+static void Draw(void)
 {
     u32 paletteNum;
 
     sDrawn = TRUE;
 
-    if (!gMain.inBattle)
+    if (sIsNewGame)
+        RngId_UpdateTarget(RngHud_GetAdvances());
+    else if (!gMain.inBattle)
         UpdateEggTarget(RngHud_GetAdvances());
 
     paletteNum = FindFreePalette();
@@ -508,10 +615,14 @@ void RngHud_Draw(void)
         u32 advances = RngHud_GetAdvances();
 
         DrawRngRow(advances);
-        if (gSaveBlock1Ptr->rngTarget.active)
+        if (sIsNewGame && RngId_IsTargetVisible())
+            DrawIdTargetRow(advances);
+        else if (!sIsNewGame && gSaveBlock1Ptr->rngTarget.active)
             DrawTargetRow(advances);
     }
-    if (sHit.exists)
+    if (sHit.exists && sHit.type >= RNG_TYPE_COUNT)
+        DrawIdHitRow();
+    else if (sHit.exists)
         DrawHitRows();
 
     // Another screen may have overwritten the tiles
@@ -521,6 +632,20 @@ void RngHud_Draw(void)
     sPaletteNum = paletteNum;
     sVisible = TRUE;
     sDrawing = FALSE;
+}
+
+void RngHud_Draw(void)
+{
+    sIsNewGame = FALSE;
+    sTop = 0;
+    Draw();
+}
+
+void RngHud_DrawNewGame(bool32 atBottom)
+{
+    sIsNewGame = TRUE;
+    sTop = atBottom ? DISPLAY_HEIGHT - 2 * TILE_HEIGHT : 0; // Nothing can be hit yet, so there are two rows
+    Draw();
 }
 
 static u16 GetBgColor(void)
@@ -536,7 +661,7 @@ static u16 GetBgColor(void)
 void RngHud_VBlank(void)
 {
     u32 row, i;
-    u32 y = 0;
+    u32 y = sTop;
     struct OamData *oam = &((struct OamData *)OAM)[FIRST_OAM];
 
     if (!sVisible)

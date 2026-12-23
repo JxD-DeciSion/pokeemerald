@@ -24,6 +24,8 @@
 #include "pokedex.h"
 #include "pokemon.h"
 #include "random.h"
+#include "rng_hud.h"
+#include "rng_menu.h"
 #include "rtc.h"
 #include "save.h"
 #include "scanline_effect.h"
@@ -535,6 +537,8 @@ static void CB2_MainMenu(void)
     AnimateSprites();
     BuildOamBuffer();
     UpdatePaletteFade();
+    // The menu itself is at the top of the screen. Unlike the speech, it uses a window for the highlight
+    RngHud_DrawNewGame(GetGpuReg(REG_OFFSET_DISPCNT) & DISPCNT_WIN0_ON);
 }
 
 static void VBlankCB_MainMenu(void)
@@ -881,11 +885,27 @@ static void Task_HighlightSelectedMainMenuItem(u8 taskId)
     gTasks[taskId].func = Task_HandleMainMenuInput;
 }
 
+static void Task_OpenRngIdMenu(u8 taskId)
+{
+    if (!gPaletteFade.active)
+    {
+        DestroyTask(taskId);
+        FreeAllWindowBuffers();
+        SetMainCallback2(CB2_InitRngIdMenu);
+    }
+}
+
 static bool8 HandleMainMenuInput(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;
 
-    if (JOY_NEW(A_BUTTON))
+    if (JOY_HELD(R_BUTTON) && JOY_NEW(START_BUTTON))
+    {
+        PlaySE(SE_SELECT);
+        BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 0x10, RGB_BLACK);
+        gTasks[taskId].func = Task_OpenRngIdMenu;
+    }
+    else if (JOY_NEW(A_BUTTON))
     {
         PlaySE(SE_SELECT);
         IsWirelessAdapterConnected();   // why bother calling this here? debug? Task_HandleMainMenuAPressed will check too
@@ -1618,7 +1638,8 @@ static void Task_NewGameBirchSpeech_CreateNameYesNo(u8 taskId)
 {
     if (!RunTextPrintersAndIsPrinter0Active())
     {
-        CreateYesNoMenuParameterized(2, 1, 0xF3, 0xDF, 2, 15);
+        // Two tiles lower than in the original, to leave room for the RNG display
+        CreateYesNoMenuParameterized(2, 3, 0xF3, 0xDF, 2, 15);
         gTasks[taskId].func = Task_NewGameBirchSpeech_ProcessNameYesNoMenu;
     }
 }

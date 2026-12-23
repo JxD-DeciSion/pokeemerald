@@ -35,21 +35,8 @@
 
 #define VALUE_COLUMN   11
 
-#define ROW_TITLE      0
-#define ROW_STATUS     1
-#define ROW_FIRST_ITEM 3
-#define ROW_INFO       17
-#define ROW_HELP       19
 #define ROW_FIRST_RESULT 2
 #define ROWS_PER_RESULT  2
-
-enum {
-    COLOR_BG = 1,
-    COLOR_TEXT,
-    COLOR_SELECTED,
-    COLOR_DISABLED,
-    COLOR_SHINY,
-};
 
 enum {
     ITEM_TYPE,
@@ -171,11 +158,11 @@ static const struct WindowTemplate sWindowTemplates[] =
 static const u16 sPalette[] =
 {
     RGB(3, 3, 6),
-    [COLOR_BG] = RGB(3, 3, 6),
-    [COLOR_TEXT] = RGB_WHITE,
-    [COLOR_SELECTED] = RGB(31, 28, 6),
-    [COLOR_DISABLED] = RGB(13, 13, 17),
-    [COLOR_SHINY] = RGB(10, 29, 31),
+    [RNG_MENU_COLOR_BG] = RGB(3, 3, 6),
+    [RNG_MENU_COLOR_TEXT] = RGB_WHITE,
+    [RNG_MENU_COLOR_SELECTED] = RGB(31, 28, 6),
+    [RNG_MENU_COLOR_DISABLED] = RGB(13, 13, 17),
+    [RNG_MENU_COLOR_SHINY] = RGB(10, 29, 31),
 };
 
 void OpenRngMenu(void)
@@ -214,16 +201,16 @@ static void CB2_RngMenu(void)
     RunTasks(); // Last, because a search takes the rest of the frame
 }
 
-static void DrawRow(u32 row, const u8 *text, u32 color)
+void RngMenu_DrawRow(u32 row, const u8 *text, u32 color)
 {
     u32 *tiles = (u32 *)(gWindows[0].tileData + row * SCREEN_COLUMNS * TILE_SIZE_4BPP);
     u32 i;
 
     for (i = 0; i < RNG_TEXT_COLUMNS; i++)
-        RngText_DrawChar(tiles, i, (*text != EOS) ? *text++ : CHAR_SPACE, color, COLOR_BG);
+        RngText_DrawChar(tiles, i, (*text != EOS) ? *text++ : CHAR_SPACE, color, RNG_MENU_COLOR_BG);
 }
 
-static void CopyRows(u32 row, u32 count)
+void RngMenu_CopyRows(u32 row, u32 count)
 {
     CopyWindowRectToVram(0, COPYWIN_GFX, 0, row, SCREEN_COLUMNS, count);
 }
@@ -245,7 +232,13 @@ static void DrawTitle(void)
     end = RngText_AddString(end, sText_Sid);
     end = RngText_AddDecimal(end, GetTrainerIdHalf(1), 5);
     *end = EOS;
-    DrawRow(ROW_TITLE, text, COLOR_TEXT);
+    RngMenu_DrawRow(RNG_MENU_ROW_TITLE, text, RNG_MENU_COLOR_TEXT);
+}
+
+void RngMenu_ClearPage(void)
+{
+    FillWindowPixelBuffer(0, PIXEL_FILL(RNG_MENU_COLOR_BG));
+    DrawTitle();
 }
 
 static void DrawStatusRow(void)
@@ -258,8 +251,8 @@ static void DrawStatusRow(void)
     end = RngText_AddString(end, sText_Delay);
     end = RngText_AddDecimal(end, gSaveBlock1Ptr->rngTarget.delays[sFilter.type], 4);
     *end = EOS;
-    DrawRow(ROW_STATUS, text, COLOR_DISABLED);
-    CopyRows(ROW_STATUS, 1);
+    RngMenu_DrawRow(RNG_MENU_ROW_STATUS, text, RNG_MENU_COLOR_DISABLED);
+    RngMenu_CopyRows(RNG_MENU_ROW_STATUS, 1);
 }
 
 static bool32 IsItemEnabled(u32 item)
@@ -309,17 +302,17 @@ static void DrawItem(u32 item)
 {
     u8 text[RNG_TEXT_COLUMNS + 1];
     u8 *end;
-    u32 color = COLOR_TEXT;
+    u32 color = RNG_MENU_COLOR_TEXT;
 
     text[0] = CHAR_SPACE;
     if (item == sCursor)
     {
         text[0] = CHAR_GREATER_THAN;
-        color = COLOR_SELECTED;
+        color = RNG_MENU_COLOR_SELECTED;
     }
     else if (!IsItemEnabled(item))
     {
-        color = COLOR_DISABLED;
+        color = RNG_MENU_COLOR_DISABLED;
     }
 
     end = RngText_AddString(&text[1], sItemNames[item]);
@@ -330,7 +323,7 @@ static void DrawItem(u32 item)
         end = AddItemValue(end, item);
     }
     *end = EOS;
-    DrawRow(ROW_FIRST_ITEM + item, text, color);
+    RngMenu_DrawRow(RNG_MENU_ROW_FIRST_ITEM + item, text, color);
 }
 
 static void DrawInfo(void)
@@ -350,20 +343,19 @@ static void DrawInfo(void)
         end = RngText_AddDecimal(end, GetStepsToEggCheck(), 3);
     }
     *end = EOS;
-    DrawRow(ROW_INFO, text, (sStatus != RNG_SEARCH_OK) ? COLOR_SELECTED : COLOR_TEXT);
+    RngMenu_DrawRow(RNG_MENU_ROW_INFO, text, (sStatus != RNG_SEARCH_OK) ? RNG_MENU_COLOR_SELECTED : RNG_MENU_COLOR_TEXT);
 }
 
 static void DrawFilters(void)
 {
     u32 i;
 
-    FillWindowPixelBuffer(0, PIXEL_FILL(COLOR_BG));
-    DrawTitle();
+    RngMenu_ClearPage();
     DrawStatusRow();
     for (i = 0; i < ITEM_COUNT; i++)
         DrawItem(i);
     DrawInfo();
-    DrawRow(ROW_HELP, sText_FilterHelp, COLOR_DISABLED);
+    RngMenu_DrawRow(RNG_MENU_ROW_HELP, sText_FilterHelp, RNG_MENU_COLOR_DISABLED);
     CopyWindowToVram(0, COPYWIN_GFX);
 }
 
@@ -371,7 +363,7 @@ static void DrawResult(u32 index)
 {
     const struct RngResult *result = RngSearch_GetResult(index);
     u32 row = ROW_FIRST_RESULT + index * ROWS_PER_RESULT;
-    u32 color = (index == sResultCursor) ? COLOR_SELECTED : result->isShiny ? COLOR_SHINY : COLOR_TEXT;
+    u32 color = (index == sResultCursor) ? RNG_MENU_COLOR_SELECTED : result->isShiny ? RNG_MENU_COLOR_SHINY : RNG_MENU_COLOR_TEXT;
     u8 text[RNG_TEXT_COLUMNS + 1];
     u8 *end = text;
     u32 now = sFilter.fromReset && RngSearch_TypeCanStartFromReset(sFilter.type) ? 0 : RngHud_StateToAdvances(gRngValue);
@@ -388,7 +380,7 @@ static void DrawResult(u32 index)
     if (result->isShiny)
         end = RngText_AddString(end, sText_Shiny);
     *end = EOS;
-    DrawRow(row, text, color);
+    RngMenu_DrawRow(row, text, color);
 
     end = text;
     *end++ = CHAR_SPACE;
@@ -400,31 +392,30 @@ static void DrawResult(u32 index)
         end = RngText_AddHex(end, result->personality, 8);
     }
     *end = EOS;
-    DrawRow(row + 1, text, color);
-    CopyRows(row, ROWS_PER_RESULT);
+    RngMenu_DrawRow(row + 1, text, color);
+    RngMenu_CopyRows(row, ROWS_PER_RESULT);
 }
 
-static void DrawProgress(bool32 searching)
+void RngMenu_DrawProgress(bool32 searching, u32 advances)
 {
     u8 text[RNG_TEXT_COLUMNS + 1];
     u8 *end;
 
     end = RngText_AddString(text, searching ? sText_Searching : sText_SearchedTo);
-    end = RngText_AddDecimal(end, RngSearch_GetProgress(), 7);
+    end = RngText_AddDecimal(end, advances, 7);
     *end = EOS;
-    DrawRow(ROW_STATUS, text, COLOR_DISABLED);
-    CopyRows(ROW_STATUS, 1);
+    RngMenu_DrawRow(RNG_MENU_ROW_STATUS, text, RNG_MENU_COLOR_DISABLED);
+    RngMenu_CopyRows(RNG_MENU_ROW_STATUS, 1);
 }
 
 static void DrawResultPage(void)
 {
-    FillWindowPixelBuffer(0, PIXEL_FILL(COLOR_BG));
-    DrawTitle();
-    DrawRow(ROW_HELP, sText_ResultHelp, COLOR_DISABLED);
+    RngMenu_ClearPage();
+    RngMenu_DrawRow(RNG_MENU_ROW_HELP, sText_ResultHelp, RNG_MENU_COLOR_DISABLED);
     CopyWindowToVram(0, COPYWIN_GFX);
 }
 
-static void CB2_InitRngMenu(void)
+void RngMenu_InitScreen(void (*drawPage)(void), TaskFunc inputTask)
 {
     SetVBlankCallback(NULL);
     SetHBlankCallback(NULL);
@@ -445,21 +436,26 @@ static void CB2_InitRngMenu(void)
     ResetTasks();
     ResetSpriteData();
     LoadPalette(sPalette, BG_PLTT_ID(0), sizeof(sPalette));
-    sStatus = RNG_SEARCH_OK;
-    // The Pokémon might not be on this map
-    sFilter.species = SPECIES_NONE;
     PutWindowTilemap(0);
-    DrawFilters();
+    drawPage();
     CopyWindowToVram(0, COPYWIN_FULL);
     SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_OBJ_ON | DISPCNT_OBJ_1D_MAP);
     ShowBg(0);
-    CreateTask(Task_Filters, 0);
+    CreateTask(inputTask, 0);
     BeginNormalPaletteFade(PALETTES_ALL, 0, 16, 0, RGB_BLACK);
     SetVBlankCallback(VBlankCB_RngMenu);
     SetMainCallback2(CB2_RngMenu);
 }
 
-static u32 Cycle(u32 value, u32 count, s32 change)
+static void CB2_InitRngMenu(void)
+{
+    sStatus = RNG_SEARCH_OK;
+    // The Pokémon might not be on this map
+    sFilter.species = SPECIES_NONE;
+    RngMenu_InitScreen(DrawFilters, Task_Filters);
+}
+
+u32 RngMenu_Cycle(u32 value, u32 count, s32 change)
 {
     return (value + count + change) % count;
 }
@@ -493,7 +489,7 @@ static void ChangeSpecies(s32 change)
         if (species[i] == sFilter.species)
             current = i;
     }
-    sFilter.species = species[Cycle(current, count, change)];
+    sFilter.species = species[RngMenu_Cycle(current, count, change)];
 }
 
 static void ChangeItem(s32 change)
@@ -504,7 +500,7 @@ static void ChangeItem(s32 change)
     switch (sCursor)
     {
     case ITEM_TYPE:
-        sFilter.type = Cycle(sFilter.type, RNG_TYPE_COUNT, change);
+        sFilter.type = RngMenu_Cycle(sFilter.type, RNG_TYPE_COUNT, change);
         sFilter.species = SPECIES_NONE;
         break;
     case ITEM_SPECIES:
@@ -514,7 +510,7 @@ static void ChangeItem(s32 change)
         sFilter.shiny ^= TRUE;
         break;
     case ITEM_NATURE:
-        sFilter.nature = Cycle(sFilter.nature, NUM_NATURES + 1, change);
+        sFilter.nature = RngMenu_Cycle(sFilter.nature, NUM_NATURES + 1, change);
         break;
     case ITEM_FROM:
         sFilter.fromReset ^= TRUE;
@@ -523,7 +519,7 @@ static void ChangeItem(s32 change)
     case ITEM_CLEAR:
         return;
     default:
-        sFilter.minIvs[sCursor - ITEM_FIRST_IV] = Cycle(sFilter.minIvs[sCursor - ITEM_FIRST_IV], MAX_PER_STAT_IVS + 1, change);
+        sFilter.minIvs[sCursor - ITEM_FIRST_IV] = RngMenu_Cycle(sFilter.minIvs[sCursor - ITEM_FIRST_IV], MAX_PER_STAT_IVS + 1, change);
         break;
     }
     sStatus = RNG_SEARCH_OK;
@@ -535,11 +531,11 @@ static void MoveCursor(s32 change)
 {
     u32 previous = sCursor;
 
-    sCursor = Cycle(sCursor, ITEM_COUNT, change);
+    sCursor = RngMenu_Cycle(sCursor, ITEM_COUNT, change);
     PlaySE(SE_SELECT);
     DrawItem(previous);
     DrawItem(sCursor);
-    CopyRows(ROW_FIRST_ITEM, ITEM_COUNT);
+    RngMenu_CopyRows(RNG_MENU_ROW_FIRST_ITEM, ITEM_COUNT);
 }
 
 static void StartExit(u8 taskId)
@@ -635,7 +631,7 @@ static void Task_Results(u8 taskId)
         u32 previous = sResultCursor;
 
         PlaySE(SE_SELECT);
-        sResultCursor = Cycle(sResultCursor, count, (gMain.newAndRepeatedKeys & DPAD_UP) ? -1 : 1);
+        sResultCursor = RngMenu_Cycle(sResultCursor, count, (gMain.newAndRepeatedKeys & DPAD_UP) ? -1 : 1);
         DrawResult(previous);
         DrawResult(sResultCursor);
         return;
@@ -648,7 +644,7 @@ static void Task_Results(u8 taskId)
     for (i = count; i < RngSearch_GetResultCount(); i++)
         DrawResult(i);
     if (sSearchTimer++ % 8 == 0 || !searching)
-        DrawProgress(searching);
+        RngMenu_DrawProgress(searching, RngSearch_GetProgress());
 }
 
 static void Task_Exit(u8 taskId)

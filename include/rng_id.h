@@ -1,0 +1,57 @@
+#ifndef GUARD_RNG_ID_H
+#define GUARD_RNG_ID_H
+
+// Aiming for a Trainer ID (TID) and Secret ID (SID) when starting a new game.
+// The TID is decided by when the player's name is confirmed, and becomes the seed of the RNG.
+// The SID is decided by when the last text of Birch's speech is closed.
+
+#define RNG_ID_MAX_RESULTS 8
+
+struct RngIdFilter
+{
+    bool8 hasTid;
+    bool8 hasSid;
+    bool8 hasPid;
+    u16 tid;
+    u16 sid;
+    u32 pid;     // Personality that should be shiny
+};
+
+struct RngIdResult
+{
+    u32 tidAdvances; // From the reset
+    u32 sidAdvances; // From when the TID was decided
+    u16 tid;
+    u16 sid;
+};
+
+// Resets EWRAM without the filter and the target, so that they are still there for the next attempt
+void RngId_ResetEwram(void);
+
+struct RngIdFilter *RngId_GetFilter(void);
+bool32 RngId_IsFilterEmpty(void);
+bool32 RngId_NeedsSid(void);
+bool32 RngId_IsWantedPidShiny(u32 trainerId);
+
+void RngId_StartSearch(void);
+void RngId_ClearResults(void); // To continue the search with the next results
+bool32 RngId_RunSearch(void);  // Searches for part of a frame. Returns FALSE when it has stopped
+u32 RngId_GetProgress(void);
+u32 RngId_GetResultCount(void);
+const struct RngIdResult *RngId_GetResult(u32 index);
+
+void RngId_SetTarget(const struct RngIdResult *result);
+void RngId_ClearTarget(void);
+bool32 RngId_IsTargetSet(void);
+bool32 RngId_IsTargetVisible(void);
+
+// While starting a new game
+void RngId_StartNaming(void);
+void RngId_StartSpeech(u16 tid);
+void RngId_FinishNewGame(void);
+bool32 RngId_IsAimingForSid(void);
+void RngId_UpdateTarget(u32 advances);       // Looks for the next chance to get the SID
+bool32 RngId_GetTarget(u32 *advances, u16 *id); // FALSE if there is nothing to aim for right now
+u32 RngId_GetDelay(void);                    // From the button press until the ID is decided
+
+#endif // GUARD_RNG_ID_H

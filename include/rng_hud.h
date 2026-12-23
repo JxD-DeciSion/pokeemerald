@@ -1,10 +1,16 @@
 #ifndef GUARD_RNG_HUD_H
 #define GUARD_RNG_HUD_H
 
+#include "constants/rng.h"
+
 // On-screen display for RNG manipulation. It never uses the RNG itself,
 // so the sequence of random numbers is the same as in the original game.
 
 struct Pokemon;
+
+// Used like an RNG_TYPE, but not for a Pokémon
+#define RNG_HIT_TID (RNG_TYPE_COUNT + 0)
+#define RNG_HIT_SID (RNG_TYPE_COUNT + 1)
 
 // Number of Random() calls needed to get from seed 0 to the given RNG state.
 u32 RngHud_StateToAdvances(u32 state);
@@ -21,6 +27,7 @@ u32 RngHud_GetEggDifference(void);
 void RngHud_BeginHit(u32 type);
 void RngHud_EndHit(struct Pokemon *mon);
 void RngHud_EndEggHit(u32 personality); // With 0 if there was no Egg
+void RngHud_EndIdHit(u32 trainerId);
 void RngHud_CancelHit(void);
 
 void RngHud_SetTarget(u32 type, u32 advances, bool32 fromReset);
@@ -31,6 +38,7 @@ bool32 RngHud_ArePeoplePaused(void);
 
 void RngHud_Update(void); // Once per main loop iteration, after reading the keys
 void RngHud_Draw(void);   // At the end of each main callback that should show the display
+void RngHud_DrawNewGame(bool32 atBottom); // Same, but before the game starts. Shows the target for the Trainer ID
 void RngHud_VBlank(void);
 
 #endif // GUARD_RNG_HUD_H
