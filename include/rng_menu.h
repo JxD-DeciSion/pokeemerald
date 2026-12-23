@@ -43,7 +43,7 @@ void RngMenu_ClearPage(void); // Also draws the title
 void RngMenu_DrawRow(u32 row, const u8 *text, u32 color);
 void RngMenu_CopyRows(u32 row, u32 count);
 void RngMenu_DrawNothingFound(void);
-void RngMenu_DrawProgress(bool32 searching, u32 advances);
+void RngMenu_DrawProgress(bool32 searching, u32 advances, u32 column);
 u32 RngMenu_ChangeDigit(u32 value, u32 base, u32 digit, u32 digitCount, u32 max, s32 change); // The first digit is 0
 u32 RngMenu_Cycle(u32 value, u32 count, s32 change);
 

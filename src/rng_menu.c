@@ -44,6 +44,9 @@
 
 #define ROW_FIRST_RESULT 2
 #define ROWS_PER_RESULT  2
+#define STAT_NAME_COLUMN 5  // After "MIN "
+#define PROGRESS_COLUMN  20 // After the names of the stats
+#define NATURE_NAME_LENGTH 7
 #define TYPE_COLOR_PALETTES RNG_SEARCH_MAX_RESULTS
 
 enum {
@@ -121,6 +124,13 @@ static const u8 sText_Safari[] = _("NOT IN THE SAFARI ZONE");
 static const u8 sText_NoEggPossible[] = _("NO PAIR IN THE DAY CARE");
 static const u8 sText_NoEggWaiting[] = _("NO EGG IS WAITING");
 static const u8 sText_EggWaiting[] = _("AN EGG IS ALREADY WAITING");
+
+static const u8 sText_Plus[] = _("+");
+static const u8 sText_Minus[] = _("-");
+
+// In the order of gRngIvOrder
+static const u8 sStatNames[NUM_STATS][4] = {_("HP"), _("ATK"), _("DEF"), _("SPA"), _("SPD"), _("SPE")};
+static const u8 sShortStatNames[NUM_STATS][3] = {_("HP"), _("AT"), _("DF"), _("SA"), _("SD"), _("SP")};
 
 static const u8 sItemNames[ITEM_COUNT][13] =
 {
@@ -437,33 +447,63 @@ static void DrawNatureName(u32 row, u32 column, u32 nature)
     }
 }
 
-// Shows whether the nature raises or lowers the stat that an IV belongs to. The highest IV is drawn on a filled box.
-static void ColorIv(u32 row, u32 column, u32 iv, u32 ivIndex, u32 nature)
+// Returns 1 if the nature raises the stat, -1 if it lowers it, and otherwise 0. The stat is an index of gRngIvOrder.
+static s32 GetNatureChange(u32 nature, u32 ivIndex)
 {
     // The columns of gNatureStatTable in the order of gRngIvOrder, without HP
     static const u8 sNatureStats[NUM_STATS] = {0, STAT_ATK, STAT_DEF, STAT_SPATK, STAT_SPDEF, STAT_SPEED};
-    u8 text[4];
-    s32 change = 0;
-    u32 color;
 
-    if (ivIndex != 0)
-        change = gNatureStatTable[nature][sNatureStats[ivIndex] - 1];
+    if (ivIndex == 0)
+        return 0;
+    return gNatureStatTable[nature][sNatureStats[ivIndex] - 1];
+}
 
+static u32 GetNatureChangeColor(s32 change, u32 neutralColor)
+{
     if (change > 0)
-        color = RNG_MENU_COLOR_RAISED;
-    else if (change < 0)
-        color = RNG_MENU_COLOR_LOWERED;
-    else if (iv == MAX_PER_STAT_IVS)
-        color = RNG_MENU_COLOR_SELECTED;
-    else
+        return RNG_MENU_COLOR_RAISED;
+    if (change < 0)
+        return RNG_MENU_COLOR_LOWERED;
+    return neutralColor;
+}
+
+// Shows whether the nature raises or lowers the stat that an IV belongs to. The highest IV is drawn on a filled box.
+static void ColorIv(u32 row, u32 column, u32 iv, u32 ivIndex, u32 nature)
+{
+    u8 text[4];
+    s32 change = GetNatureChange(nature, ivIndex);
+
+    if (change == 0 && iv != MAX_PER_STAT_IVS)
         return;
 
     RngText_AddDecimal(text, iv, 2);
     text[2] = EOS;
     if (iv == MAX_PER_STAT_IVS)
-        DrawTextAt(row, column, text, RNG_MENU_COLOR_BG, color);
+        DrawTextAt(row, column, text, RNG_MENU_COLOR_BG, GetNatureChangeColor(change, RNG_MENU_COLOR_SELECTED));
     else
-        DrawTextAt(row, column, text, color, RNG_MENU_COLOR_BG);
+        DrawTextAt(row, column, text, GetNatureChangeColor(change, RNG_MENU_COLOR_TEXT), RNG_MENU_COLOR_BG);
+}
+
+// For example "+ATK -SPE", or nothing if the nature is neutral
+static void DrawNatureChanges(u32 row, u32 column, u32 nature)
+{
+    s32 change;
+    u32 i;
+
+    for (change = 1; change >= -1; change -= 2)
+    {
+        for (i = 0; i < NUM_STATS; i++)
+        {
+            if (GetNatureChange(nature, i) == change)
+            {
+                u32 color = GetNatureChangeColor(change, RNG_MENU_COLOR_TEXT);
+
+                DrawTextAt(row, column, (change > 0) ? sText_Plus : sText_Minus, color, RNG_MENU_COLOR_BG);
+                DrawTextAt(row, column + 1, sStatNames[i], color, RNG_MENU_COLOR_BG);
+                column += 5;
+            }
+        }
+    }
 }
 
 static void DrawItem(u32 item)
@@ -493,7 +533,13 @@ static void DrawItem(u32 item)
     *end = EOS;
     RngMenu_DrawRow(RNG_MENU_ROW_FIRST_ITEM + item, text, color);
     if (item >= ITEM_FIRST_IV && item < ITEM_FIRST_IV + NUM_STATS && IsItemEnabled(item))
-        ColorIv(RNG_MENU_ROW_FIRST_ITEM + item, VALUE_COLUMN, sFilter.minIvs[item - ITEM_FIRST_IV], item - ITEM_FIRST_IV, (sFilter.nature != 0) ? sFilter.nature - 1 : NATURE_HARDY);
+    {
+        u32 iv = item - ITEM_FIRST_IV;
+        u32 nature = (sFilter.nature != 0 && IsItemEnabled(ITEM_NATURE)) ? sFilter.nature - 1 : NATURE_HARDY;
+
+        DrawTextAt(RNG_MENU_ROW_FIRST_ITEM + item, STAT_NAME_COLUMN, sStatNames[iv], GetNatureChangeColor(GetNatureChange(nature, iv), color), RNG_MENU_COLOR_BG);
+        ColorIv(RNG_MENU_ROW_FIRST_ITEM + item, VALUE_COLUMN, sFilter.minIvs[iv], iv, nature);
+    }
     if (item == ITEM_TARGET && sIsEditingFrame)
     {
         // Mark the digit that is being changed
@@ -501,7 +547,10 @@ static void DrawItem(u32 item)
                          VALUE_COLUMN + sFrameDigit, text[VALUE_COLUMN + sFrameDigit], RNG_MENU_COLOR_BG, RNG_MENU_COLOR_SELECTED);
     }
     if (item == ITEM_NATURE && sFilter.nature != 0 && IsItemEnabled(item))
+    {
         DrawNatureName(RNG_MENU_ROW_FIRST_ITEM + item, VALUE_COLUMN, sFilter.nature - 1);
+        DrawNatureChanges(RNG_MENU_ROW_FIRST_ITEM + item, VALUE_COLUMN + NATURE_NAME_LENGTH + 1, sFilter.nature - 1);
+    }
     if (item == ITEM_SPECIES && sFilter.species != SPECIES_NONE)
         DrawSpeciesName(RNG_MENU_ROW_FIRST_ITEM + item, VALUE_COLUMN, sFilter.species);
 }
@@ -545,6 +594,33 @@ static void DrawFilters(void)
     DrawInfo();
     RngMenu_DrawRow(RNG_MENU_ROW_HELP, sText_FilterHelp, RNG_MENU_COLOR_DISABLED);
     CopyWindowToVram(0, COPYWIN_GFX);
+}
+
+// The names of the stats above the IVs, in the colors for the nature of the selected result
+static void DrawStatNames(void)
+{
+    u32 nature = NATURE_HARDY;
+    u32 i;
+
+    if (!RngSearch_TypeHasIvs(sFilter.type))
+        return;
+    if (RngSearch_GetResultCount() != 0)
+        nature = GetNatureFromPersonality(RngSearch_GetResult(sResultCursor)->personality);
+    for (i = 0; i < NUM_STATS; i++)
+        DrawTextAt(RNG_MENU_ROW_STATUS, 1 + i * 3, sShortStatNames[i], GetNatureChangeColor(GetNatureChange(nature, i), RNG_MENU_COLOR_TEXT), RNG_MENU_COLOR_BG);
+}
+
+static void DrawSelectedNature(void)
+{
+    const struct RngResult *result = RngSearch_GetResult(sResultCursor);
+    u32 nature = GetNatureFromPersonality(result->personality);
+
+    DrawStatNames();
+    RngMenu_CopyRows(RNG_MENU_ROW_STATUS, 1);
+    RngMenu_DrawRow(RNG_MENU_ROW_INFO, gNatureNamePointers[nature], RNG_MENU_COLOR_TEXT);
+    DrawNatureName(RNG_MENU_ROW_INFO, 0, nature);
+    DrawNatureChanges(RNG_MENU_ROW_INFO, NATURE_NAME_LENGTH + 1, nature);
+    RngMenu_CopyRows(RNG_MENU_ROW_INFO, 1);
 }
 
 static void DrawResult(u32 index)
@@ -595,6 +671,8 @@ static void DrawResult(u32 index)
             ColorIv(row + 1, 1 + i * 3, result->ivs[i], i, GetNatureFromPersonality(result->personality));
     }
     RngMenu_CopyRows(row, ROWS_PER_RESULT);
+    if (index == sResultCursor)
+        DrawSelectedNature();
 }
 
 void RngMenu_DrawNothingFound(void)
@@ -603,16 +681,17 @@ void RngMenu_DrawNothingFound(void)
     RngMenu_CopyRows(ROW_FIRST_RESULT, 1);
 }
 
-void RngMenu_DrawProgress(bool32 searching, u32 advances)
+void RngMenu_DrawProgress(bool32 searching, u32 advances, u32 column)
 {
     u8 text[RNG_TEXT_COLUMNS + 1];
     u8 *end;
 
-    end = RngText_AddString(text, searching ? sText_Searching : sText_SearchedTo);
+    for (end = text; end < &text[column]; end++)
+        *end = CHAR_SPACE;
+    end = RngText_AddString(end, searching ? sText_Searching : sText_SearchedTo);
     end = RngText_AddDecimal(end, advances, 7);
     *end = EOS;
     RngMenu_DrawRow(RNG_MENU_ROW_STATUS, text, RNG_MENU_COLOR_DISABLED);
-    RngMenu_CopyRows(RNG_MENU_ROW_STATUS, 1);
 }
 
 static void DrawResultPage(void)
@@ -999,7 +1078,11 @@ static void Task_Results(u8 taskId)
     for (i = count; i < RngSearch_GetResultCount(); i++)
         DrawResult(i);
     if (sSearchTimer++ % 8 == 0 || !searching)
-        RngMenu_DrawProgress(searching, RngSearch_GetProgress());
+    {
+        RngMenu_DrawProgress(searching, RngSearch_GetProgress(), RngSearch_TypeHasIvs(sFilter.type) ? PROGRESS_COLUMN : 0);
+        DrawStatNames();
+        RngMenu_CopyRows(RNG_MENU_ROW_STATUS, 1);
+    }
     if (!searching && RngSearch_GetResultCount() == 0)
         RngMenu_DrawNothingFound();
 }

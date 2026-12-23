@@ -486,7 +486,10 @@ static void Task_Results(u8 taskId)
     for (i = count; i < RngId_GetResultCount(); i++)
         DrawResult(i);
     if (sSearchTimer++ % 8 == 0 || !searching)
-        RngMenu_DrawProgress(searching, RngId_GetProgress());
+    {
+        RngMenu_DrawProgress(searching, RngId_GetProgress(), 0);
+        RngMenu_CopyRows(RNG_MENU_ROW_STATUS, 1);
+    }
     if (!searching && RngId_GetResultCount() == 0)
         RngMenu_DrawNothingFound();
 }
