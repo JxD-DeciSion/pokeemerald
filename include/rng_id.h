@@ -28,6 +28,16 @@ struct RngIdResult
 // Resets EWRAM without the filter and the target, so that they are still there for the next attempt
 void RngId_ResetEwram(void);
 
+// What was learned from earlier attempts is kept too, because the save file might not have it yet
+struct RngKept
+{
+    u16 delays[RNG_TYPE_STARTER];
+    struct RngReaction reaction;
+    bool8 hasReaction;
+};
+
+struct RngKept *RngId_GetKept(void);
+
 struct RngIdFilter *RngId_GetFilter(void);
 bool32 RngId_IsFilterEmpty(void);
 bool32 RngId_NeedsSid(void);
@@ -41,6 +51,8 @@ u32 RngId_GetResultCount(void);
 const struct RngIdResult *RngId_GetResult(u32 index);
 
 void RngId_SetTarget(const struct RngIdResult *result);
+void RngId_SetTargetFrame(u32 advances); // For any TID
+u32 RngId_GetTargetFrame(void);
 void RngId_ClearTarget(void);
 bool32 RngId_IsTargetSet(void);
 bool32 RngId_IsTargetVisible(void);

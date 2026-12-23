@@ -16,6 +16,7 @@ enum {
     RNG_SEARCH_NO_EGG_POSSIBLE,
     RNG_SEARCH_NO_EGG_WAITING,
     RNG_SEARCH_NO_ID,            // Can't tell what is shiny without the Trainer ID
+    RNG_SEARCH_HAS_STARTER,
     RNG_SEARCH_EGG_WAITING,      // No new Egg as long as one is waiting
 };
 
@@ -42,6 +43,7 @@ struct RngResult
 extern const u8 gRngIvOrder[NUM_STATS];
 
 bool32 RngSearch_TypeHasSpecies(u32 type);
+bool32 RngSearch_IsTypeWild(u32 type);
 bool32 RngSearch_TypeHasPersonality(u32 type);
 bool32 RngSearch_TypeHasIvs(u32 type);
 bool32 RngSearch_TypeCanStartFromReset(u32 type);

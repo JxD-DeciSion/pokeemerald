@@ -4,6 +4,7 @@
 #include "rng_hud.h"
 #include "rng_id.h"
 #include "rng_search.h"
+#include "rng_timer.h"
 
 // Tells the target from whatever is in EWRAM after turning on the game
 #define TARGET_MAGIC 0x44494E52
@@ -23,7 +24,7 @@
 
 // After missing the SID, the next chance is at least this far away
 #define NEXT_CHANCE_WAIT 300
-#define MISSED_AFTER     (SID_DELAY + 60) // The target has to stay until the ID is decided
+#define MISSED_AFTER     (SID_DELAY + 150) // The target has to stay until the ID is decided
 
 #define ADVANCES_PER_CHECK 32
 
@@ -46,6 +47,7 @@ struct RngIdTarget
     u32 tidAdvances;
     u16 tid;
     bool8 active;
+    struct RngKept kept;
 };
 
 struct SidSearch
@@ -114,6 +116,11 @@ bool32 RngId_IsKnownShiny(u32 personality)
 void RngId_ChooseMode(u32 mode)
 {
     sChosenMode = mode + 1;
+}
+
+struct RngKept *RngId_GetKept(void)
+{
+    return &sTarget.kept;
 }
 
 struct RngIdFilter *RngId_GetFilter(void)
@@ -306,6 +313,18 @@ void RngId_SetTarget(const struct RngIdResult *result)
     sTarget.active = TRUE;
 }
 
+void RngId_SetTargetFrame(u32 advances)
+{
+    sTarget.tid = NEXT(Advance(0, advances)) >> 16;
+    sTarget.tidAdvances = advances;
+    sTarget.active = TRUE;
+}
+
+u32 RngId_GetTargetFrame(void)
+{
+    return sTarget.tidAdvances;
+}
+
 void RngId_ClearTarget(void)
 {
     sTarget.active = FALSE;
@@ -342,6 +361,7 @@ void RngId_FinishNewGame(void)
     sStage = STAGE_DONE;
     gSaveBlock1Ptr->rngTarget.mode = RngId_IsEasyMode() ? RNG_MODE_EASY : RNG_MODE_NORMAL;
     sChosenMode = 0;
+    RngTimer_CopyToSave();
 }
 
 bool32 RngId_IsAimingForSid(void)

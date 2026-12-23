@@ -16,6 +16,8 @@
 // Advances to skip at the start (20 seconds), to get to the Pokémon or back into the game
 #define MIN_WAIT 1200
 
+#define STARTER_LEVEL 5 // See CB2_GiveStarter
+
 #define RNG_MULT          1103515245
 #define RNG_ADD           24691
 #define RNG_MULT_INVERSE  0xEEB9EB65
@@ -86,6 +88,11 @@ static inline u32 GetNatureFromRolls(u32 low, u32 high)
 }
 
 bool32 RngSearch_TypeHasSpecies(u32 type)
+{
+    return RngSearch_IsTypeWild(type) || type == RNG_TYPE_STARTER;
+}
+
+bool32 RngSearch_IsTypeWild(u32 type)
 {
     return type >= RNG_TYPE_GRASS && type <= RNG_TYPE_ROCK_SMASH;
 }
@@ -176,7 +183,12 @@ u32 RngSearch_Start(const struct RngFilter *filter)
     if (filter->shiny && !sSearch.isIdKnown && RngSearch_TypeHasPersonality(filter->type))
         return RNG_SEARCH_NO_ID;
 
-    if (RngSearch_TypeHasSpecies(filter->type))
+    if (filter->type == RNG_TYPE_STARTER)
+    {
+        if (FlagGet(FLAG_SYS_POKEMON_GET))
+            status = RNG_SEARCH_HAS_STARTER;
+    }
+    else if (RngSearch_TypeHasSpecies(filter->type))
     {
         sSearch.wildMons = GetCurrentMapWildMons(filter->type);
         if (sSearch.wildMons == NULL)
@@ -206,7 +218,7 @@ u32 RngSearch_Start(const struct RngFilter *filter)
     {
         sSearch.state = gRngValue;
         sSearch.advances = RngHud_GetAdvances();
-        sSearch.firstAdvance = sSearch.advances + MIN_WAIT + gSaveBlock1Ptr->rngTarget.delays[filter->type];
+        sSearch.firstAdvance = sSearch.advances + MIN_WAIT + RngHud_GetDelay(filter->type);
     }
     for (i = sSearch.advances; i < sSearch.firstAdvance; i++)
         sSearch.state = NEXT(sSearch.state);
@@ -388,7 +400,7 @@ static void SearchMon(void)
     if (!AreIvsHighEnough(ivs))
         return;
 
-    if (RngSearch_TypeHasSpecies(filter->type))
+    if (RngSearch_IsTypeWild(filter->type))
     {
         AddWildResults(low | (high << 16), nature, ivs);
     }
@@ -397,7 +409,15 @@ static void SearchMon(void)
         struct RngResult *result = AddResult(sSearch.advances, low | (high << 16));
 
         if (result != NULL)
+        {
             memcpy(result->ivs, ivs, NUM_STATS);
+            if (filter->type == RNG_TYPE_STARTER)
+            {
+                // The player decides this one
+                result->species = filter->species;
+                result->level = STARTER_LEVEL;
+            }
+        }
     }
 }
 

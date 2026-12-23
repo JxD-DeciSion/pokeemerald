@@ -9,11 +9,10 @@
 #include "rng_id.h"
 #include "rng_search.h"
 #include "rng_text.h"
-#include "sound.h"
+#include "rng_timer.h"
 #include "sprite.h"
 #include "constants/characters.h"
 #include "constants/rgb.h"
-#include "constants/songs.h"
 
 // The display is made of rows of 32x8 sprites that are written to VRAM and OAM directly.
 // It uses the last OAM entries and OBJ tiles, which the sprite system doesn't reach on the
@@ -35,14 +34,13 @@
 #define TOGGLE_HOLD       R_BUTTON
 #define TOGGLE_PRESS      SELECT_BUTTON
 
-// The countdown to a target is this many signals, and the last one is on the target
-#define SIGNAL_COUNT      5
-#define SIGNAL_INTERVAL   30
-#define FLASH_LENGTH      8
 #define ADVANCES_PER_SECOND 60
 
 // Anything longer isn't a reaction to the last button press
 #define MAX_DELAY         1800
+
+// From confirming the choice
+#define STARTER_DELAY     1
 
 enum {
     ROW_RNG,
@@ -69,8 +67,6 @@ static EWRAM_DATA u8 sPendingType = 0;
 static EWRAM_DATA u32 sPendingAdvances = 0;
 static EWRAM_DATA u32 sPressAdvances = 0;     // At the last press of A
 static EWRAM_DATA u32 sStepAdvances = 0;      // At the last press of the D-Pad
-static EWRAM_DATA u8 sSignalsLeft = 0;
-static EWRAM_DATA u8 sFlashTimer = 0;
 static EWRAM_DATA bool8 sFindingEgg = FALSE;
 static EWRAM_DATA u32 sFindingEggDifference = 0;
 static EWRAM_DATA bool8 sIsNewGame = FALSE;   // Before the game starts, there is another target
@@ -171,6 +167,15 @@ bool32 RngHud_ArePeoplePaused(void)
     return gSaveBlock1Ptr->rngTarget.active && gSaveBlock1Ptr->rngTarget.type == RNG_TYPE_EGG;
 }
 
+u32 RngHud_GetDelay(u32 type)
+{
+    if (type == RNG_TYPE_STARTER)
+        return STARTER_DELAY;
+    if (RngId_GetKept()->delays[type] != 0)
+        return RngId_GetKept()->delays[type];
+    return gSaveBlock1Ptr->rngTarget.delays[type];
+}
+
 void RngHud_BeginHit(u32 type)
 {
     LockRngFromVBlank();
@@ -181,6 +186,13 @@ void RngHud_BeginHit(u32 type)
 void RngHud_CancelHit(void)
 {
     UnlockRngFromVBlank();
+}
+
+static void LearnReaction(u32 bestPress)
+{
+    u32 finalSignal = bestPress - RngTimer_GetReaction();
+
+    RngTimer_AddReaction(sPressAdvances - finalSignal);
 }
 
 static void FinishHit(u32 personality)
@@ -197,13 +209,20 @@ static void FinishHit(u32 personality)
     sHit.hasTarget = target->active && target->type == sPendingType && target->seed == gRngSeed;
     sHit.offset = sPendingAdvances - target->advances;
 
+    // Eggs are about when to start walking, which isn't a reaction
+    if (sHit.hasTarget && sPendingType != RNG_TYPE_EGG)
+        LearnReaction(target->advances - RngHud_GetDelay(sPendingType));
+
     // Remember how long it took from the button press, for the countdown
     if (sPendingType == RNG_TYPE_EGG)
         delay = sPendingAdvances - sStepAdvances;
     else
         delay = sPendingAdvances - sPressAdvances;
-    if (delay <= MAX_DELAY)
+    if (delay <= MAX_DELAY && sPendingType != RNG_TYPE_STARTER)
+    {
         target->delays[sPendingType] = delay;
+        RngId_GetKept()->delays[sPendingType] = delay;
+    }
 }
 
 void RngHud_EndHit(struct Pokemon *mon)
@@ -240,7 +259,10 @@ void RngHud_EndIdHit(u32 trainerId)
     sHit.isShiny = sPendingType == RNG_HIT_SID && RngId_IsWantedPidShiny(trainerId);
     sHit.hasTarget = RngId_GetTarget(&target, &id);
     if (sHit.hasTarget)
+    {
         sHit.offset = sPendingAdvances - target;
+        LearnReaction(target - RngId_GetDelay());
+    }
 }
 
 // Advances until the button has to be pressed
@@ -248,7 +270,7 @@ static s32 GetAdvancesToPress(u32 advances)
 {
     const struct RngTarget *target = &gSaveBlock1Ptr->rngTarget;
 
-    return target->advances - target->delays[target->type] - advances;
+    return target->advances - RngHud_GetDelay(target->type) - advances;
 }
 
 static bool32 IsTargetValid(void)
@@ -261,7 +283,7 @@ static bool32 IsTargetValid(void)
         && (target->type != RNG_TYPE_EGG || target->eggDifference == RngHud_GetEggDifference());
 }
 
-// Returns FALSE if there is nothing to count down to
+// Until the final signal. Returns FALSE if there is nothing to count down to
 static bool32 GetRemaining(u32 advances, s32 *remaining)
 {
     u32 target;
@@ -271,39 +293,14 @@ static bool32 GetRemaining(u32 advances, s32 *remaining)
     {
         if (!RngId_GetTarget(&target, &id))
             return FALSE;
-        *remaining = target - RngId_GetDelay() - advances;
+        *remaining = target - RngId_GetDelay() - advances - RngTimer_GetReaction();
         return TRUE;
     }
 
-    *remaining = GetAdvancesToPress(advances);
-    return IsTargetValid();
-}
-
-static void UpdateSignals(u32 advances)
-{
-    s32 remaining;
-    u32 signals;
-
-    if (sFlashTimer != 0)
-        sFlashTimer--;
-
-    if (!GetRemaining(advances, &remaining))
-    {
-        sSignalsLeft = 0;
-        return;
-    }
-
-    if (remaining <= 0)
-        signals = 0;
-    else
-        signals = min((remaining + SIGNAL_INTERVAL - 1) / SIGNAL_INTERVAL, SIGNAL_COUNT);
-
-    if (signals < sSignalsLeft)
-    {
-        PlaySE(signals == 0 ? SE_PIN : SE_BALL);
-        sFlashTimer = FLASH_LENGTH;
-    }
-    sSignalsLeft = signals;
+    if (!IsTargetValid())
+        return FALSE;
+    *remaining = GetAdvancesToPress(advances) - RngTimer_GetReaction();
+    return TRUE;
 }
 
 static void Hide(void);
@@ -311,6 +308,8 @@ static void Hide(void);
 void RngHud_Update(void)
 {
     u32 advances = RngHud_GetAdvances();
+    s32 remaining = 0;
+    bool32 hasTarget;
 
     // Hide the display once a screen stops drawing it. Lag frames don't get here,
     // so it doesn't flicker on those.
@@ -331,7 +330,11 @@ void RngHud_Update(void)
         gMain.newAndRepeatedKeys &= ~TOGGLE_PRESS;
     }
 
-    UpdateSignals(advances);
+    if (!RngTimer_IsTraining())
+    {
+        hasTarget = GetRemaining(advances, &remaining);
+        RngTimer_Update(hasTarget, remaining);
+    }
 }
 
 // Only draws the characters that changed since the last time
@@ -417,7 +420,7 @@ static u8 *AddRemaining(u8 *dest, s32 remaining)
 {
     if (remaining > 0)
         return RngText_AddTime(dest, remaining + ADVANCES_PER_SECOND - 1); // Rounded up
-    else if (remaining > -SIGNAL_INTERVAL)
+    else if (remaining > -RNG_SIGNAL_INTERVAL)
         return RngText_AddString(dest, sText_Now);
     else
         return RngText_AddString(dest, sText_Passed);
@@ -471,7 +474,7 @@ static void DrawTargetRow(u32 advances)
     }
     else if (IsTargetValid())
     {
-        end = AddRemaining(end, GetAdvancesToPress(advances));
+        end = AddRemaining(end, GetAdvancesToPress(advances) - RngTimer_GetReaction());
         if (target->type == RNG_TYPE_EGG)
         {
             end = RngText_AddString(end, sText_Steps);
@@ -591,12 +594,15 @@ static u32 FindFreePalette(void)
 
 static u16 GetBgColor(void)
 {
-    if (sFlashTimer == 0)
-        return RGB(3, 3, 6);
-    else if (sSignalsLeft == 0)
-        return RGB(0, 18, 0);
-    else
+    switch (RngTimer_GetSignal())
+    {
+    case RNG_SIGNAL_TICK:
         return RGB(20, 4, 0);
+    case RNG_SIGNAL_FINAL:
+        return RGB(0, 18, 0);
+    default:
+        return RGB(3, 3, 6);
+    }
 }
 
 // This goes through the buffers that VBlank copies anyway. If the display was only added after

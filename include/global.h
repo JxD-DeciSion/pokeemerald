@@ -787,6 +787,16 @@ struct DaycareMon
     u32 steps;
 };
 
+// How much later than the final signal the player presses the button, in advances
+struct RngReaction
+{
+    s8 times[RNG_REACTION_COUNT];
+    u8 count;
+    u8 next;
+    bool8 isManual;
+    s8 manual;                  // Instead of the average
+};
+
 // The RNG advance that the player is aiming for
 struct RngTarget
 {
@@ -795,13 +805,14 @@ struct RngTarget
     u16 seed;
     bool8 active;
     u8 type;
-    u16 delays[RNG_TYPE_COUNT]; // Advances from the button press to the Pokémon, for each type
+    u16 delays[RNG_TYPE_STARTER]; // Advances from the button press to the Pokémon, for each type before that
     u8 mode;                    // Whether the player has to find out the Trainer ID, see RNG_MODE
     bool8 hideDisplay;
     bool8 hasEnteredTid;
     bool8 hasEnteredSid;
     u16 enteredTid;             // Only for RNG_MODE_NORMAL
     u16 enteredSid;
+    struct RngReaction reaction;
 };
 
 struct DayCare
@@ -1083,7 +1094,7 @@ struct SaveBlock1
     /*0x31F8*/ struct EnigmaBerry enigmaBerry;
     /*0x322C*/ struct MysteryGiftSave mysteryGift;
     /*0x3598*/ struct RngTarget rngTarget;
-    /*0x35C0*/ u8 unused_35C0[0x180 - sizeof(struct RngTarget)];
+    /*0x35CC*/ u8 unused_35CC[0x180 - sizeof(struct RngTarget)];
     /*0x3718*/ u32 trainerHillTimes[NUM_TRAINER_HILL_MODES];
     /*0x3728*/ struct RamScript ramScript;
     /*0x3B14*/ struct RecordMixingGift recordMixingGift;

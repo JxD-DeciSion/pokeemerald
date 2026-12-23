@@ -30,6 +30,9 @@ void RngHud_EndEggHit(u32 personality); // With 0 if there was no Egg
 void RngHud_EndIdHit(u32 trainerId);
 void RngHud_CancelHit(void);
 
+// Advances from the button press until the Pokémon is generated, as far as known
+u32 RngHud_GetDelay(u32 type);
+
 void RngHud_SetTarget(u32 type, u32 advances, bool32 fromReset);
 void RngHud_ClearTarget(void);
 

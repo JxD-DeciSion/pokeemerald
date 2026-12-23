@@ -66,7 +66,8 @@ u8 ScriptGiveMon(u16 species, u8 level, u16 item, u32 unused1, u32 unused2, u8 u
     u8 heldItem[2];
     struct Pokemon mon;
 
-    RngHud_BeginHit(RNG_TYPE_STATIC);
+    // The starter is always the first Pokémon
+    RngHud_BeginHit(CalculatePlayerPartyCount() == 0 ? RNG_TYPE_STARTER : RNG_TYPE_STATIC);
     CreateMon(&mon, species, level, USE_RANDOM_IVS, FALSE, 0, OT_ID_PLAYER_ID, 0);
     RngHud_EndHit(&mon);
     heldItem[0] = item;
