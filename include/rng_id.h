@@ -45,7 +45,14 @@ void RngId_ClearTarget(void);
 bool32 RngId_IsTargetSet(void);
 bool32 RngId_IsTargetVisible(void);
 
+// The Trainer ID (SID in the upper half) as far as the player is meant to know it
+bool32 RngId_IsEasyMode(void);
+bool32 RngId_IsKnown(void);
+u32 RngId_GetKnown(void);
+bool32 RngId_IsKnownShiny(u32 personality);
+
 // While starting a new game
+void RngId_ChooseMode(u32 mode);
 void RngId_StartNaming(void);
 void RngId_StartSpeech(u16 tid);
 void RngId_FinishNewGame(void);

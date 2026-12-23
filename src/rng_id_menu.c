@@ -35,6 +35,7 @@ enum {
 static EWRAM_DATA u8 sCursor = 0;
 static EWRAM_DATA u8 sResultCursor = 0;
 static EWRAM_DATA u8 sSearchTimer = 0;
+static EWRAM_DATA bool8 sIsEntering = FALSE; // The ID of the current game, instead of a target
 static EWRAM_DATA bool8 sIsEditing = FALSE;
 static EWRAM_DATA u8 sDigit = 0;             // Counted from the left
 static EWRAM_DATA bool8 sFilterMissing = FALSE;
@@ -53,7 +54,11 @@ static const u8 sText_Shiny[] = _("SHINY");
 static const u8 sText_ChooseId[] = _("CHOOSE A TID SID OR SHINY PID FIRST");
 static const u8 sText_TidInfo[] = _("TID: PRESS A ON OK FOR YOUR NAME");
 static const u8 sText_SidInfo[] = _("SID: PRESS A ON THE LAST TEXT OF BIRCH");
+static const u8 sText_EasyInfo[] = _("ONLY FOR NEW GAMES IN EASY MODE");
 static const u8 sText_FilterHelp[] = _("A:CHANGE  SELECT:ANY  B:EXIT");
+static const u8 sText_Unknown[] = _("UNKNOWN");
+static const u8 sText_EnterInfo[] = _("USED TO FIND SHINY POKEMON");
+static const u8 sText_EnterHelp[] = _("A:CHANGE  SELECT:UNKNOWN  B:BACK");
 static const u8 sText_EditHelp[] = _("CONTROL PAD:CHANGE  A:OK");
 static const u8 sText_ResultHelp[] = _("A:SET TARGET  B:BACK  R:MORE");
 
@@ -66,9 +71,28 @@ static const u8 sItemNames[ITEM_COUNT][13] =
     [ITEM_CLEAR] = _("CLEAR TARGET"),
 };
 
+static u32 GetItemCount(void)
+{
+    return sIsEntering ? ITEM_PID : ITEM_COUNT;
+}
+
+static u16 *GetItemId(u32 item)
+{
+    struct RngIdFilter *filter = RngId_GetFilter();
+    struct RngTarget *target = &gSaveBlock1Ptr->rngTarget;
+
+    if (item == ITEM_TID)
+        return sIsEntering ? &target->enteredTid : &filter->tid;
+    else
+        return sIsEntering ? &target->enteredSid : &filter->sid;
+}
+
 static bool8 *GetItemFlag(u32 item)
 {
     struct RngIdFilter *filter = RngId_GetFilter();
+
+    if (sIsEntering)
+        return (item == ITEM_TID) ? &gSaveBlock1Ptr->rngTarget.hasEnteredTid : &gSaveBlock1Ptr->rngTarget.hasEnteredSid;
 
     switch (item)
     {
@@ -95,19 +119,16 @@ static void DrawStatusRow(void)
 
 static u8 *AddItemValue(u8 *dest, u32 item)
 {
-    const struct RngIdFilter *filter = RngId_GetFilter();
-
     if (!*GetItemFlag(item))
-        return RngText_AddString(dest, sText_Any);
+        return RngText_AddString(dest, sIsEntering ? sText_Unknown : sText_Any);
 
     switch (item)
     {
     case ITEM_TID:
-        return RngText_AddDecimal(dest, filter->tid, ID_DIGITS);
     case ITEM_SID:
-        return RngText_AddDecimal(dest, filter->sid, ID_DIGITS);
+        return RngText_AddDecimal(dest, *GetItemId(item), ID_DIGITS);
     default:
-        return RngText_AddHex(dest, filter->pid, PID_DIGITS);
+        return RngText_AddHex(dest, RngId_GetFilter()->pid, PID_DIGITS);
     }
 }
 
@@ -155,7 +176,7 @@ static void DrawItem(u32 item)
 
 static void DrawHelp(void)
 {
-    RngMenu_DrawRow(RNG_MENU_ROW_HELP, sIsEditing ? sText_EditHelp : sText_FilterHelp, RNG_MENU_COLOR_DISABLED);
+    RngMenu_DrawRow(RNG_MENU_ROW_HELP, sIsEditing ? sText_EditHelp : sIsEntering ? sText_EnterHelp : sText_FilterHelp, RNG_MENU_COLOR_DISABLED);
     RngMenu_CopyRows(RNG_MENU_ROW_HELP, 1);
 }
 
@@ -165,14 +186,19 @@ static void DrawFilters(void)
 
     RngMenu_ClearPage();
     DrawStatusRow();
-    for (i = 0; i < ITEM_COUNT; i++)
+    for (i = 0; i < GetItemCount(); i++)
         DrawItem(i);
-    if (sFilterMissing)
+    if (sIsEntering)
+    {
+        RngMenu_DrawRow(RNG_MENU_ROW_INFO, sText_EnterInfo, RNG_MENU_COLOR_TEXT);
+    }
+    else if (sFilterMissing)
     {
         RngMenu_DrawRow(RNG_MENU_ROW_INFO, sText_ChooseId, RNG_MENU_COLOR_SELECTED);
     }
     else
     {
+        RngMenu_DrawRow(RNG_MENU_ROW_INFO - 2, sText_EasyInfo, RNG_MENU_COLOR_TEXT);
         RngMenu_DrawRow(RNG_MENU_ROW_INFO - 1, sText_TidInfo, RNG_MENU_COLOR_TEXT);
         RngMenu_DrawRow(RNG_MENU_ROW_INFO, sText_SidInfo, RNG_MENU_COLOR_TEXT);
     }
@@ -224,16 +250,26 @@ static void DrawResult(u32 index)
 
 void CB2_InitRngIdMenu(void)
 {
+    sIsEntering = FALSE;
     sIsEditing = FALSE;
     sFilterMissing = FALSE;
     RngMenu_InitScreen(DrawFilters, Task_Filters);
+}
+
+void RngIdMenu_StartEntering(u8 taskId)
+{
+    sIsEntering = TRUE;
+    sIsEditing = FALSE;
+    sCursor = ITEM_TID;
+    DrawFilters();
+    gTasks[taskId].func = Task_Filters;
 }
 
 static void MoveCursor(s32 change)
 {
     u32 previous = sCursor;
 
-    sCursor = RngMenu_Cycle(sCursor, ITEM_COUNT, change);
+    sCursor = RngMenu_Cycle(sCursor, GetItemCount(), change);
     PlaySE(SE_SELECT);
     DrawItem(previous);
     DrawItem(sCursor);
@@ -263,7 +299,10 @@ static void Task_Filters(u8 taskId)
     if (JOY_NEW(B_BUTTON))
     {
         PlaySE(SE_SELECT);
-        StartExit(taskId);
+        if (sIsEntering)
+            RngMenu_ReturnFromEntering(taskId);
+        else
+            StartExit(taskId);
     }
     else if (JOY_NEW(A_BUTTON) && sCursor == ITEM_CLEAR)
     {
@@ -347,15 +386,15 @@ static void Task_EditDigits(u8 taskId)
     else if (JOY_REPEAT(DPAD_UP | DPAD_DOWN))
     {
         s32 change = (gMain.newAndRepeatedKeys & DPAD_UP) ? 1 : -1;
+        u16 *id;
 
         PlaySE(SE_SELECT);
         switch (sCursor)
         {
         case ITEM_TID:
-            filter->tid = ChangeDigit(filter->tid, 10, ID_DIGITS, 0xFFFF, change);
-            break;
         case ITEM_SID:
-            filter->sid = ChangeDigit(filter->sid, 10, ID_DIGITS, 0xFFFF, change);
+            id = GetItemId(sCursor);
+            *id = ChangeDigit(*id, 10, ID_DIGITS, 0xFFFF, change);
             break;
         case ITEM_PID:
             filter->pid = ChangeDigit(filter->pid, 16, PID_DIGITS, 0xFFFFFFFF, change);
@@ -412,6 +451,8 @@ static void Task_Results(u8 taskId)
         DrawResult(i);
     if (sSearchTimer++ % 8 == 0 || !searching)
         RngMenu_DrawProgress(searching, RngId_GetProgress());
+    if (!searching && RngId_GetResultCount() == 0)
+        RngMenu_DrawNothingFound();
 }
 
 static void Task_Exit(u8 taskId)

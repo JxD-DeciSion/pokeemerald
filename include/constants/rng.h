@@ -14,4 +14,8 @@
 #define RNG_TYPE_EGG_IVS     8 // When receiving the Egg from the Day Care Man
 #define RNG_TYPE_COUNT       9
 
+// Chosen when starting a new game
+#define RNG_MODE_EASY   0 // The TID and SID are shown and used for searches
+#define RNG_MODE_NORMAL 1 // The player has to find them out and enter them
+
 #endif // GUARD_CONSTANTS_RNG_H

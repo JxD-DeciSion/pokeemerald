@@ -1,6 +1,7 @@
 #include "global.h"
 #include "daycare.h"
 #include "main.h"
+#include "palette.h"
 #include "pokemon.h"
 #include "pokemon_summary_screen.h"
 #include "random.h"
@@ -72,7 +73,6 @@ static EWRAM_DATA u8 sSignalsLeft = 0;
 static EWRAM_DATA u8 sFlashTimer = 0;
 static EWRAM_DATA bool8 sFindingEgg = FALSE;
 static EWRAM_DATA u32 sFindingEggDifference = 0;
-static EWRAM_DATA bool8 sHidden = FALSE;      // Turned off by the player
 static EWRAM_DATA bool8 sIsNewGame = FALSE;   // Before the game starts, there is another target
 static EWRAM_DATA u8 sTop = 0;               // Y coordinate of the first row
 static EWRAM_DATA bool8 sDrawn = FALSE;       // RngHud_Draw ran in this main loop iteration
@@ -87,6 +87,7 @@ static EWRAM_DATA u32 sTiles[ROW_COUNT][TILES_PER_ROW * TILE_SIZE_4BPP / sizeof(
 
 static const u8 sText_Adv[] = _("ADV");
 static const u8 sText_Seed[] = _("SEED");
+static const u8 sText_Unknown[] = _("----");
 static const u8 sText_Rng[] = _("RNG");
 static const u8 sText_Target[] = _("TARGET");
 static const u8 sText_Hit[] = _("HIT");
@@ -210,20 +211,15 @@ void RngHud_EndHit(struct Pokemon *mon)
     u32 i;
 
     FinishHit(GetMonData(mon, MON_DATA_PERSONALITY));
-    sHit.isShiny = IsMonShiny(mon);
+    sHit.isShiny = RngId_IsKnownShiny(sHit.personality);
     for (i = 0; i < NUM_STATS; i++)
         sHit.ivs[i] = GetMonData(mon, gRngIvOrder[i]);
 }
 
 void RngHud_EndEggHit(u32 personality)
 {
-    u32 trainerId = gSaveBlock2Ptr->playerTrainerId[0]
-                  | (gSaveBlock2Ptr->playerTrainerId[1] << 8)
-                  | (gSaveBlock2Ptr->playerTrainerId[2] << 16)
-                  | (gSaveBlock2Ptr->playerTrainerId[3] << 24);
-
     FinishHit(personality);
-    sHit.isShiny = personality != 0 && GET_SHINY_VALUE(trainerId, personality) < SHINY_ODDS;
+    sHit.isShiny = personality != 0 && RngId_IsKnownShiny(personality);
 
     // There can't be another Egg until this one is picked up
     if (personality != 0 && gSaveBlock1Ptr->rngTarget.type == RNG_TYPE_EGG)
@@ -237,7 +233,7 @@ void RngHud_EndIdHit(u32 trainerId)
 
     UnlockRngFromVBlank();
 
-    sHit.exists = TRUE;
+    sHit.exists = RngId_IsEasyMode();
     sHit.type = sPendingType;
     sHit.advances = sPendingAdvances;
     sHit.personality = trainerId;
@@ -310,6 +306,8 @@ static void UpdateSignals(u32 advances)
     sSignalsLeft = signals;
 }
 
+static void Hide(void);
+
 void RngHud_Update(void)
 {
     u32 advances = RngHud_GetAdvances();
@@ -317,7 +315,7 @@ void RngHud_Update(void)
     // Hide the display once a screen stops drawing it. Lag frames don't get here,
     // so it doesn't flicker on those.
     if (!sDrawn)
-        sVisible = FALSE;
+        Hide();
     sDrawn = FALSE;
 
     if (JOY_NEW(A_BUTTON))
@@ -327,7 +325,7 @@ void RngHud_Update(void)
 
     if ((gMain.heldKeysRaw & TOGGLE_HOLD) && (gMain.newKeysRaw & TOGGLE_PRESS))
     {
-        sHidden ^= TRUE;
+        gSaveBlock1Ptr->rngTarget.hideDisplay ^= TRUE;
         // Don't also use the registered item
         gMain.newKeys &= ~TOGGLE_PRESS;
         gMain.newAndRepeatedKeys &= ~TOGGLE_PRESS;
@@ -405,7 +403,10 @@ static void DrawRngRow(u32 advances)
     end = RngText_AddString(text, sText_Adv);
     end = RngText_AddDecimal(end, advances, 10);
     end = RngText_AddString(end, sText_Seed);
-    end = RngText_AddHex(end, gRngSeed, 4);
+    if (gRngSeed == 0 || RngId_IsEasyMode())
+        end = RngText_AddHex(end, gRngSeed, 4);
+    else
+        end = RngText_AddString(end, sText_Unknown); // It's the TID
     end = RngText_AddString(end, sText_Rng);
     end = RngText_AddHex(end, gRngValue, 8);
     *end = EOS;
@@ -588,6 +589,59 @@ static u32 FindFreePalette(void)
     return PALETTE_NONE;
 }
 
+static u16 GetBgColor(void)
+{
+    if (sFlashTimer == 0)
+        return RGB(3, 3, 6);
+    else if (sSignalsLeft == 0)
+        return RGB(0, 18, 0);
+    else
+        return RGB(20, 4, 0);
+}
+
+// This goes through the buffers that VBlank copies anyway. If the display was only added after
+// that copy, it would flicker on frames where VBlank is slow.
+static void UpdateBuffers(void)
+{
+    u32 row, i;
+    u32 y = sTop;
+    struct OamData *oam = &gMain.oamBuffer[FIRST_OAM];
+
+    for (row = 0; row < ROW_COUNT; row++)
+    {
+        if (!(sRowsShown & (1 << row)))
+            continue;
+
+        for (i = 0; i < SPRITES_PER_ROW; i++, oam++)
+        {
+            // Leave the fourth halfword alone, it belongs to the affine matrices
+            u16 *attrs = (u16 *)oam;
+
+            attrs[0] = y | (ST_OAM_H_RECTANGLE << 14);
+            attrs[1] = (i * SPRITE_WIDTH) | (ST_OAM_SIZE_1 << 14);
+            attrs[2] = (FIRST_TILE + row * TILES_PER_ROW + i * TILES_PER_SPRITE) | (sPaletteNum << 12);
+        }
+        y += TILE_HEIGHT;
+    }
+    for (; oam < &gMain.oamBuffer[ARRAY_COUNT(gMain.oamBuffer)]; oam++)
+        ((u16 *)oam)[0] = ST_OAM_AFFINE_ERASE << 8;
+
+    gPlttBufferFaded[OBJ_PLTT_ID(sPaletteNum) + COLOR_BG] = GetBgColor();
+    gPlttBufferFaded[OBJ_PLTT_ID(sPaletteNum) + COLOR_TEXT] = RGB_WHITE;
+}
+
+static void Hide(void)
+{
+    u32 i;
+
+    if (!sVisible)
+        return;
+
+    sVisible = FALSE;
+    for (i = FIRST_OAM; i < ARRAY_COUNT(gMain.oamBuffer); i++)
+        ((u16 *)&gMain.oamBuffer[i])[0] = ST_OAM_AFFINE_ERASE << 8;
+}
+
 static void Draw(void)
 {
     u32 paletteNum;
@@ -600,9 +654,9 @@ static void Draw(void)
         UpdateEggTarget(RngHud_GetAdvances());
 
     paletteNum = FindFreePalette();
-    if (sHidden || paletteNum == PALETTE_NONE || !AreTilesFree())
+    if (gSaveBlock1Ptr->rngTarget.hideDisplay || paletteNum == PALETTE_NONE || !AreTilesFree())
     {
-        sVisible = FALSE;
+        Hide();
         return;
     }
 
@@ -631,6 +685,7 @@ static void Draw(void)
     sRowsShown = sRowsDrawn;
     sPaletteNum = paletteNum;
     sVisible = TRUE;
+    UpdateBuffers();
     sDrawing = FALSE;
 }
 
@@ -648,41 +703,12 @@ void RngHud_DrawNewGame(bool32 atBottom)
     Draw();
 }
 
-static u16 GetBgColor(void)
-{
-    if (sFlashTimer == 0)
-        return RGB(3, 3, 6);
-    else if (sSignalsLeft == 0)
-        return RGB(0, 18, 0);
-    else
-        return RGB(20, 4, 0);
-}
-
 void RngHud_VBlank(void)
 {
-    u32 row, i;
-    u32 y = sTop;
-    struct OamData *oam = &((struct OamData *)OAM)[FIRST_OAM];
+    u32 row;
 
     if (!sVisible)
         return;
-
-    for (row = 0; row < ROW_COUNT; row++)
-    {
-        if (!(sRowsShown & (1 << row)))
-            continue;
-
-        for (i = 0; i < SPRITES_PER_ROW; i++, oam++)
-        {
-            // Leave the fourth halfword alone, it belongs to the affine matrices
-            u16 *attrs = (u16 *)oam;
-
-            attrs[0] = y | (ST_OAM_H_RECTANGLE << 14);
-            attrs[1] = (i * SPRITE_WIDTH) | (ST_OAM_SIZE_1 << 14);
-            attrs[2] = (FIRST_TILE + row * TILES_PER_ROW + i * TILES_PER_SPRITE) | (sPaletteNum << 12);
-        }
-        y += TILE_HEIGHT;
-    }
 
     ((u16 *)OBJ_PLTT)[sPaletteNum * 16 + COLOR_BG] = GetBgColor();
     ((u16 *)OBJ_PLTT)[sPaletteNum * 16 + COLOR_TEXT] = RGB_WHITE;

@@ -72,6 +72,7 @@ static EWRAM_DATA ALIGNED(4) struct RngIdTarget sTarget = {0};
 static EWRAM_DATA struct IdSearch sSearch = {0};
 static EWRAM_DATA struct SidSearch sNextSid = {0}; // For the TID that the player got
 static EWRAM_DATA u8 sStage = STAGE_TID;
+static EWRAM_DATA u8 sChosenMode = 0; // RNG_MODE + 1 until the save file has it, or 0
 
 void RngId_ResetEwram(void)
 {
@@ -83,6 +84,36 @@ void RngId_ResetEwram(void)
     if (sTarget.magic != TARGET_MAGIC)
         CpuFill32(0, &sTarget, sizeof(sTarget));
     sTarget.magic = TARGET_MAGIC;
+}
+
+bool32 RngId_IsEasyMode(void)
+{
+    if (sChosenMode != 0)
+        return sChosenMode == RNG_MODE_EASY + 1;
+    return gSaveBlock1Ptr->rngTarget.mode == RNG_MODE_EASY;
+}
+
+bool32 RngId_IsKnown(void)
+{
+    return RngId_IsEasyMode()
+        || (gSaveBlock1Ptr->rngTarget.hasEnteredTid && gSaveBlock1Ptr->rngTarget.hasEnteredSid);
+}
+
+u32 RngId_GetKnown(void)
+{
+    if (RngId_IsEasyMode())
+        return T1_READ_32(gSaveBlock2Ptr->playerTrainerId);
+    return gSaveBlock1Ptr->rngTarget.enteredTid | (gSaveBlock1Ptr->rngTarget.enteredSid << 16);
+}
+
+bool32 RngId_IsKnownShiny(u32 personality)
+{
+    return RngId_IsKnown() && GET_SHINY_VALUE(RngId_GetKnown(), personality) < SHINY_ODDS;
+}
+
+void RngId_ChooseMode(u32 mode)
+{
+    sChosenMode = mode + 1;
 }
 
 struct RngIdFilter *RngId_GetFilter(void)
@@ -282,13 +313,14 @@ void RngId_ClearTarget(void)
 
 bool32 RngId_IsTargetSet(void)
 {
-    return sTarget.active;
+    // The target would tell the player the ID, so there is none in normal mode
+    return sTarget.active && sChosenMode != RNG_MODE_NORMAL + 1;
 }
 
 // There is nothing left to aim for once the TID is decided, if any SID will do
 bool32 RngId_IsTargetVisible(void)
 {
-    return sTarget.active && (sStage == STAGE_TID || (sStage == STAGE_SID && RngId_NeedsSid()));
+    return RngId_IsTargetSet() && (sStage == STAGE_TID || (sStage == STAGE_SID && RngId_NeedsSid()));
 }
 
 void RngId_StartNaming(void)
@@ -301,13 +333,15 @@ void RngId_StartSpeech(u16 tid)
     sStage = STAGE_SID;
     sNextSid.found = FALSE;
     sNextSid.running = FALSE;
-    if (sTarget.active && RngId_NeedsSid())
+    if (RngId_IsTargetSet() && RngId_NeedsSid())
         StartSidSearch(&sNextSid, tid, MIN_SID_WAIT);
 }
 
 void RngId_FinishNewGame(void)
 {
     sStage = STAGE_DONE;
+    gSaveBlock1Ptr->rngTarget.mode = RngId_IsEasyMode() ? RNG_MODE_EASY : RNG_MODE_NORMAL;
+    sChosenMode = 0;
 }
 
 bool32 RngId_IsAimingForSid(void)
@@ -319,7 +353,7 @@ void RngId_UpdateTarget(u32 advances)
 {
     u32 line;
 
-    if (sStage != STAGE_SID || !sTarget.active)
+    if (sStage != STAGE_SID || !RngId_IsTargetSet())
         return;
 
     if (sNextSid.found && (s32)(advances - (sNextSid.advances - SID_DELAY)) > MISSED_AFTER)
@@ -336,7 +370,7 @@ void RngId_UpdateTarget(u32 advances)
 
 bool32 RngId_GetTarget(u32 *advances, u16 *id)
 {
-    if (!sTarget.active)
+    if (!RngId_IsTargetSet())
         return FALSE;
 
     switch (sStage)

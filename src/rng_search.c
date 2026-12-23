@@ -5,6 +5,7 @@
 #include "pokemon.h"
 #include "random.h"
 #include "rng_hud.h"
+#include "rng_id.h"
 #include "rng_search.h"
 #include "safari_zone.h"
 #include "wild_encounter.h"
@@ -42,6 +43,7 @@ struct RngSearch
     u8 leadNature;                      // For Synchronize, or NUM_NATURES
     u8 eggChance;
     u8 eggNature;                       // For Everstone, or NUM_NATURES
+    bool8 isIdKnown;
     u16 shinyId;
     u32 state;                          // RNG state after 'advances' advances
     u32 advances;
@@ -169,8 +171,10 @@ u32 RngSearch_Start(const struct RngFilter *filter)
     sSearch.foundHere = 0;
     sSearch.shownHere = 0;
     sSearch.isPageFull = FALSE;
-    sSearch.shinyId = (gSaveBlock2Ptr->playerTrainerId[0] | (gSaveBlock2Ptr->playerTrainerId[1] << 8))
-                    ^ (gSaveBlock2Ptr->playerTrainerId[2] | (gSaveBlock2Ptr->playerTrainerId[3] << 8));
+    sSearch.isIdKnown = RngId_IsKnown();
+    sSearch.shinyId = HIHALF(RngId_GetKnown()) ^ LOHALF(RngId_GetKnown());
+    if (filter->shiny && !sSearch.isIdKnown && RngSearch_TypeHasPersonality(filter->type))
+        return RNG_SEARCH_NO_ID;
 
     if (RngSearch_TypeHasSpecies(filter->type))
     {
@@ -201,7 +205,7 @@ u32 RngSearch_Start(const struct RngFilter *filter)
     else
     {
         sSearch.state = gRngValue;
-        sSearch.advances = RngHud_StateToAdvances(sSearch.state);
+        sSearch.advances = RngHud_GetAdvances();
         sSearch.firstAdvance = sSearch.advances + MIN_WAIT + gSaveBlock1Ptr->rngTarget.delays[filter->type];
     }
     for (i = sSearch.advances; i < sSearch.firstAdvance; i++)
@@ -285,7 +289,7 @@ static struct RngResult *AddResult(u32 advances, u32 personality)
     memset(result, 0, sizeof(*result));
     result->advances = advances;
     result->personality = personality;
-    result->isShiny = RngSearch_TypeHasPersonality(sSearch.filter.type)
+    result->isShiny = sSearch.isIdKnown && RngSearch_TypeHasPersonality(sSearch.filter.type)
                    && (HIHALF(personality) ^ LOHALF(personality) ^ sSearch.shinyId) < SHINY_ODDS;
     return result;
 }

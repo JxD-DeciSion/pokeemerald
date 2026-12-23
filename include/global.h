@@ -796,6 +796,12 @@ struct RngTarget
     bool8 active;
     u8 type;
     u16 delays[RNG_TYPE_COUNT]; // Advances from the button press to the Pokémon, for each type
+    u8 mode;                    // Whether the player has to find out the Trainer ID, see RNG_MODE
+    bool8 hideDisplay;
+    bool8 hasEnteredTid;
+    bool8 hasEnteredSid;
+    u16 enteredTid;             // Only for RNG_MODE_NORMAL
+    u16 enteredSid;
 };
 
 struct DayCare
@@ -1077,7 +1083,7 @@ struct SaveBlock1
     /*0x31F8*/ struct EnigmaBerry enigmaBerry;
     /*0x322C*/ struct MysteryGiftSave mysteryGift;
     /*0x3598*/ struct RngTarget rngTarget;
-    /*0x35B8*/ u8 unused_35B8[0x180 - sizeof(struct RngTarget)];
+    /*0x35C0*/ u8 unused_35C0[0x180 - sizeof(struct RngTarget)];
     /*0x3718*/ u32 trainerHillTimes[NUM_TRAINER_HILL_MODES];
     /*0x3728*/ struct RamScript ramScript;
     /*0x3B14*/ struct RecordMixingGift recordMixingGift;

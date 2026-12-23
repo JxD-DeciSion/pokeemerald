@@ -155,6 +155,8 @@ void ResetMenuAndMonGlobals(void)
 
 void NewGameInitData(void)
 {
+    bool8 hideDisplay;
+
     if (gSaveFileStatus == SAVE_STATUS_EMPTY || gSaveFileStatus == SAVE_STATUS_CORRUPT)
         RtcReset();
 
@@ -164,7 +166,9 @@ void NewGameInitData(void)
     ZeroEnemyPartyMons();
     ResetPokedex();
     ClearFrontierRecord();
+    hideDisplay = gSaveBlock1Ptr->rngTarget.hideDisplay;
     ClearSav1();
+    gSaveBlock1Ptr->rngTarget.hideDisplay = hideDisplay;
     ClearAllMail();
     gSaveBlock2Ptr->specialSaveWarpFlags = 0;
     gSaveBlock2Ptr->gcnLinkFlags = 0;

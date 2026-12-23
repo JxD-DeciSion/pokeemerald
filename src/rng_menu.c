@@ -13,6 +13,7 @@
 #include "pokemon_summary_screen.h"
 #include "random.h"
 #include "rng_hud.h"
+#include "rng_id.h"
 #include "rng_menu.h"
 #include "rng_search.h"
 #include "rng_text.h"
@@ -33,7 +34,10 @@
 #define SCREEN_COLUMNS (DISPLAY_WIDTH / TILE_WIDTH)
 #define SCREEN_ROWS    (DISPLAY_HEIGHT / TILE_HEIGHT)
 
-#define VALUE_COLUMN   11
+#define VALUE_COLUMN   14
+
+// The most entries that a map can have: each slot of each type, and one per type for any species
+#define MAX_MAP_MONS (NUM_LAND_MONS_ENCOUNTER_SLOTS + 2 * NUM_WATER_MONS_ENCOUNTER_SLOTS + NUM_FISHING_MONS_ENCOUNTER_SLOTS + 6)
 
 #define ROW_FIRST_RESULT 2
 #define ROWS_PER_RESULT  2
@@ -45,12 +49,15 @@ enum {
     ITEM_NATURE,
     ITEM_FIRST_IV,
     ITEM_FROM = ITEM_FIRST_IV + NUM_STATS,
+    ITEM_TRAINER_ID,
+    ITEM_DISPLAY,
     ITEM_SEARCH,
     ITEM_CLEAR,
     ITEM_COUNT
 };
 
 static EWRAM_DATA struct RngFilter sFilter = {0}; // Stays the same when opening the menu again
+static EWRAM_DATA u16 sLastMap = 0;            // Plus 1
 static EWRAM_DATA u8 sCursor = 0;
 static EWRAM_DATA u8 sResultCursor = 0;
 static EWRAM_DATA u8 sStatus = 0;
@@ -70,6 +77,16 @@ static const u8 sText_Delay[] = _("DELAY");
 static const u8 sText_Any[] = _("ANY");
 static const u8 sText_Yes[] = _("ONLY SHINY");
 static const u8 sText_None[] = _("-");
+static const u8 sText_Unknown[] = _("-----");
+static const u8 sText_ChooseMon[] = _("CHOOSE FROM THIS MAP");
+static const u8 sText_NoMonsHere[] = _("NO WILD ONES HERE");
+static const u8 sText_Automatic[] = _("AUTOMATIC");
+static const u8 sText_Entered[] = _("ENTERED");
+static const u8 sText_Enter[] = _("A:ENTER");
+static const u8 sText_Shown[] = _("SHOWN");
+static const u8 sText_Hidden[] = _("HIDDEN");
+static const u8 sText_NothingFound[] = _("NOTHING FOUND");
+static const u8 sText_NoId[] = _("ENTER TID AND SID TO FIND SHINY ONES");
 static const u8 sText_Now[] = _("NOW");
 static const u8 sText_Reset[] = _("NEXT RESET");
 static const u8 sText_FilterHelp[] = _("A:SEARCH  B:EXIT");
@@ -101,6 +118,8 @@ static const u8 sItemNames[ITEM_COUNT][13] =
     [ITEM_FIRST_IV + 4] = _("MIN SPD"),
     [ITEM_FIRST_IV + 5] = _("MIN SPE"),
     [ITEM_FROM] = _("START AT"),
+    [ITEM_TRAINER_ID] = _("TID AND SID"),
+    [ITEM_DISPLAY] = _("DISPLAY"),
     [ITEM_SEARCH] = _("SEARCH"),
     [ITEM_CLEAR] = _("CLEAR TARGET"),
 };
@@ -125,6 +144,7 @@ static const u8 *const sStatusTexts[] =
     [RNG_SEARCH_SAFARI_ZONE] = sText_Safari,
     [RNG_SEARCH_NO_EGG_POSSIBLE] = sText_NoEggPossible,
     [RNG_SEARCH_NO_EGG_WAITING] = sText_NoEggWaiting,
+    [RNG_SEARCH_NO_ID] = sText_NoId,
     [RNG_SEARCH_EGG_WAITING] = sText_EggWaiting,
 };
 
@@ -215,9 +235,11 @@ void RngMenu_CopyRows(u32 row, u32 count)
     CopyWindowRectToVram(0, COPYWIN_GFX, 0, row, SCREEN_COLUMNS, count);
 }
 
-static u32 GetTrainerIdHalf(u32 half)
+static u8 *AddTrainerIdHalf(u8 *dest, u32 half)
 {
-    return gSaveBlock2Ptr->playerTrainerId[half * 2] | (gSaveBlock2Ptr->playerTrainerId[half * 2 + 1] << 8);
+    if (!RngId_IsKnown())
+        return RngText_AddString(dest, sText_Unknown);
+    return RngText_AddDecimal(dest, half, 5);
 }
 
 static void DrawTitle(void)
@@ -228,9 +250,9 @@ static void DrawTitle(void)
     end = RngText_AddString(text, sText_Title);
     *end++ = CHAR_SPACE;
     end = RngText_AddString(end, sText_Tid);
-    end = RngText_AddDecimal(end, GetTrainerIdHalf(0), 5);
+    end = AddTrainerIdHalf(end, LOHALF(RngId_GetKnown()));
     end = RngText_AddString(end, sText_Sid);
-    end = RngText_AddDecimal(end, GetTrainerIdHalf(1), 5);
+    end = AddTrainerIdHalf(end, HIHALF(RngId_GetKnown()));
     *end = EOS;
     RngMenu_DrawRow(RNG_MENU_ROW_TITLE, text, RNG_MENU_COLOR_TEXT);
 }
@@ -255,12 +277,26 @@ static void DrawStatusRow(void)
     RngMenu_CopyRows(RNG_MENU_ROW_STATUS, 1);
 }
 
+static bool32 HasMapWildMons(void)
+{
+    u32 type;
+
+    for (type = RNG_TYPE_GRASS; type <= RNG_TYPE_ROCK_SMASH; type++)
+    {
+        if (GetCurrentMapWildMons(type) != NULL)
+            return TRUE;
+    }
+    return FALSE;
+}
+
 static bool32 IsItemEnabled(u32 item)
 {
     switch (item)
     {
     case ITEM_SPECIES:
-        return RngSearch_TypeHasSpecies(sFilter.type);
+        return HasMapWildMons();
+    case ITEM_TRAINER_ID:
+        return !RngId_IsEasyMode();
     case ITEM_SHINY:
     case ITEM_NATURE:
         return RngSearch_TypeHasPersonality(sFilter.type);
@@ -269,6 +305,7 @@ static bool32 IsItemEnabled(u32 item)
     case ITEM_CLEAR:
         return gSaveBlock1Ptr->rngTarget.active;
     case ITEM_TYPE:
+    case ITEM_DISPLAY:
     case ITEM_SEARCH:
         return TRUE;
     default:
@@ -278,6 +315,10 @@ static bool32 IsItemEnabled(u32 item)
 
 static u8 *AddItemValue(u8 *dest, u32 item)
 {
+    if (item == ITEM_TRAINER_ID && RngId_IsEasyMode())
+        return RngText_AddString(dest, sText_Automatic);
+    if (item == ITEM_SPECIES && !HasMapWildMons())
+        return RngText_AddString(dest, sText_NoMonsHere);
     if (!IsItemEnabled(item))
         return RngText_AddString(dest, sText_None);
 
@@ -286,7 +327,13 @@ static u8 *AddItemValue(u8 *dest, u32 item)
     case ITEM_TYPE:
         return RngText_AddString(dest, sTypeNames[sFilter.type]);
     case ITEM_SPECIES:
+        if (!RngSearch_TypeHasSpecies(sFilter.type))
+            return RngText_AddString(dest, sText_ChooseMon);
         return RngText_AddString(dest, sFilter.species ? gSpeciesNames[sFilter.species] : sText_Any);
+    case ITEM_TRAINER_ID:
+        return RngText_AddString(dest, RngId_IsKnown() ? sText_Entered : sText_Enter);
+    case ITEM_DISPLAY:
+        return RngText_AddString(dest, gSaveBlock1Ptr->rngTarget.hideDisplay ? sText_Hidden : sText_Shown);
     case ITEM_SHINY:
         return RngText_AddString(dest, sFilter.shiny ? sText_Yes : sText_Any);
     case ITEM_NATURE:
@@ -366,7 +413,7 @@ static void DrawResult(u32 index)
     u32 color = (index == sResultCursor) ? RNG_MENU_COLOR_SELECTED : result->isShiny ? RNG_MENU_COLOR_SHINY : RNG_MENU_COLOR_TEXT;
     u8 text[RNG_TEXT_COLUMNS + 1];
     u8 *end = text;
-    u32 now = sFilter.fromReset && RngSearch_TypeCanStartFromReset(sFilter.type) ? 0 : RngHud_StateToAdvances(gRngValue);
+    u32 now = sFilter.fromReset && RngSearch_TypeCanStartFromReset(sFilter.type) ? 0 : RngHud_GetAdvances();
 
     *end++ = (index == sResultCursor) ? CHAR_GREATER_THAN : CHAR_SPACE;
     end = RngText_AddDecimal(end, result->advances, 7);
@@ -394,6 +441,12 @@ static void DrawResult(u32 index)
     *end = EOS;
     RngMenu_DrawRow(row + 1, text, color);
     RngMenu_CopyRows(row, ROWS_PER_RESULT);
+}
+
+void RngMenu_DrawNothingFound(void)
+{
+    RngMenu_DrawRow(ROW_FIRST_RESULT, sText_NothingFound, RNG_MENU_COLOR_SELECTED);
+    RngMenu_CopyRows(ROW_FIRST_RESULT, 1);
 }
 
 void RngMenu_DrawProgress(bool32 searching, u32 advances)
@@ -447,11 +500,25 @@ void RngMenu_InitScreen(void (*drawPage)(void), TaskFunc inputTask)
     SetMainCallback2(CB2_RngMenu);
 }
 
+static void ResetTypeOnNewMap(void)
+{
+    u32 map = (gSaveBlock1Ptr->location.mapGroup << 8 | gSaveBlock1Ptr->location.mapNum) + 1;
+
+    if (map == sLastMap)
+        return;
+
+    sLastMap = map;
+    sFilter.species = SPECIES_NONE;
+    // Keep looking for an Egg, and otherwise start with what is most likely wanted here
+    if (sFilter.type == RNG_TYPE_EGG || sFilter.type == RNG_TYPE_EGG_IVS)
+        return;
+    sFilter.type = (GetCurrentMapWildMons(RNG_TYPE_GRASS) != NULL) ? RNG_TYPE_GRASS : RNG_TYPE_STATIC;
+}
+
 static void CB2_InitRngMenu(void)
 {
     sStatus = RNG_SEARCH_OK;
-    // The Pokémon might not be on this map
-    sFilter.species = SPECIES_NONE;
+    ResetTypeOnNewMap();
     RngMenu_InitScreen(DrawFilters, Task_Filters);
 }
 
@@ -460,36 +527,51 @@ u32 RngMenu_Cycle(u32 value, u32 count, s32 change)
     return (value + count + change) % count;
 }
 
+// Goes through all wild Pokémon of the map. The type changes along with them.
 static void ChangeSpecies(s32 change)
 {
-    const struct WildPokemon *mons = GetCurrentMapWildMons(sFilter.type);
-    u16 species[NUM_LAND_MONS_ENCOUNTER_SLOTS + 1];
-    u32 first, slotCount, i, j;
-    u32 count = 1;
-    u32 current = 0;
+    struct { u16 species; u8 type; } entries[MAX_MAP_MONS];
+    u32 type, first, slotCount, i, j;
+    u32 count = 0;
+    u32 current = MAX_MAP_MONS;
 
-    if (mons == NULL)
-        return;
-
-    species[0] = SPECIES_NONE;
-    GetWildMonSlots(sFilter.type, &first, &slotCount);
-    for (i = first; i < first + slotCount; i++)
+    for (type = RNG_TYPE_GRASS; type <= RNG_TYPE_ROCK_SMASH; type++)
     {
-        for (j = 0; j < count; j++)
+        const struct WildPokemon *mons = GetCurrentMapWildMons(type);
+        u32 start = count;
+
+        if (mons == NULL)
+            continue;
+
+        entries[count].species = SPECIES_NONE;
+        entries[count++].type = type;
+        GetWildMonSlots(type, &first, &slotCount);
+        for (i = first; i < first + slotCount; i++)
         {
-            if (species[j] == mons[i].species)
-                break;
+            for (j = start; j < count; j++)
+            {
+                if (entries[j].species == mons[i].species)
+                    break;
+            }
+            if (j == count)
+            {
+                entries[count].species = mons[i].species;
+                entries[count++].type = type;
+            }
         }
-        if (j == count)
-            species[count++] = mons[i].species;
     }
 
     for (i = 0; i < count; i++)
     {
-        if (species[i] == sFilter.species)
+        if (entries[i].type == sFilter.type && entries[i].species == sFilter.species)
             current = i;
     }
-    sFilter.species = species[RngMenu_Cycle(current, count, change)];
+    if (current == MAX_MAP_MONS)
+        current = (change > 0) ? 0 : count - 1;
+    else
+        current = RngMenu_Cycle(current, count, change);
+    sFilter.type = entries[current].type;
+    sFilter.species = entries[current].species;
 }
 
 static void ChangeItem(s32 change)
@@ -515,6 +597,10 @@ static void ChangeItem(s32 change)
     case ITEM_FROM:
         sFilter.fromReset ^= TRUE;
         break;
+    case ITEM_DISPLAY:
+        gSaveBlock1Ptr->rngTarget.hideDisplay ^= TRUE;
+        break;
+    case ITEM_TRAINER_ID:
     case ITEM_SEARCH:
     case ITEM_CLEAR:
         return;
@@ -560,6 +646,16 @@ static void Task_Filters(u8 taskId)
         RngHud_ClearTarget();
         DrawFilters();
     }
+    else if (JOY_NEW(A_BUTTON) && sCursor == ITEM_TRAINER_ID && IsItemEnabled(ITEM_TRAINER_ID))
+    {
+        PlaySE(SE_SELECT);
+        sStatus = RNG_SEARCH_OK;
+        RngIdMenu_StartEntering(taskId);
+    }
+    else if (JOY_NEW(A_BUTTON) && sCursor == ITEM_DISPLAY)
+    {
+        ChangeItem(1);
+    }
     else if (JOY_NEW(A_BUTTON))
     {
         sStatus = RngSearch_Start(&sFilter);
@@ -595,6 +691,12 @@ static void Task_Filters(u8 taskId)
     {
         DrawStatusRow();
     }
+}
+
+void RngMenu_ReturnFromEntering(u8 taskId)
+{
+    DrawFilters();
+    gTasks[taskId].func = Task_Filters;
 }
 
 static void Task_Results(u8 taskId)
@@ -645,6 +747,8 @@ static void Task_Results(u8 taskId)
         DrawResult(i);
     if (sSearchTimer++ % 8 == 0 || !searching)
         RngMenu_DrawProgress(searching, RngSearch_GetProgress());
+    if (!searching && RngSearch_GetResultCount() == 0)
+        RngMenu_DrawNothingFound();
 }
 
 static void Task_Exit(u8 taskId)

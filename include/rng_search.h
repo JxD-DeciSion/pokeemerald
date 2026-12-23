@@ -15,6 +15,7 @@ enum {
     RNG_SEARCH_SAFARI_ZONE,      // Pokéblocks change natures there
     RNG_SEARCH_NO_EGG_POSSIBLE,
     RNG_SEARCH_NO_EGG_WAITING,
+    RNG_SEARCH_NO_ID,            // Can't tell what is shiny without the Trainer ID
     RNG_SEARCH_EGG_WAITING,      // No new Egg as long as one is waiting
 };
 

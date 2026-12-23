@@ -365,6 +365,9 @@ static void VBlankIntr(void)
     if (gMain.vblankCallback)
         gMain.vblankCallback();
 
+    // Right after OAM was overwritten. The sound takes so long that the screen could already be drawn again
+    RngHud_VBlank();
+
     gMain.vblankCounter2++;
 
     CopyBufferedValuesToGpuRegs();
@@ -378,7 +381,6 @@ static void VBlankIntr(void)
     if (!gMain.inBattle || !(gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_FRONTIER | BATTLE_TYPE_RECORDED)))
         AdvanceRngOnVBlank();
 
-    RngHud_VBlank(); // After that, so that the RNG advances at the same time as in the original
     UpdateWirelessStatusIndicatorSprite();
 
     INTR_CHECK |= INTR_FLAG_VBLANK;

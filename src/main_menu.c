@@ -25,6 +25,7 @@
 #include "pokemon.h"
 #include "random.h"
 #include "rng_hud.h"
+#include "rng_id.h"
 #include "rng_menu.h"
 #include "rtc.h"
 #include "save.h"
@@ -241,6 +242,7 @@ static void Task_NewGameBirchSpeech_FadePlayerToWhite(u8);
 static void Task_NewGameBirchSpeech_Cleanup(u8);
 static void SpriteCB_Null(struct Sprite *);
 static void Task_NewGameBirchSpeech_ReturnFromNamingScreenShowTextbox(u8);
+static void MainMenu_FormatSavegameTrainerId(void);
 static void MainMenu_FormatSavegamePlayer(void);
 static void MainMenu_FormatSavegamePokedex(void);
 static void MainMenu_FormatSavegameTime(void);
@@ -407,6 +409,9 @@ static const struct WindowTemplate sNewGameBirchSpeechTextWindows[] =
 
 static const u16 sMainMenuBgPal[] = INCGFX_U16("graphics/interface/main_menu_bg.pal", ".gbapal");
 static const u16 sMainMenuTextPal[] = INCGFX_U16("graphics/interface/main_menu_text.pal", ".gbapal");
+
+static const u8 sText_Tid[] = _("TID ");
+static const u8 sText_Sid[] = _("  SID ");
 
 static const u8 sTextColor_Headers[] = {TEXT_DYNAMIC_COLOR_1, TEXT_DYNAMIC_COLOR_2, TEXT_DYNAMIC_COLOR_3};
 static const u8 sTextColor_MenuInfo[] = {TEXT_DYNAMIC_COLOR_1, TEXT_COLOR_WHITE, TEXT_DYNAMIC_COLOR_3};
@@ -1077,9 +1082,8 @@ static void Task_HandleMainMenuAPressed(u8 taskId)
         {
             case ACTION_NEW_GAME:
             default:
-                gPlttBufferUnfaded[0] = RGB_BLACK;
-                gPlttBufferFaded[0] = RGB_BLACK;
-                gTasks[taskId].func = Task_NewGameBirchSpeech_Init;
+                SetMainCallback2(CB2_InitRngModeMenu); // Continues with CB2_StartNewGameBirchSpeech
+                DestroyTask(taskId);
                 break;
             case ACTION_CONTINUE:
                 gPlttBufferUnfaded[0] = RGB_BLACK;
@@ -1281,6 +1285,17 @@ static void HighlightSelectedMainMenuItem(u8 menuType, u8 selectedMenuItem, s16 
 #define tLotadSpriteId data[9]
 #define tBrendanSpriteId data[10]
 #define tMaySpriteId data[11]
+
+void CB2_StartNewGameBirchSpeech(void)
+{
+    InitMainMenu(TRUE);
+    // Only the screen is needed, not the menu itself
+    ResetTasks();
+    FreeAllWindowBuffers();
+    gPlttBufferUnfaded[0] = RGB_BLACK;
+    gPlttBufferFaded[0] = RGB_BLACK;
+    CreateTask(Task_NewGameBirchSpeech_Init, 0);
+}
 
 static void Task_NewGameBirchSpeech_Init(u8 taskId)
 {
@@ -2147,10 +2162,26 @@ static void CreateMainMenuErrorWindow(const u8 *str)
 
 static void MainMenu_FormatSavegameText(void)
 {
+    MainMenu_FormatSavegameTrainerId();
     MainMenu_FormatSavegamePlayer();
     MainMenu_FormatSavegamePokedex();
     MainMenu_FormatSavegameTime();
     MainMenu_FormatSavegameBadges();
+}
+
+static void MainMenu_FormatSavegameTrainerId(void)
+{
+    u8 str[0x20];
+    u8 *ptr;
+
+    if (!RngId_IsEasyMode())
+        return;
+
+    ptr = StringCopy(str, sText_Tid);
+    ptr = ConvertIntToDecimalStringN(ptr, LOHALF(RngId_GetKnown()), STR_CONV_MODE_LEADING_ZEROS, 5);
+    ptr = StringCopy(ptr, sText_Sid);
+    ConvertIntToDecimalStringN(ptr, HIHALF(RngId_GetKnown()), STR_CONV_MODE_LEADING_ZEROS, 5);
+    AddTextPrinterParameterized3(2, FONT_SMALL, GetStringRightAlignXOffset(FONT_SMALL, str, 0xD0), 1, sTextColor_MenuInfo, TEXT_SKIP_DRAW, str);
 }
 
 static void MainMenu_FormatSavegamePlayer(void)
