@@ -45,7 +45,11 @@
 #define ROW_FIRST_RESULT 2
 #define ROWS_PER_RESULT  2
 #define STAT_NAME_COLUMN 5  // After "MIN "
-#define PROGRESS_COLUMN  20 // After the names of the stats
+#define SUM_COLUMN       19 // After the names of the stats
+#define PROGRESS_COLUMN  23
+#define TIME_COLUMN      9  // After the advances of a result
+#define SPECIES_COLUMN   18
+#define ADVANCES_COLUMN  29
 #define NATURE_NAME_LENGTH 7
 #define TYPE_COLOR_PALETTES RNG_SEARCH_MAX_RESULTS
 
@@ -71,6 +75,7 @@ static EWRAM_DATA struct RngFilter sFilter = {0}; // Stays the same when opening
 static EWRAM_DATA u16 sLastMap = 0;            // Plus 1
 static EWRAM_DATA u8 sCursor = 0;
 static EWRAM_DATA u8 sResultCursor = 0;
+static EWRAM_DATA u8 sTimeTimer = 0;
 static EWRAM_DATA bool8 sIsEditingFrame = FALSE;
 static EWRAM_DATA u8 sFrameDigit = 0;
 static EWRAM_DATA u32 sFrame = 0;
@@ -112,7 +117,9 @@ static const u8 sText_Reset[] = _("NEXT RESET");
 static const u8 sText_FilterHelp[] = _("A:SEARCH  B:EXIT");
 static const u8 sText_ResultHelp[] = _("A:SET TARGET  B:BACK  R:MORE");
 static const u8 sText_Searching[] = _("SEARCHING");
-static const u8 sText_SearchedTo[] = _("SEARCHED TO");
+static const u8 sText_SearchedTo[] = _("SEARCHED");
+static const u8 sText_Sum[] = _("SUM");
+static const u8 sText_Passed[] = _("PASSED  ");
 static const u8 sText_Shiny[] = _("SHINY");
 static const u8 sText_Level[] = _("LV");
 static const u8 sText_Egg[] = _("EGG CHANCE");
@@ -608,6 +615,32 @@ static void DrawStatNames(void)
         nature = GetNatureFromPersonality(RngSearch_GetResult(sResultCursor)->personality);
     for (i = 0; i < NUM_STATS; i++)
         DrawTextAt(RNG_MENU_ROW_STATUS, 1 + i * 3, sShortStatNames[i], GetNatureChangeColor(GetNatureChange(nature, i), RNG_MENU_COLOR_TEXT), RNG_MENU_COLOR_BG);
+    DrawTextAt(RNG_MENU_ROW_STATUS, SUM_COLUMN, sText_Sum, RNG_MENU_COLOR_TEXT, RNG_MENU_COLOR_BG);
+}
+
+void RngMenu_DrawTime(u32 row, u32 column, u32 advances, u32 now, u32 color)
+{
+    u8 text[RNG_TEXT_COLUMNS + 1];
+
+    if (advances >= now)
+    {
+        *RngText_AddTime(text, advances - now) = EOS;
+        DrawTextAt(row, column, text, color, RNG_MENU_COLOR_BG);
+    }
+    else
+    {
+        DrawTextAt(row, column, sText_Passed, RNG_MENU_COLOR_DISABLED, RNG_MENU_COLOR_BG);
+    }
+}
+
+void RngMenu_DrawAdvances(u32 now)
+{
+    u8 text[RNG_TEXT_COLUMNS + 1];
+    u8 *end;
+
+    end = RngText_AddString(text, sText_Adv);
+    RngText_AddDecimal(end, now, 7)[-1] = EOS;
+    DrawTextAt(RNG_MENU_ROW_INFO, ADVANCES_COLUMN, text, RNG_MENU_COLOR_DISABLED, RNG_MENU_COLOR_BG);
 }
 
 static void DrawSelectedNature(void)
@@ -620,6 +653,36 @@ static void DrawSelectedNature(void)
     RngMenu_DrawRow(RNG_MENU_ROW_INFO, gNatureNamePointers[nature], RNG_MENU_COLOR_TEXT);
     DrawNatureName(RNG_MENU_ROW_INFO, 0, nature);
     DrawNatureChanges(RNG_MENU_ROW_INFO, NATURE_NAME_LENGTH + 1, nature);
+    RngMenu_DrawAdvances(RngHud_GetAdvances());
+    RngMenu_CopyRows(RNG_MENU_ROW_INFO, 1);
+}
+
+static u32 GetResultColor(u32 index)
+{
+    if (index == sResultCursor)
+        return RNG_MENU_COLOR_SELECTED;
+    return RngSearch_GetResult(index)->isShiny ? RNG_MENU_COLOR_SHINY : RNG_MENU_COLOR_TEXT;
+}
+
+static void DrawResultTime(u32 index)
+{
+    bool32 fromReset = sFilter.fromReset && RngSearch_TypeCanStartFromReset(sFilter.type);
+
+    RngMenu_DrawTime(ROW_FIRST_RESULT + index * ROWS_PER_RESULT, TIME_COLUMN, RngSearch_GetResult(index)->advances,
+                     fromReset ? 0 : RngHud_GetAdvances(), GetResultColor(index));
+}
+
+// The time goes on while the results are shown. One result per frame is enough to keep all of them up to date.
+static void UpdateTimes(void)
+{
+    u32 index = sTimeTimer++ % RNG_SEARCH_MAX_RESULTS;
+
+    if (index < RngSearch_GetResultCount())
+    {
+        DrawResultTime(index);
+        RngMenu_CopyRows(ROW_FIRST_RESULT + index * ROWS_PER_RESULT, 1);
+    }
+    RngMenu_DrawAdvances(RngHud_GetAdvances());
     RngMenu_CopyRows(RNG_MENU_ROW_INFO, 1);
 }
 
@@ -627,19 +690,18 @@ static void DrawResult(u32 index)
 {
     const struct RngResult *result = RngSearch_GetResult(index);
     u32 row = ROW_FIRST_RESULT + index * ROWS_PER_RESULT;
-    u32 color = (index == sResultCursor) ? RNG_MENU_COLOR_SELECTED : result->isShiny ? RNG_MENU_COLOR_SHINY : RNG_MENU_COLOR_TEXT;
+    u32 color = GetResultColor(index);
     u8 text[RNG_TEXT_COLUMNS + 1];
     u8 *end = text;
     u32 nameColumn = 0;
     u32 i;
-    u32 now = sFilter.fromReset && RngSearch_TypeCanStartFromReset(sFilter.type) ? 0 : RngHud_GetAdvances();
 
     *end++ = (index == sResultCursor) ? CHAR_GREATER_THAN : CHAR_SPACE;
     end = RngText_AddDecimal(end, result->advances, 7);
-    end = RngText_AddTime(end, (result->advances > now) ? result->advances - now : 0);
+    while (end < &text[SPECIES_COLUMN])
+        *end++ = CHAR_SPACE; // For the time
     if (result->species != SPECIES_NONE)
     {
-        nameColumn = end - text;
         end = RngText_AddString(end, gSpeciesNames[result->species]);
         end = RngText_AddString(end, sText_Level);
         end = RngText_AddDecimal(end - 1, result->level, 2);
@@ -649,12 +711,16 @@ static void DrawResult(u32 index)
     *end = EOS;
     RngMenu_DrawRow(row, text, color);
     if (result->species != SPECIES_NONE)
-        DrawSpeciesName(row, nameColumn, result->species);
+        DrawSpeciesName(row, SPECIES_COLUMN, result->species);
+    DrawResultTime(index);
 
     end = text;
     *end++ = CHAR_SPACE;
     if (RngSearch_TypeHasIvs(sFilter.type))
+    {
         end = RngText_AddIvs(end, result->ivs);
+        end = RngText_AddIvTotal(end, result->ivs);
+    }
     if (RngSearch_TypeHasPersonality(sFilter.type))
     {
         nameColumn = end - text;
@@ -1071,6 +1137,7 @@ static void Task_Results(u8 taskId)
         return;
     }
 
+    UpdateTimes();
     if (count == RNG_SEARCH_MAX_RESULTS)
         return;
 

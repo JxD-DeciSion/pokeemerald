@@ -213,3 +213,13 @@ u8 *RngText_AddIvs(u8 *dest, const u8 *ivs)
     dest[-1] = CHAR_SPACE;
     return dest;
 }
+
+u8 *RngText_AddIvTotal(u8 *dest, const u8 *ivs)
+{
+    u32 total = 0;
+    u32 i;
+
+    for (i = 0; i < NUM_STATS; i++)
+        total += ivs[i];
+    return RngText_AddDecimal(dest, total, 3);
+}

@@ -20,6 +20,7 @@
 #define VALUE_COLUMN     12
 #define ROW_FIRST_RESULT 2
 #define ROWS_PER_RESULT  2
+#define TIME_COLUMN 22 // After the advances of a TID
 
 #define ID_DIGITS  5
 #define PID_DIGITS 8
@@ -36,6 +37,7 @@ enum {
 
 static EWRAM_DATA u8 sCursor = 0;
 static EWRAM_DATA u8 sResultCursor = 0;
+static EWRAM_DATA u8 sTimeTimer = 0;
 static EWRAM_DATA u8 sSearchTimer = 0;
 static EWRAM_DATA bool8 sIsEntering = FALSE; // The ID of the current game, instead of a target
 static EWRAM_DATA bool8 sIsEditing = FALSE;
@@ -243,12 +245,31 @@ static void DrawResultPage(void)
     CopyWindowToVram(0, COPYWIN_GFX);
 }
 
+static void DrawResultTime(u32 index)
+{
+    RngMenu_DrawTime(ROW_FIRST_RESULT + index * ROWS_PER_RESULT, TIME_COLUMN, RngId_GetResult(index)->tidAdvances,
+                     RngHud_GetAdvances(), (index == sResultCursor) ? RNG_MENU_COLOR_SELECTED : RNG_MENU_COLOR_TEXT);
+}
+
+// Like in the RNG menu. The time for the SID starts with the TID, so it stays the same.
+static void UpdateTimes(void)
+{
+    u32 index = sTimeTimer++ % RNG_ID_MAX_RESULTS;
+
+    if (index < RngId_GetResultCount())
+    {
+        DrawResultTime(index);
+        RngMenu_CopyRows(ROW_FIRST_RESULT + index * ROWS_PER_RESULT, 1);
+    }
+    RngMenu_DrawAdvances(RngHud_GetAdvances());
+    RngMenu_CopyRows(RNG_MENU_ROW_INFO, 1);
+}
+
 static void DrawResult(u32 index)
 {
     const struct RngIdResult *result = RngId_GetResult(index);
     u32 row = ROW_FIRST_RESULT + index * ROWS_PER_RESULT;
     u32 color = (index == sResultCursor) ? RNG_MENU_COLOR_SELECTED : RNG_MENU_COLOR_TEXT;
-    u32 now = RngHud_StateToAdvances(gRngValue);
     u8 text[RNG_TEXT_COLUMNS + 1];
     u8 *end = text;
 
@@ -257,9 +278,9 @@ static void DrawResult(u32 index)
     end = RngText_AddDecimal(end, result->tid, ID_DIGITS);
     end = RngText_AddString(end, sText_At);
     end = RngText_AddDecimal(end, result->tidAdvances, 7);
-    end = RngText_AddTime(end, (result->tidAdvances > now) ? result->tidAdvances - now : 0);
     *end = EOS;
     RngMenu_DrawRow(row, text, color);
+    DrawResultTime(index);
 
     end = text;
     if (RngId_NeedsSid())
@@ -479,6 +500,7 @@ static void Task_Results(u8 taskId)
         return;
     }
 
+    UpdateTimes();
     if (count == RNG_ID_MAX_RESULTS)
         return;
 

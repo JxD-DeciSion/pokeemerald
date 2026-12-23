@@ -88,6 +88,7 @@ static const u8 sText_Rng[] = _("RNG");
 static const u8 sText_Target[] = _("TARGET");
 static const u8 sText_Hit[] = _("HIT");
 static const u8 sText_Pid[] = _("PID");
+static const u8 sText_Sum[] = _("SUM");
 static const u8 sText_Shiny[] = _("SHINY");
 static const u8 sText_Ivs[] = _("IV");
 static const u8 sText_Off[] = _("OFF");
@@ -539,7 +540,7 @@ static void DrawHitRows(void)
     u8 *end;
 
     end = RngText_AddString(text, sText_Hit);
-    end = RngText_AddDecimal(end, sHit.advances, 10);
+    end = RngText_AddDecimal(end, sHit.advances, 8);
     if (sHit.type == RNG_TYPE_EGG && sHit.personality == 0)
     {
         end = RngText_AddString(end, sText_NoEgg);
@@ -550,6 +551,11 @@ static void DrawHitRows(void)
         end = RngText_AddHex(end, sHit.personality, 8);
         if (sHit.isShiny)
             end = RngText_AddString(end, sText_Shiny);
+        if (RngSearch_TypeHasIvs(sHit.type))
+        {
+            end = RngText_AddString(end, sText_Sum);
+            end = RngText_AddIvTotal(end, sHit.ivs);
+        }
     }
     *end = EOS;
     DrawRow(ROW_HIT, text);

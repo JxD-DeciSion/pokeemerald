@@ -15,5 +15,6 @@ u8 *RngText_AddDecimal(u8 *dest, u32 value, u32 digits);
 u8 *RngText_AddHex(u8 *dest, u32 value, u32 digits);
 u8 *RngText_AddTime(u8 *dest, u32 advances); // As hours, minutes and seconds
 u8 *RngText_AddIvs(u8 *dest, const u8 *ivs);
+u8 *RngText_AddIvTotal(u8 *dest, const u8 *ivs);
 
 #endif // GUARD_RNG_TEXT_H
