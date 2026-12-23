@@ -410,12 +410,12 @@ static const u16 sTypeColors[NUMBER_OF_MON_TYPES] =
 };
 
 // Draws text over what is already in the row
-static void DrawTextAt(u32 row, u32 column, const u8 *text, u32 color)
+static void DrawTextAt(u32 row, u32 column, const u8 *text, u32 color, u32 bgColor)
 {
     u32 *tiles = (u32 *)(gWindows[0].tileData + row * SCREEN_COLUMNS * TILE_SIZE_4BPP);
 
     while (*text != EOS)
-        RngText_DrawChar(tiles, column++, *text++, color, RNG_MENU_COLOR_BG);
+        RngText_DrawChar(tiles, column++, *text++, color, bgColor);
 }
 
 static void DrawSpeciesName(u32 row, u32 column, u32 species)
@@ -423,7 +423,7 @@ static void DrawSpeciesName(u32 row, u32 column, u32 species)
     u16 color = sTypeColors[gSpeciesInfo[species].types[0]];
 
     LoadPalette(&color, BG_PLTT_ID((row - ROW_FIRST_RESULT) / ROWS_PER_RESULT + 1) + RNG_MENU_COLOR_TYPE, sizeof(color));
-    DrawTextAt(row, column, gSpeciesNames[species], RNG_MENU_COLOR_TYPE);
+    DrawTextAt(row, column, gSpeciesNames[species], RNG_MENU_COLOR_TYPE, RNG_MENU_COLOR_BG);
 }
 
 static void DrawNatureName(u32 row, u32 column, u32 nature)
@@ -433,28 +433,37 @@ static void DrawNatureName(u32 row, u32 column, u32 nature)
     for (i = 0; i < NUM_NATURE_STATS; i++)
     {
         if (gNatureStatTable[nature][i] > 0)
-            DrawTextAt(row, column, gNatureNamePointers[nature], RNG_MENU_COLOR_NATURE_ATK + i);
+            DrawTextAt(row, column, gNatureNamePointers[nature], RNG_MENU_COLOR_NATURE_ATK + i, RNG_MENU_COLOR_BG);
     }
 }
 
-// Shows whether the nature raises or lowers the stat that an IV belongs to
+// Shows whether the nature raises or lowers the stat that an IV belongs to. The highest IV is drawn on a filled box.
 static void ColorIv(u32 row, u32 column, u32 iv, u32 ivIndex, u32 nature)
 {
     // The columns of gNatureStatTable in the order of gRngIvOrder, without HP
     static const u8 sNatureStats[NUM_STATS] = {0, STAT_ATK, STAT_DEF, STAT_SPATK, STAT_SPDEF, STAT_SPEED};
     u8 text[4];
-    s32 change;
+    s32 change = 0;
+    u32 color;
 
-    if (ivIndex == 0)
-        return;
+    if (ivIndex != 0)
+        change = gNatureStatTable[nature][sNatureStats[ivIndex] - 1];
 
-    change = gNatureStatTable[nature][sNatureStats[ivIndex] - 1];
-    if (change == 0)
+    if (change > 0)
+        color = RNG_MENU_COLOR_RAISED;
+    else if (change < 0)
+        color = RNG_MENU_COLOR_LOWERED;
+    else if (iv == MAX_PER_STAT_IVS)
+        color = RNG_MENU_COLOR_SELECTED;
+    else
         return;
 
     RngText_AddDecimal(text, iv, 2);
     text[2] = EOS;
-    DrawTextAt(row, column, text, (change > 0) ? RNG_MENU_COLOR_RAISED : RNG_MENU_COLOR_LOWERED);
+    if (iv == MAX_PER_STAT_IVS)
+        DrawTextAt(row, column, text, RNG_MENU_COLOR_BG, color);
+    else
+        DrawTextAt(row, column, text, color, RNG_MENU_COLOR_BG);
 }
 
 static void DrawItem(u32 item)
@@ -483,8 +492,8 @@ static void DrawItem(u32 item)
     }
     *end = EOS;
     RngMenu_DrawRow(RNG_MENU_ROW_FIRST_ITEM + item, text, color);
-    if (item >= ITEM_FIRST_IV && item < ITEM_FIRST_IV + NUM_STATS && sFilter.nature != 0 && IsItemEnabled(item))
-        ColorIv(RNG_MENU_ROW_FIRST_ITEM + item, VALUE_COLUMN, sFilter.minIvs[item - ITEM_FIRST_IV], item - ITEM_FIRST_IV, sFilter.nature - 1);
+    if (item >= ITEM_FIRST_IV && item < ITEM_FIRST_IV + NUM_STATS && IsItemEnabled(item))
+        ColorIv(RNG_MENU_ROW_FIRST_ITEM + item, VALUE_COLUMN, sFilter.minIvs[item - ITEM_FIRST_IV], item - ITEM_FIRST_IV, (sFilter.nature != 0) ? sFilter.nature - 1 : NATURE_HARDY);
     if (item == ITEM_TARGET && sIsEditingFrame)
     {
         // Mark the digit that is being changed
