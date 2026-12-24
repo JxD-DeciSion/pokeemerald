@@ -5233,9 +5233,26 @@ static void Task_SacredAshDisplayHPRestored(u8 taskId)
 
 void ItemUseCB_EvolutionStone(u8 taskId, TaskFunc task)
 {
+    bool8 noEffect;
+
     PlaySE(SE_SELECT);
     gCB2_AfterEvolution = gPartyMenu.exitCallback;
-    if (ExecuteTableBasedItemEffect_(gPartyMenu.slotId, gSpecialVar_ItemId, 0))
+    if (!ITEM_HAS_EFFECT(gSpecialVar_ItemId))
+    {
+        // The items of trade evolutions have no entry in gItemEffectTable
+        struct Pokemon *mon = &gPlayerParty[gPartyMenu.slotId];
+        u16 targetSpecies = GetEvolutionTargetSpecies(mon, EVO_MODE_ITEM_USE, gSpecialVar_ItemId);
+
+        if (targetSpecies != SPECIES_NONE)
+            BeginEvolutionScene(mon, targetSpecies, FALSE, gPartyMenu.slotId);
+        noEffect = (targetSpecies == SPECIES_NONE);
+    }
+    else
+    {
+        noEffect = ExecuteTableBasedItemEffect_(gPartyMenu.slotId, gSpecialVar_ItemId, 0);
+    }
+
+    if (noEffect)
     {
         gPartyMenuUseExitCallback = FALSE;
         DisplayPartyMenuMessage(gText_WontHaveEffect, TRUE);

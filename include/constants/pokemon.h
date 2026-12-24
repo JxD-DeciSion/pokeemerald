@@ -90,6 +90,8 @@
 #define DEFAULT_STAT_STAGE 6
 #define MAX_STAT_STAGE    12
 
+#define TRADE_EVO_LEVEL 37 // Pokémon that evolve when traded also evolve from this level on
+
 // Shiny odds
 #define SHINY_ODDS 8 // Actual probability is SHINY_ODDS/65536
 
