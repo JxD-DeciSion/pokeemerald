@@ -33,8 +33,8 @@ static const u8 sModeTexts[][2][3][40] =
     },
     [RNG_MODE_NORMAL] =
     {
-        {_(" NORMAL"), _("  THE CLASSIC EXPERIENCE. FIND OUT"), _("  YOUR TID AND SID YOURSELF")},
-        {_(">NORMAL"), _("  THE CLASSIC EXPERIENCE. FIND OUT"), _("  YOUR TID AND SID YOURSELF")},
+        {_(" NORMAL"), _("  THE CLASSIC EXPERIENCE. FIND OUT"), _("  YOUR SID YOURSELF")},
+        {_(">NORMAL"), _("  THE CLASSIC EXPERIENCE. FIND OUT"), _("  YOUR SID YOURSELF")},
     },
 };
 

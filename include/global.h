@@ -823,6 +823,18 @@ struct RngSettings
 };
 
 // The RNG advance that the player is aiming for
+#define RNG_SID_RULED_OUT_MAX 96
+
+// What the player knows about the SID in RNG_MODE_NORMAL
+struct RngSidSearch
+{
+    u32 time;        // From confirming the name to closing the last text of the speech, in hundredths of a second
+    u32 shinyPid;    // The last personality that turned out to be shiny
+    bool8 hasShinyPid;
+    u8 ruledOutCount;
+    u16 ruledOut[RNG_SID_RULED_OUT_MAX];
+};
+
 struct RngTarget
 {
     u32 advances;
@@ -833,13 +845,14 @@ struct RngTarget
     u16 delays[RNG_TYPE_STARTER]; // Advances from the button press to the Pokémon, for each type before that
     u8 mode;                    // Whether the player has to find out the Trainer ID, see RNG_MODE
     bool8 hideDisplay;
-    bool8 hasEnteredTid;
+    bool8 unused1;              // Were for entering the TID, which is always shown now
     bool8 hasEnteredSid;
-    u16 enteredTid;             // Only for RNG_MODE_NORMAL
-    u16 enteredSid;
+    u16 unused2;
+    u16 enteredSid;             // Only for RNG_MODE_NORMAL
     struct RngReaction reaction;
     struct RngSettings settings;
     struct RngSignals signals;
+    struct RngSidSearch sidSearch;
 };
 
 struct DayCare

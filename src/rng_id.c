@@ -13,6 +13,11 @@
 #define TID_DELAY 24
 #define SID_DELAY 74
 
+// The same as the player sees it: from the press on OK until the display starts to count from the TID,
+// and from what it shows when closing the last text until the SID
+#define SEED_DELAY      25
+#define SHOWN_SID_DELAY 75
+
 // Advances that it takes at least to get from the main menu to confirming the name,
 // and from there to the last text of the speech
 #define MIN_TID_WAIT 5400
@@ -76,6 +81,8 @@ static EWRAM_DATA struct SidSearch sNextSid = {0}; // For the TID that the playe
 static EWRAM_DATA u8 sStage = STAGE_TID;
 static EWRAM_DATA u8 sChosenMode = 0; // RNG_MODE + 1 until the save file has it, or 0
 
+static u32 Advance(u32 state, u32 advances);
+
 void RngId_ResetEwram(void)
 {
     u32 start = (u32)&sTarget;
@@ -98,19 +105,97 @@ bool32 RngId_IsEasyMode(void)
 bool32 RngId_IsKnown(void)
 {
     return RngId_IsEasyMode()
-        || (gSaveBlock1Ptr->rngTarget.hasEnteredTid && gSaveBlock1Ptr->rngTarget.hasEnteredSid);
+        || gSaveBlock1Ptr->rngTarget.hasEnteredSid;
 }
 
 u32 RngId_GetKnown(void)
 {
     if (RngId_IsEasyMode())
         return T1_READ_32(gSaveBlock2Ptr->playerTrainerId);
-    return gSaveBlock1Ptr->rngTarget.enteredTid | (gSaveBlock1Ptr->rngTarget.enteredSid << 16);
+    return RngId_GetTid() | (gSaveBlock1Ptr->rngTarget.enteredSid << 16);
 }
 
 bool32 RngId_IsKnownShiny(u32 personality)
 {
     return RngId_IsKnown() && GET_SHINY_VALUE(RngId_GetKnown(), personality) < SHINY_ODDS;
+}
+
+u32 RngId_GetTid(void)
+{
+    return T1_READ_16(gSaveBlock2Ptr->playerTrainerId);
+}
+
+void RngId_LoadSid(void)
+{
+    struct RngKept *kept = &sTarget.kept;
+    struct RngTarget *target = &gSaveBlock1Ptr->rngTarget;
+    u32 trainerId = T1_READ_32(gSaveBlock2Ptr->playerTrainerId);
+
+    if (kept->sidOwner == trainerId)
+    {
+        target->sidSearch = kept->sidSearch;
+        target->enteredSid = kept->enteredSid;
+        target->hasEnteredSid = kept->hasEnteredSid;
+    }
+    else
+    {
+        RngId_StoreSid();
+    }
+}
+
+void RngId_StoreSid(void)
+{
+    struct RngKept *kept = &sTarget.kept;
+    const struct RngTarget *target = &gSaveBlock1Ptr->rngTarget;
+
+    kept->sidOwner = T1_READ_32(gSaveBlock2Ptr->playerTrainerId);
+    kept->sidSearch = target->sidSearch;
+    kept->enteredSid = target->enteredSid;
+    kept->hasEnteredSid = target->hasEnteredSid;
+}
+
+void RngId_SeeShiny(u32 personality)
+{
+    struct RngSidSearch *search = &gSaveBlock1Ptr->rngTarget.sidSearch;
+
+    if (RngId_IsEasyMode() || !IsShinyOtIdPersonality(T1_READ_32(gSaveBlock2Ptr->playerTrainerId), personality))
+        return;
+
+    search->shinyPid = personality;
+    search->hasShinyPid = TRUE;
+    RngId_StoreSid();
+}
+
+bool32 RngId_IsSidConfirmed(void)
+{
+    const struct RngSidSearch *search = &gSaveBlock1Ptr->rngTarget.sidSearch;
+
+    return !RngId_IsEasyMode() && search->hasShinyPid && RngId_IsKnownShiny(search->shinyPid);
+}
+
+u32 RngId_TimeToAdvances(u32 time)
+{
+    // The GBA draws 59.73 frames per second. Split up, because the product would be too large.
+    u32 frames = time / 10000 * 5973 + (time % 10000 * 5973 + 5000) / 10000;
+
+    return (frames > SEED_DELAY) ? frames - SEED_DELAY : 0;
+}
+
+u32 RngId_AdvancesToTime(u32 advances)
+{
+    u32 frames = advances + SEED_DELAY;
+
+    return frames / 5973 * 10000 + (frames % 5973 * 10000 + 5973 / 2) / 5973;
+}
+
+u32 RngId_GetCandidateAdvances(void)
+{
+    return RngId_TimeToAdvances(gSaveBlock1Ptr->rngTarget.sidSearch.time) + SHOWN_SID_DELAY;
+}
+
+u16 RngId_GetSidAt(u32 advances)
+{
+    return NEXT(Advance(RngId_GetTid(), advances)) >> 16;
 }
 
 void RngId_ChooseMode(u32 mode)

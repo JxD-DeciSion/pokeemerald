@@ -411,10 +411,19 @@ static const u16 sMainMenuBgPal[] = INCGFX_U16("graphics/interface/main_menu_bg.
 static const u16 sMainMenuTextPal[] = INCGFX_U16("graphics/interface/main_menu_text.pal", ".gbapal");
 
 static const u8 sText_Tid[] = _("TID ");
-static const u8 sText_Sid[] = _("  SID ");
+static const u8 sText_Sid[] = _("SID ");
+static const u8 sText_SidUnknown[] = _("SID ?????");
 
 static const u8 sTextColor_Headers[] = {TEXT_DYNAMIC_COLOR_1, TEXT_DYNAMIC_COLOR_2, TEXT_DYNAMIC_COLOR_3};
 static const u8 sTextColor_MenuInfo[] = {TEXT_DYNAMIC_COLOR_1, TEXT_COLOR_WHITE, TEXT_DYNAMIC_COLOR_3};
+
+// In normal mode, the player has to find out the SID
+#define PAL_SID_ENTERED   8 // Blue otherwise, which isn't used in this menu
+#define PAL_SID_CONFIRMED 9
+static const u16 sSidColors[] = {RGB(28, 14, 0), RGB(31, 25, 5)};
+static const u8 sTextColor_UnknownSid[] = {TEXT_DYNAMIC_COLOR_1, TEXT_DYNAMIC_COLOR_3, TEXT_DYNAMIC_COLOR_1};
+static const u8 sTextColor_EnteredSid[] = {TEXT_DYNAMIC_COLOR_1, PAL_SID_ENTERED, TEXT_DYNAMIC_COLOR_3};
+static const u8 sTextColor_ConfirmedSid[] = {PAL_SID_CONFIRMED, TEXT_DYNAMIC_COLOR_2, PAL_SID_CONFIRMED};
 
 static const struct BgTemplate sMainMenuBgTemplates[] = {
     {
@@ -772,6 +781,8 @@ static void Task_DisplayMainMenu(u8 taskId)
 
         palette = RGB(26, 26, 25);
         LoadPalette(&palette, BG_PLTT_ID(15) + 12, PLTT_SIZEOF(1));
+
+        LoadPalette(sSidColors, BG_PLTT_ID(15) + PAL_SID_ENTERED, sizeof(sSidColors));
 
         // Note: If there is no save file, the save block is zeroed out,
         // so the default gender is MALE.
@@ -2172,16 +2183,24 @@ static void MainMenu_FormatSavegameText(void)
 static void MainMenu_FormatSavegameTrainerId(void)
 {
     u8 str[0x20];
-    u8 *ptr;
+    const u8 *color = sTextColor_MenuInfo;
+    u32 x;
 
-    if (!RngId_IsEasyMode())
-        return;
+    RngId_LoadSid();
+    if (RngId_IsSidConfirmed())
+        color = sTextColor_ConfirmedSid;
+    else if (!RngId_IsEasyMode())
+        color = RngId_IsKnown() ? sTextColor_EnteredSid : sTextColor_UnknownSid;
 
-    ptr = StringCopy(str, sText_Tid);
-    ptr = ConvertIntToDecimalStringN(ptr, LOHALF(RngId_GetKnown()), STR_CONV_MODE_LEADING_ZEROS, 5);
-    ptr = StringCopy(ptr, sText_Sid);
-    ConvertIntToDecimalStringN(ptr, HIHALF(RngId_GetKnown()), STR_CONV_MODE_LEADING_ZEROS, 5);
-    AddTextPrinterParameterized3(2, FONT_SMALL, GetStringRightAlignXOffset(FONT_SMALL, str, 0xD0), 1, sTextColor_MenuInfo, TEXT_SKIP_DRAW, str);
+    if (RngId_IsKnown())
+        ConvertIntToDecimalStringN(StringCopy(str, sText_Sid), HIHALF(RngId_GetKnown()), STR_CONV_MODE_LEADING_ZEROS, 5);
+    else
+        StringCopy(str, sText_SidUnknown);
+    x = GetStringRightAlignXOffset(FONT_SMALL, str, 0xD0);
+    AddTextPrinterParameterized3(2, FONT_SMALL, x, 1, color, TEXT_SKIP_DRAW, str);
+
+    ConvertIntToDecimalStringN(StringCopy(str, sText_Tid), RngId_GetTid(), STR_CONV_MODE_LEADING_ZEROS, 5);
+    AddTextPrinterParameterized3(2, FONT_SMALL, GetStringRightAlignXOffset(FONT_SMALL, str, x - 8), 1, sTextColor_MenuInfo, TEXT_SKIP_DRAW, str);
 }
 
 static void MainMenu_FormatSavegamePlayer(void)

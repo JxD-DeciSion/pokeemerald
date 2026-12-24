@@ -37,6 +37,10 @@ struct RngKept
     bool8 hasReaction; // And the signals
     bool8 hasSettings;
     struct RngSettings settings;
+    u32 sidOwner;      // Trainer ID of the save file that the rest belongs to
+    struct RngSidSearch sidSearch;
+    u16 enteredSid;
+    bool8 hasEnteredSid;
 };
 
 struct RngKept *RngId_GetKept(void);
@@ -65,6 +69,17 @@ bool32 RngId_IsEasyMode(void);
 bool32 RngId_IsKnown(void);
 u32 RngId_GetKnown(void);
 bool32 RngId_IsKnownShiny(u32 personality);
+u32 RngId_GetTid(void);
+
+// What the player found out about the SID in normal mode. It survives a reset without saving.
+void RngId_LoadSid(void);  // After loading the save file
+void RngId_StoreSid(void); // After changing any of it
+void RngId_SeeShiny(u32 personality); // Does nothing if it isn't
+bool32 RngId_IsSidConfirmed(void);    // Whether the SID that was entered explains the shiny Pokémon that was seen
+
+// The SIDs around the time that the player measured
+u32 RngId_GetCandidateAdvances(void); // From when the TID was decided
+u16 RngId_GetSidAt(u32 advances);
 
 // While starting a new game
 void RngId_ChooseMode(u32 mode);
@@ -74,6 +89,8 @@ void RngId_FinishNewGame(void);
 bool32 RngId_IsAimingForSid(void);
 void RngId_UpdateTarget(u32 advances);       // Looks for the next chance to get the SID
 bool32 RngId_GetTarget(u32 *advances, u16 *id); // FALSE if there is nothing to aim for right now
+u32 RngId_TimeToAdvances(u32 time);          // From confirming the name to what is shown when closing the last text
+u32 RngId_AdvancesToTime(u32 advances);
 u32 RngId_GetDelay(void);                    // From the button press until the ID is decided
 
 #endif // GUARD_RNG_ID_H

@@ -102,8 +102,8 @@ static const u8 sText_Unknown[] = _("-----");
 static const u8 sText_ChooseMon[] = _("CHOOSE FROM THIS MAP");
 static const u8 sText_NoMonsHere[] = _("NO WILD ONES HERE");
 static const u8 sText_Automatic[] = _("AUTOMATIC");
-static const u8 sText_Entered[] = _("ENTERED");
-static const u8 sText_Enter[] = _("A:ENTER");
+static const u8 sText_Entered[] = _("A:CHANGE");
+static const u8 sText_Enter[] = _("A:FIND IT");
 static const u8 sText_Shown[] = _("SHOWN");
 static const u8 sText_Hidden[] = _("HIDDEN");
 static const u8 sText_NothingFound[] = _("NOTHING FOUND");
@@ -114,7 +114,7 @@ static const u8 sText_NoShift[] = _("   ");
 static const u8 sText_Shift[] = _("SHIFT");
 static const u8 sText_FrameEditHelp[] = _("CONTROL PAD:CHANGE  A:OK  B:CANCEL");
 static const u8 sText_NoFrame[] = _("SEARCH FOR EGGS INSTEAD");
-static const u8 sText_NoId[] = _("ENTER TID AND SID TO FIND SHINY ONES");
+static const u8 sText_NoId[] = _("ENTER YOUR SID TO FIND SHINY ONES");
 static const u8 sText_Now[] = _("NOW");
 static const u8 sText_Reset[] = _("NEXT RESET");
 static const u8 sText_FilterHelp[] = _("A:SEARCH  B:EXIT  L+R:RESET OPTIONS");
@@ -156,7 +156,7 @@ static const u8 sItemNames[ITEM_COUNT][13] =
     [ITEM_FIRST_IV + 4] = _("MIN SPD"),
     [ITEM_FIRST_IV + 5] = _("MIN SPE"),
     [ITEM_FROM] = _("START AT"),
-    [ITEM_TRAINER_ID] = _("TID AND SID"),
+    [ITEM_TRAINER_ID] = _("YOUR SID"),
     [ITEM_DISPLAY] = _("DISPLAY"),
     [ITEM_REACTION] = _("REACTION"),
     [ITEM_SEARCH] = _("SEARCH"),
@@ -285,26 +285,33 @@ void RngMenu_CopyRows(u32 row, u32 count)
     CopyWindowRectToVram(0, COPYWIN_GFX, 0, row, SCREEN_COLUMNS, count);
 }
 
-static u8 *AddTrainerIdHalf(u8 *dest, u32 half)
+static u8 *AddSid(u8 *dest)
 {
     if (!RngId_IsKnown())
         return RngText_AddString(dest, sText_Unknown);
-    return RngText_AddDecimal(dest, half, 5);
+    return RngText_AddDecimal(dest, HIHALF(RngId_GetKnown()), 5);
 }
 
 static void DrawTitle(void)
 {
     u8 text[RNG_TEXT_COLUMNS + 1];
     u8 *end;
+    u8 *sid;
 
     end = RngText_AddString(text, sText_Title);
     *end++ = CHAR_SPACE;
     end = RngText_AddString(end, sText_Tid);
-    end = AddTrainerIdHalf(end, LOHALF(RngId_GetKnown()));
+    end = RngText_AddDecimal(end, RngId_GetTid(), 5);
+    sid = end;
     end = RngText_AddString(end, sText_Sid);
-    end = AddTrainerIdHalf(end, HIHALF(RngId_GetKnown()));
-    *end = EOS;
+    end = AddSid(end);
+    end[-1] = EOS;
     RngMenu_DrawRow(RNG_MENU_ROW_TITLE, text, RNG_MENU_COLOR_TEXT);
+    // Highlight one that the player found out, like in the main menu
+    if (RngId_IsSidConfirmed())
+        RngMenu_DrawTextAt(RNG_MENU_ROW_TITLE, sid - text, sid, RNG_MENU_COLOR_BG, RNG_MENU_COLOR_SELECTED);
+    else if (!RngId_IsEasyMode())
+        RngMenu_DrawTextAt(RNG_MENU_ROW_TITLE, sid - text, sid, RngId_IsKnown() ? RNG_MENU_COLOR_NATURE_ATK : RNG_MENU_COLOR_DISABLED, RNG_MENU_COLOR_BG);
 }
 
 void RngMenu_ClearPage(void)
@@ -433,7 +440,7 @@ static const u16 sTypeColors[NUMBER_OF_MON_TYPES] =
 };
 
 // Draws text over what is already in the row
-static void DrawTextAt(u32 row, u32 column, const u8 *text, u32 color, u32 bgColor)
+void RngMenu_DrawTextAt(u32 row, u32 column, const u8 *text, u32 color, u32 bgColor)
 {
     u32 *tiles = (u32 *)(gWindows[0].tileData + row * SCREEN_COLUMNS * TILE_SIZE_4BPP);
 
@@ -446,7 +453,7 @@ static void DrawSpeciesName(u32 row, u32 column, u32 species)
     u16 color = sTypeColors[gSpeciesInfo[species].types[0]];
 
     LoadPalette(&color, BG_PLTT_ID((row - ROW_FIRST_RESULT) / ROWS_PER_RESULT + 1) + RNG_MENU_COLOR_TYPE, sizeof(color));
-    DrawTextAt(row, column, gSpeciesNames[species], RNG_MENU_COLOR_TYPE, RNG_MENU_COLOR_BG);
+    RngMenu_DrawTextAt(row, column, gSpeciesNames[species], RNG_MENU_COLOR_TYPE, RNG_MENU_COLOR_BG);
 }
 
 static void DrawNatureName(u32 row, u32 column, u32 nature)
@@ -456,7 +463,7 @@ static void DrawNatureName(u32 row, u32 column, u32 nature)
     for (i = 0; i < NUM_NATURE_STATS; i++)
     {
         if (gNatureStatTable[nature][i] > 0)
-            DrawTextAt(row, column, gNatureNamePointers[nature], RNG_MENU_COLOR_NATURE_ATK + i, RNG_MENU_COLOR_BG);
+            RngMenu_DrawTextAt(row, column, gNatureNamePointers[nature], RNG_MENU_COLOR_NATURE_ATK + i, RNG_MENU_COLOR_BG);
     }
 }
 
@@ -492,9 +499,9 @@ static void ColorIv(u32 row, u32 column, u32 iv, u32 ivIndex, u32 nature)
     RngText_AddDecimal(text, iv, 2);
     text[2] = EOS;
     if (iv == MAX_PER_STAT_IVS)
-        DrawTextAt(row, column, text, RNG_MENU_COLOR_BG, GetNatureChangeColor(change, RNG_MENU_COLOR_SELECTED));
+        RngMenu_DrawTextAt(row, column, text, RNG_MENU_COLOR_BG, GetNatureChangeColor(change, RNG_MENU_COLOR_SELECTED));
     else
-        DrawTextAt(row, column, text, GetNatureChangeColor(change, RNG_MENU_COLOR_TEXT), RNG_MENU_COLOR_BG);
+        RngMenu_DrawTextAt(row, column, text, GetNatureChangeColor(change, RNG_MENU_COLOR_TEXT), RNG_MENU_COLOR_BG);
 }
 
 // For example "+ATK -SPE", or nothing if the nature is neutral
@@ -511,8 +518,8 @@ static void DrawNatureChanges(u32 row, u32 column, u32 nature)
             {
                 u32 color = GetNatureChangeColor(change, RNG_MENU_COLOR_TEXT);
 
-                DrawTextAt(row, column, (change > 0) ? sText_Plus : sText_Minus, color, RNG_MENU_COLOR_BG);
-                DrawTextAt(row, column + 1, sStatNames[i], color, RNG_MENU_COLOR_BG);
+                RngMenu_DrawTextAt(row, column, (change > 0) ? sText_Plus : sText_Minus, color, RNG_MENU_COLOR_BG);
+                RngMenu_DrawTextAt(row, column + 1, sStatNames[i], color, RNG_MENU_COLOR_BG);
                 column += 5;
             }
         }
@@ -550,7 +557,7 @@ static void DrawItem(u32 item)
         u32 iv = item - ITEM_FIRST_IV;
         u32 nature = (sFilter.nature != 0 && IsItemEnabled(ITEM_NATURE)) ? sFilter.nature - 1 : NATURE_HARDY;
 
-        DrawTextAt(RNG_MENU_ROW_FIRST_ITEM + item, STAT_NAME_COLUMN, sStatNames[iv], GetNatureChangeColor(GetNatureChange(nature, iv), color), RNG_MENU_COLOR_BG);
+        RngMenu_DrawTextAt(RNG_MENU_ROW_FIRST_ITEM + item, STAT_NAME_COLUMN, sStatNames[iv], GetNatureChangeColor(GetNatureChange(nature, iv), color), RNG_MENU_COLOR_BG);
         ColorIv(RNG_MENU_ROW_FIRST_ITEM + item, VALUE_COLUMN, sFilter.minIvs[iv], iv, nature);
     }
     if (item == ITEM_TARGET && sIsEditingFrame)
@@ -620,8 +627,8 @@ static void DrawStatNames(void)
     if (RngSearch_GetResultCount() != 0)
         nature = GetNatureFromPersonality(RngSearch_GetResult(sResultCursor)->personality);
     for (i = 0; i < NUM_STATS; i++)
-        DrawTextAt(RNG_MENU_ROW_STATUS, 1 + i * 3, sShortStatNames[i], GetNatureChangeColor(GetNatureChange(nature, i), RNG_MENU_COLOR_TEXT), RNG_MENU_COLOR_BG);
-    DrawTextAt(RNG_MENU_ROW_STATUS, SUM_COLUMN, sText_Sum, RNG_MENU_COLOR_TEXT, RNG_MENU_COLOR_BG);
+        RngMenu_DrawTextAt(RNG_MENU_ROW_STATUS, 1 + i * 3, sShortStatNames[i], GetNatureChangeColor(GetNatureChange(nature, i), RNG_MENU_COLOR_TEXT), RNG_MENU_COLOR_BG);
+    RngMenu_DrawTextAt(RNG_MENU_ROW_STATUS, SUM_COLUMN, sText_Sum, RNG_MENU_COLOR_TEXT, RNG_MENU_COLOR_BG);
 }
 
 void RngMenu_DrawTime(u32 row, u32 column, u32 advances, u32 now, u32 color)
@@ -631,11 +638,11 @@ void RngMenu_DrawTime(u32 row, u32 column, u32 advances, u32 now, u32 color)
     if (advances >= now)
     {
         *RngText_AddTime(text, advances - now) = EOS;
-        DrawTextAt(row, column, text, color, RNG_MENU_COLOR_BG);
+        RngMenu_DrawTextAt(row, column, text, color, RNG_MENU_COLOR_BG);
     }
     else
     {
-        DrawTextAt(row, column, sText_Passed, RNG_MENU_COLOR_DISABLED, RNG_MENU_COLOR_BG);
+        RngMenu_DrawTextAt(row, column, sText_Passed, RNG_MENU_COLOR_DISABLED, RNG_MENU_COLOR_BG);
     }
 }
 
@@ -646,7 +653,7 @@ void RngMenu_DrawAdvances(u32 now)
 
     end = RngText_AddString(text, sText_Adv);
     RngText_AddDecimal(end, now, 7)[-1] = EOS;
-    DrawTextAt(RNG_MENU_ROW_INFO, ADVANCES_COLUMN, text, RNG_MENU_COLOR_DISABLED, RNG_MENU_COLOR_BG);
+    RngMenu_DrawTextAt(RNG_MENU_ROW_INFO, ADVANCES_COLUMN, text, RNG_MENU_COLOR_DISABLED, RNG_MENU_COLOR_BG);
 }
 
 static void DrawSelectedNature(void)
@@ -866,6 +873,7 @@ static void CB2_InitRngMenu(void)
 {
     sStatus = RNG_SEARCH_OK;
     LoadSettings();
+    RngId_LoadSid();
     ResetTypeOnNewMap();
     StoreSettings();
     RngMenu_InitScreen(DrawFilters, Task_Filters);
@@ -1110,7 +1118,7 @@ static void Task_Filters(u8 taskId)
     {
         PlaySE(SE_SELECT);
         sStatus = RNG_SEARCH_OK;
-        RngIdMenu_StartEntering(taskId);
+        RngSidMenu_Open(taskId);
     }
     else if (JOY_NEW(A_BUTTON) && sCursor == ITEM_DISPLAY)
     {

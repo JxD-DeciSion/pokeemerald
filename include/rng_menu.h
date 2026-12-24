@@ -33,14 +33,15 @@ void CB2_InitRngIdMenu(void); // From the main menu, returns there
 
 void CB2_InitRngModeMenu(void); // Before a new game, continues with it or returns to the main menu
 
-// From the RNG menu to entering the Trainer ID and back
-void RngIdMenu_StartEntering(u8 taskId);
+// From the RNG menu to finding and entering the SID in normal mode, and back
+void RngSidMenu_Open(u8 taskId);
 void RngMenu_ReturnToFilters(u8 taskId);
 
 // Shared by the menus
 void RngMenu_InitScreen(void (*drawPage)(void), TaskFunc inputTask);
 void RngMenu_ClearPage(void); // Also draws the title
 void RngMenu_DrawRow(u32 row, const u8 *text, u32 color);
+void RngMenu_DrawTextAt(u32 row, u32 column, const u8 *text, u32 color, u32 bgColor); // Over what is already there
 void RngMenu_CopyRows(u32 row, u32 count);
 void RngMenu_DrawNothingFound(void);
 void RngMenu_DrawTime(u32 row, u32 column, u32 advances, u32 now, u32 color); // From now until the advances

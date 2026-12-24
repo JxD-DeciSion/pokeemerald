@@ -86,7 +86,6 @@ static EWRAM_DATA u32 sTiles[ROW_COUNT][TILES_PER_ROW * TILE_SIZE_4BPP / sizeof(
 
 static const u8 sText_Adv[] = _("ADV");
 static const u8 sText_Seed[] = _("SEED");
-static const u8 sText_Unknown[] = _("----");
 static const u8 sText_Rng[] = _("RNG");
 static const u8 sText_Target[] = _("TARGET");
 static const u8 sText_Hit[] = _("HIT");
@@ -269,6 +268,9 @@ void RngHud_EndHit(struct Pokemon *mon)
     u32 i;
 
     FinishHit(GetMonData(mon, MON_DATA_PERSONALITY));
+    // An Egg doesn't show it yet
+    if (sPendingType != RNG_TYPE_EGG_IVS)
+        RngId_SeeShiny(sHit.personality);
     sHit.isShiny = RngId_IsKnownShiny(sHit.personality);
     for (i = 0; i < NUM_STATS; i++)
         sHit.ivs[i] = GetMonData(mon, gRngIvOrder[i]);
@@ -446,10 +448,7 @@ static void DrawRngRow(u32 advances)
     end = RngText_AddString(text, sText_Adv);
     end = RngText_AddDecimal(end, advances, 10);
     end = RngText_AddString(end, sText_Seed);
-    if (gRngSeed == 0 || RngId_IsEasyMode())
-        end = RngText_AddHex(end, gRngSeed, 4);
-    else
-        end = RngText_AddString(end, sText_Unknown); // It's the TID
+    end = RngText_AddHex(end, gRngSeed, 4);
     end = RngText_AddString(end, sText_Rng);
     end = RngText_AddHex(end, gRngValue, 8);
     *end = EOS;

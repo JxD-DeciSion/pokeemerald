@@ -39,7 +39,6 @@ static EWRAM_DATA u8 sCursor = 0;
 static EWRAM_DATA u8 sResultCursor = 0;
 static EWRAM_DATA u8 sTimeTimer = 0;
 static EWRAM_DATA u8 sSearchTimer = 0;
-static EWRAM_DATA bool8 sIsEntering = FALSE; // The ID of the current game, instead of a target
 static EWRAM_DATA bool8 sIsEditing = FALSE;
 static EWRAM_DATA u32 sFrame = 0;
 static EWRAM_DATA u8 sDigit = 0;             // Counted from the left
@@ -61,9 +60,6 @@ static const u8 sText_TidInfo[] = _("TID: PRESS A ON OK FOR YOUR NAME");
 static const u8 sText_SidInfo[] = _("SID: PRESS A ON THE LAST TEXT OF BIRCH");
 static const u8 sText_EasyInfo[] = _("ONLY FOR NEW GAMES IN EASY MODE");
 static const u8 sText_FilterHelp[] = _("A:CHANGE  SELECT:ANY  B:EXIT");
-static const u8 sText_Unknown[] = _("UNKNOWN");
-static const u8 sText_EnterInfo[] = _("USED TO FIND SHINY POKEMON");
-static const u8 sText_EnterHelp[] = _("A:CHANGE  SELECT:UNKNOWN  B:BACK");
 static const u8 sText_NoTarget[] = _("NONE");
 static const u8 sText_FrameHelp[] = _("A:ENTER  LEFT/RIGHT:SHIFT  SELECT:NONE");
 static const u8 sText_NoShift[] = _("   ");
@@ -81,28 +77,16 @@ static const u8 sItemNames[ITEM_COUNT][13] =
     [ITEM_FRAME] = _("TID FRAME"),
 };
 
-static u32 GetItemCount(void)
-{
-    return sIsEntering ? ITEM_PID : ITEM_COUNT;
-}
-
 static u16 *GetItemId(u32 item)
 {
     struct RngIdFilter *filter = RngId_GetFilter();
-    struct RngTarget *target = &gSaveBlock1Ptr->rngTarget;
 
-    if (item == ITEM_TID)
-        return sIsEntering ? &target->enteredTid : &filter->tid;
-    else
-        return sIsEntering ? &target->enteredSid : &filter->sid;
+    return (item == ITEM_TID) ? &filter->tid : &filter->sid;
 }
 
 static bool8 *GetItemFlag(u32 item)
 {
     struct RngIdFilter *filter = RngId_GetFilter();
-
-    if (sIsEntering)
-        return (item == ITEM_TID) ? &gSaveBlock1Ptr->rngTarget.hasEnteredTid : &gSaveBlock1Ptr->rngTarget.hasEnteredSid;
 
     switch (item)
     {
@@ -142,7 +126,7 @@ static u8 *AddItemValue(u8 *dest, u32 item)
         return RngTimer_AddShift(RngText_AddString(dest, sText_Shift));
     }
     if (!*GetItemFlag(item))
-        return RngText_AddString(dest, sIsEntering ? sText_Unknown : sText_Any);
+        return RngText_AddString(dest, sText_Any);
 
     switch (item)
     {
@@ -194,7 +178,7 @@ static void DrawItem(u32 item)
 
 static void DrawHelp(void)
 {
-    RngMenu_DrawRow(RNG_MENU_ROW_HELP, sIsEditing ? sText_EditHelp : sIsEntering ? sText_EnterHelp : sText_FilterHelp, RNG_MENU_COLOR_DISABLED);
+    RngMenu_DrawRow(RNG_MENU_ROW_HELP, sIsEditing ? sText_EditHelp : sText_FilterHelp, RNG_MENU_COLOR_DISABLED);
     RngMenu_CopyRows(RNG_MENU_ROW_HELP, 1);
 }
 
@@ -207,11 +191,7 @@ static void DrawInfo(void)
     for (i = 0; i < ARRAY_COUNT(sNewGameInfo); i++)
         RngMenu_DrawRow(RNG_MENU_ROW_INFO - 2 + i, sText_Empty, RNG_MENU_COLOR_TEXT);
 
-    if (sIsEntering)
-    {
-        RngMenu_DrawRow(RNG_MENU_ROW_INFO, sText_EnterInfo, RNG_MENU_COLOR_TEXT);
-    }
-    else if (sFilterMissing)
+    if (sFilterMissing)
     {
         RngMenu_DrawRow(RNG_MENU_ROW_INFO, sText_ChooseId, RNG_MENU_COLOR_SELECTED);
     }
@@ -237,7 +217,7 @@ static void DrawFilters(void)
 
     RngMenu_ClearPage();
     DrawStatusRow();
-    for (i = 0; i < GetItemCount(); i++)
+    for (i = 0; i < ITEM_COUNT; i++)
         DrawItem(i);
     DrawInfo();
     DrawHelp();
@@ -307,26 +287,16 @@ static void DrawResult(u32 index)
 
 void CB2_InitRngIdMenu(void)
 {
-    sIsEntering = FALSE;
     sIsEditing = FALSE;
     sFilterMissing = FALSE;
     RngMenu_InitScreen(DrawFilters, Task_Filters);
-}
-
-void RngIdMenu_StartEntering(u8 taskId)
-{
-    sIsEntering = TRUE;
-    sIsEditing = FALSE;
-    sCursor = ITEM_TID;
-    DrawFilters();
-    gTasks[taskId].func = Task_Filters;
 }
 
 static void MoveCursor(s32 change)
 {
     u32 previous = sCursor;
 
-    sCursor = RngMenu_Cycle(sCursor, GetItemCount(), change);
+    sCursor = RngMenu_Cycle(sCursor, ITEM_COUNT, change);
     PlaySE(SE_SELECT);
     DrawItem(previous);
     DrawItem(sCursor);
@@ -363,10 +333,7 @@ static void Task_Filters(u8 taskId)
     if (JOY_NEW(B_BUTTON))
     {
         PlaySE(SE_SELECT);
-        if (sIsEntering)
-            RngMenu_ReturnToFilters(taskId);
-        else
-            StartExit(taskId);
+        StartExit(taskId);
     }
     else if (sCursor == ITEM_REACTION && !JOY_REPEAT(DPAD_UP | DPAD_DOWN))
     {

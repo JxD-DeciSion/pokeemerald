@@ -35,6 +35,7 @@
 #include "field_screen_effect.h"
 #include "trade.h"
 #include "data.h"
+#include "rng_id.h"
 #include "battle.h" // to get rid of later
 #include "constants/rgb.h"
 
@@ -377,6 +378,8 @@ static void AddHatchedMonToParty(u8 id)
     GetSetPokedexFlag(species, FLAG_SET_CAUGHT);
 
     GetMonNickname2(mon, gStringVar1);
+    if (IsMonShiny(mon))
+        RngId_SeeShiny(GetMonData(mon, MON_DATA_PERSONALITY));
 
     ball = ITEM_POKE_BALL;
     SetMonData(mon, MON_DATA_POKEBALL, &ball);
