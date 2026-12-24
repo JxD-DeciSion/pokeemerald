@@ -5,6 +5,7 @@
 #include "pokemon.h"
 #include "pokemon_summary_screen.h"
 #include "random.h"
+#include "rng_call.h"
 #include "rng_hud.h"
 #include "rng_id.h"
 #include "rng_search.h"
@@ -66,6 +67,7 @@ struct RngHit
 static EWRAM_DATA struct RngHit sHit = {0};
 static EWRAM_DATA u8 sPendingType = 0;
 static EWRAM_DATA u32 sPendingAdvances = 0;
+static EWRAM_DATA u32 sPendingEggDifference = 0;
 static EWRAM_DATA u32 sPressAdvances = 0;     // At the last press of A
 static EWRAM_DATA u32 sStepAdvances = 0;      // At the last press of the D-Pad
 static EWRAM_DATA bool8 sFindingEgg = FALSE;
@@ -93,6 +95,8 @@ static const u8 sText_Sum[] = _("SUM");
 static const u8 sText_Shiny[] = _("SHINY");
 static const u8 sText_Ivs[] = _("IV");
 static const u8 sText_Off[] = _("OFF");
+static const u8 sText_HiddenHit[] = _("EGG  R+START SELECT:POKENAV CALL");
+static const u8 sText_HiddenNoTarget[] = _("EGG  NO TARGET WAS SET");
 static const u8 sText_NoEgg[] = _("NO EGG");
 static const u8 sText_Now[] = _("NOW");
 static const u8 sText_Passed[] = _("PASSED");
@@ -125,6 +129,21 @@ u32 RngHud_StateToAdvances(u32 state)
         mult *= mult;
     }
     return advances;
+}
+
+u32 RngHud_AdvancesToState(u32 seed, u32 advances)
+{
+    u32 mult = ISO_RANDOMIZE1(1) - ISO_RANDOMIZE1(0);
+    u32 add = ISO_RANDOMIZE1(0);
+
+    for (; advances != 0; advances >>= 1)
+    {
+        if (advances & 1)
+            seed = seed * mult + add;
+        add *= mult + 1;
+        mult *= mult;
+    }
+    return seed;
 }
 
 u32 RngHud_GetAdvances(void)
@@ -182,6 +201,7 @@ u32 RngHud_GetDelay(u32 type)
 
 void RngHud_BeginHit(u32 type)
 {
+    sPendingEggDifference = RngHud_GetEggDifference();
     LockRngFromVBlank();
     sPendingType = type;
     sPendingAdvances = RngHud_GetAdvances();
@@ -190,6 +210,12 @@ void RngHud_BeginHit(u32 type)
 void RngHud_CancelHit(void)
 {
     UnlockRngFromVBlank();
+}
+
+// In normal mode, the player finds out which Egg it was from the calls on the PokéNav
+static bool32 IsHitHidden(void)
+{
+    return (sHit.type == RNG_TYPE_EGG || sHit.type == RNG_TYPE_EGG_IVS) && !RngId_IsEasyMode();
 }
 
 static void LearnReaction(u32 bestPress)
@@ -206,8 +232,10 @@ static void FinishHit(u32 personality)
 {
     struct RngTarget *target = &gSaveBlock1Ptr->rngTarget;
     u32 delay;
+    u32 endAdvances = RngHud_GetAdvances();
 
-    UnlockRngFromVBlank();
+    if (sPendingType != RNG_TYPE_EGG)
+        UnlockRngFromVBlank();
 
     sHit.exists = TRUE;
     sHit.type = sPendingType;
@@ -216,6 +244,9 @@ static void FinishHit(u32 personality)
     sHit.hasTarget = target->active && target->type == sPendingType && target->seed == gRngSeed;
     sHit.offset = sPendingAdvances - target->advances;
     sHit.hasOldTarget = FALSE;
+
+    if (sHit.hasTarget && IsHitHidden())
+        RngCall_SetHit(sPendingType, target->advances, sPendingEggDifference, endAdvances);
 
     // Eggs are about when to start walking, which isn't a reaction
     if (sHit.hasTarget && sPendingType != RNG_TYPE_EGG)
@@ -557,6 +588,13 @@ static void DrawHitRows(void)
     u8 *end;
 
     end = RngText_AddString(text, sText_Hit);
+    if (IsHitHidden())
+    {
+        end = RngText_AddString(end, sHit.hasTarget ? sText_HiddenHit : sText_HiddenNoTarget);
+        *end = EOS;
+        DrawRow(ROW_HIT, text);
+        return;
+    }
     end = RngText_AddDecimal(end, sHit.advances, 8);
     if (sHit.type == RNG_TYPE_EGG && sHit.personality == 0)
     {
@@ -618,7 +656,7 @@ static u32 FindFreePalette(void)
 // Until the next hit or target
 static bool32 WasTargetHit(void)
 {
-    return sHit.exists && sHit.hasTarget && !sHit.hasOldTarget && sHit.offset == 0;
+    return sHit.exists && !IsHitHidden() && sHit.hasTarget && !sHit.hasOldTarget && sHit.offset == 0;
 }
 
 static u16 GetBgColor(void)

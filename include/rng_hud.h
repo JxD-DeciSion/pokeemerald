@@ -18,6 +18,9 @@ u32 RngHud_StateToAdvances(u32 state);
 // Number of Random() calls since the RNG was last seeded.
 u32 RngHud_GetAdvances(void);
 
+// The RNG state after a number of advances from the seed
+u32 RngHud_AdvancesToState(u32 seed, u32 advances);
+
 // How far the advances are ahead of the VBlank counter, which is the other half of an Egg's personality.
 u32 RngHud_GetEggDifference(void);
 
@@ -26,7 +29,7 @@ u32 RngHud_GetEggDifference(void);
 // VBlank doesn't advance the RNG in between.
 void RngHud_BeginHit(u32 type);
 void RngHud_EndHit(struct Pokemon *mon);
-void RngHud_EndEggHit(u32 personality); // With 0 if there was no Egg
+void RngHud_EndEggHit(u32 personality); // With 0 if there was no Egg. Leaves the RNG locked until the step is over
 void RngHud_EndIdHit(u32 trainerId);
 void RngHud_CancelHit(void);
 

@@ -16,6 +16,7 @@
 #include "pokedex.h"
 #include "pokemon.h"
 #include "random.h"
+#include "rng_call.h"
 #include "region_map.h"
 #include "rtc.h"
 #include "script.h"
@@ -1052,13 +1053,18 @@ static bool32 UpdateMatchCallMinutesCounter(void)
     return FALSE;
 }
 
-static bool32 CheckMatchCallChance(void)
+static int GetMatchCallChance(void)
 {
     int callChance = 1;
     if (!GetMonData(&gPlayerParty[0], MON_DATA_SANITY_IS_EGG) && GetMonAbility(&gPlayerParty[0]) == ABILITY_LIGHTNING_ROD)
         callChance = 2;
 
-    if (Random() % 10 < callChance * 3)
+    return callChance * 3;
+}
+
+static bool32 CheckMatchCallChance(void)
+{
+    if (Random() % 10 < GetMatchCallChance())
         return TRUE;
     else
         return FALSE;
@@ -1127,6 +1133,45 @@ static u32 GetNumRegisteredTrainers(void)
     return count;
 }
 
+u32 GetMatchCallCallers(u8 *callers, u32 *chance)
+{
+    u32 numRegistered = GetNumRegisteredTrainers();
+    u32 i;
+
+    *chance = MapAllowsMatchCall() ? GetMatchCallChance() : 0;
+    for (i = 0; i < numRegistered; i++)
+    {
+        u32 matchCallId = GetTrainerMatchCallId(GetActiveMatchCallTrainerId(i));
+
+        callers[i] = matchCallId;
+        if (GetRematchTrainerLocation(matchCallId) == gMapHeader.regionMapSectionId && !TrainerIsEligibleForRematch(matchCallId))
+            callers[i] = MATCH_CALL_NOBODY;
+    }
+    return numRegistered;
+}
+
+void GetMatchCallCallerName(u32 matchCallId, u8 *dest)
+{
+    PopulateTrainerName(matchCallId, dest);
+}
+
+u32 GetStepsToMatchCallCheck(void)
+{
+    return 10 - sMatchCallState.stepCounter;
+}
+
+// See UpdateMatchCallMinutesCounter
+u32 GetMinutesToMatchCallCheck(void)
+{
+    int elapsed;
+
+    RtcCalcLocalTime();
+    elapsed = GetCurrentTotalMinutes(&gLocalTime) - sMatchCallState.minutes;
+    if (elapsed < 0 || elapsed > 9)
+        return 0;
+    return 10 - elapsed;
+}
+
 static u32 GetActiveMatchCallTrainerId(u32 activeMatchCallId)
 {
     u32 i;
@@ -1158,6 +1203,7 @@ bool32 TryStartMatchCall(void)
     if (FlagGet(FLAG_HAS_MATCH_CALL)
         && UpdateMatchCallStepCounter()
         && UpdateMatchCallMinutesCounter()
+        && RngCall_BeginCheck()
         && CheckMatchCallChance()
         && MapAllowsMatchCall()
         && SelectMatchCallTrainer())

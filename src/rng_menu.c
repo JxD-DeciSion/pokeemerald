@@ -13,6 +13,7 @@
 #include "palette.h"
 #include "pokemon_summary_screen.h"
 #include "random.h"
+#include "rng_call.h"
 #include "rng_hud.h"
 #include "rng_id.h"
 #include "rng_menu.h"
@@ -117,6 +118,7 @@ static const u8 sText_NoId[] = _("ENTER TID AND SID TO FIND SHINY ONES");
 static const u8 sText_Now[] = _("NOW");
 static const u8 sText_Reset[] = _("NEXT RESET");
 static const u8 sText_FilterHelp[] = _("A:SEARCH  B:EXIT  L+R:RESET OPTIONS");
+static const u8 sText_NormalHelp[] = _("A:SEARCH B:EXIT L+R:RESET SELECT:CALLS");
 static const u8 sText_ResultHelp[] = _("A:SET TARGET  B:BACK  R:MORE");
 static const u8 sText_Searching[] = _("SEARCHING");
 static const u8 sText_SearchedTo[] = _("SEARCHED");
@@ -603,7 +605,7 @@ static void DrawFilters(void)
     for (i = 0; i < ITEM_COUNT; i++)
         DrawItem(i);
     DrawInfo();
-    RngMenu_DrawRow(RNG_MENU_ROW_HELP, sText_FilterHelp, RNG_MENU_COLOR_DISABLED);
+    RngMenu_DrawRow(RNG_MENU_ROW_HELP, RngId_IsEasyMode() ? sText_FilterHelp : sText_NormalHelp, RNG_MENU_COLOR_DISABLED);
     CopyWindowToVram(0, COPYWIN_GFX);
 }
 
@@ -1097,6 +1099,12 @@ static void Task_Filters(u8 taskId)
         PlaySE(SE_SELECT);
         RngHud_ClearTarget();
         DrawFilters();
+    }
+    else if (JOY_NEW(SELECT_BUTTON) && !RngId_IsEasyMode())
+    {
+        PlaySE(SE_SELECT);
+        sStatus = RNG_SEARCH_OK;
+        RngCall_OpenPage(taskId);
     }
     else if (JOY_NEW(A_BUTTON) && sCursor == ITEM_TRAINER_ID && IsItemEnabled(ITEM_TRAINER_ID))
     {

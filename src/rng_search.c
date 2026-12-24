@@ -43,8 +43,6 @@ struct RngSearch
     u8 shownHere;                       // How many of those were already on earlier pages
     bool8 isPageFull;                   // More results than fit
     u8 leadNature;                      // For Synchronize, or NUM_NATURES
-    u8 eggChance;
-    u8 eggNature;                       // For Everstone, or NUM_NATURES
     bool8 isIdKnown;
     u16 shinyId;
     u32 state;                          // RNG state after 'advances' advances
@@ -52,7 +50,7 @@ struct RngSearch
     u32 firstAdvance;
     u32 eggDifference;                  // Between advances and the VBlank counter
     const struct WildPokemon *wildMons; // First of the current type
-    u8 parentIvs[DAYCARE_MON_COUNT][NUM_STATS]; // In the order used by the game
+    struct RngEggParents parents;
 };
 
 static EWRAM_DATA struct RngSearch sSearch = {0};
@@ -136,35 +134,39 @@ static u32 CheckLead(void)
     }
 }
 
+void RngSearch_GetEggParents(struct RngEggParents *parents)
+{
+    s32 nature = GetDaycareEverstoneNature();
+    u32 i, j;
+
+    parents->chance = GetDaycareEggChance();
+    parents->nature = (nature < 0) ? NUM_NATURES : nature;
+    for (i = 0; i < DAYCARE_MON_COUNT; i++)
+    {
+        for (j = 0; j < NUM_STATS; j++)
+            parents->ivs[i][j] = GetBoxMonData(&gSaveBlock1Ptr->daycare.mons[i].mon, MON_DATA_HP_IV + j);
+    }
+}
+
 static u32 PrepareEgg(void)
 {
-    s32 nature;
-
     if (gSaveBlock1Ptr->daycare.offspringPersonality != 0)
         return RNG_SEARCH_EGG_WAITING;
 
-    sSearch.eggChance = GetDaycareEggChance();
-    if (sSearch.eggChance == 0)
+    RngSearch_GetEggParents(&sSearch.parents);
+    if (sSearch.parents.chance == 0)
         return RNG_SEARCH_NO_EGG_POSSIBLE;
 
-    nature = GetDaycareEverstoneNature();
-    sSearch.eggNature = (nature < 0) ? NUM_NATURES : nature;
     sSearch.eggDifference = RngHud_GetEggDifference();
     return RNG_SEARCH_OK;
 }
 
 static u32 PrepareEggIvs(void)
 {
-    u32 i, j;
-
     if (gSaveBlock1Ptr->daycare.offspringPersonality == 0)
         return RNG_SEARCH_NO_EGG_WAITING;
 
-    for (i = 0; i < DAYCARE_MON_COUNT; i++)
-    {
-        for (j = 0; j < NUM_STATS; j++)
-            sSearch.parentIvs[i][j] = GetBoxMonData(&gSaveBlock1Ptr->daycare.mons[i].mon, MON_DATA_HP_IV + j);
-    }
+    RngSearch_GetEggParents(&sSearch.parents);
     return RNG_SEARCH_OK;
 }
 
@@ -422,50 +424,68 @@ static void SearchMon(void)
 }
 
 // See TryProduceOrHatchEgg and _TriggerPendingDaycareEgg
-static void SearchEgg(void)
+// Also gives 0 for an Egg that is sure not to have the wanted nature (plus 1), if there is one.
+static inline u32 RollEgg(const struct RngEggParents *parents, u32 *rngState, u32 vblankCounter, u32 wantedNature)
 {
-    const struct RngFilter *filter = &sSearch.filter;
-    u32 state = NEXT(sSearch.state);
-    u32 state2 = (u16)(sSearch.advances - sSearch.eggDifference);
+    u32 state = NEXT(*rngState);
+    u32 state2 = (u16)vblankCounter;
     u32 low, high;
 
-    if (sSearch.eggChance <= (state >> 16) * 100 / USHRT_MAX)
-        return;
+    if (parents->chance <= (state >> 16) * 100 / USHRT_MAX)
+    {
+        *rngState = state;
+        return 0;
+    }
 
     state = NEXT(state);
-    if (sSearch.eggNature != NUM_NATURES && (state >> 16) < USHRT_MAX / 2)
+    if (parents->nature != NUM_NATURES && (state >> 16) < USHRT_MAX / 2)
     {
         u32 tries;
 
-        if (filter->nature != 0 && sSearch.eggNature != filter->nature - 1)
-            return;
+        if (wantedNature != 0 && parents->nature != wantedNature - 1)
+            return 0;
         for (tries = 0; tries <= 2400; tries++)
         {
             state = NEXT(state);
             state2 = NEXT(state2);
             low = state >> 16;
             high = state2 >> 16;
-            if (GetNatureFromRolls(low, high) == sSearch.eggNature && (low | high) != 0)
+            if (GetNatureFromRolls(low, high) == parents->nature && (low | high) != 0)
                 break;
         }
     }
     else
     {
-        if (sSearch.eggNature != NUM_NATURES)
+        if (parents->nature != NUM_NATURES)
             state = NEXT(state);
         low = (state >> 16) % 0xFFFE + 1;
         high = NEXT(state2) >> 16;
-        if (filter->nature != 0 && GetNatureFromRolls(low, high) != filter->nature - 1)
-            return;
+        if (wantedNature != 0 && GetNatureFromRolls(low, high) != wantedNature - 1)
+            return 0;
     }
+    *rngState = state;
+    return low | (high << 16);
+}
 
-    if (filter->shiny && (low ^ high ^ sSearch.shinyId) >= SHINY_ODDS)
+u32 RngSearch_GetEggPersonality(const struct RngEggParents *parents, u32 *state, u32 vblankCounter)
+{
+    return RollEgg(parents, state, vblankCounter, 0);
+}
+
+static void SearchEgg(void)
+{
+    u32 state = sSearch.state;
+    u32 personality = RollEgg(&sSearch.parents, &state, sSearch.advances - sSearch.eggDifference, sSearch.filter.nature);
+
+    if (personality == 0)
         return;
-    AddResult(sSearch.advances, low | (high << 16));
+    if (sSearch.filter.shiny && (LOHALF(personality) ^ HIHALF(personality) ^ sSearch.shinyId) >= SHINY_ODDS)
+        return;
+    AddResult(sSearch.advances, personality);
 }
 
 // See CreateBoxMon and InheritIVs
-static void SearchEggIvs(void)
+void RngSearch_GetEggIvs(const struct RngEggParents *parents, u32 *rngState, u8 *ivs)
 {
     // The stats that can still be picked for each inherited IV, including the original's
     // mistake of always removing HP and then Defense instead of the stat that was picked
@@ -475,11 +495,10 @@ static void SearchEggIvs(void)
         {STAT_ATK, STAT_DEF, STAT_SPEED, STAT_SPATK, STAT_SPDEF},
         {STAT_ATK, STAT_SPEED, STAT_SPATK, STAT_SPDEF},
     };
-    u32 state = NEXT(sSearch.state);
+    u32 state = NEXT(*rngState);
     u32 first = state >> 16;
     u32 stats[INHERITED_IV_COUNT];
     u32 i;
-    u8 ivs[NUM_STATS];
 
     state = NEXT(state);
     RollsToIvs(first, state >> 16, ivs);
@@ -491,9 +510,17 @@ static void SearchEggIvs(void)
     for (i = 0; i < INHERITED_IV_COUNT; i++)
     {
         state = NEXT(state);
-        ivs[sIvPositions[stats[i]]] = sSearch.parentIvs[(state >> 16) % DAYCARE_MON_COUNT][stats[i]];
+        ivs[sIvPositions[stats[i]]] = parents->ivs[(state >> 16) % DAYCARE_MON_COUNT][stats[i]];
     }
+    *rngState = state;
+}
 
+static void SearchEggIvs(void)
+{
+    u32 state = sSearch.state;
+    u8 ivs[NUM_STATS];
+
+    RngSearch_GetEggIvs(&sSearch.parents, &state, ivs);
     if (AreIvsHighEnough(ivs))
     {
         struct RngResult *result = AddResult(sSearch.advances, gSaveBlock1Ptr->daycare.offspringPersonality);

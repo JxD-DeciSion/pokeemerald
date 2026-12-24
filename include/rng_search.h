@@ -30,6 +30,14 @@ struct RngResult
     u8 ivs[NUM_STATS];
 };
 
+// What decides an Egg besides the RNG
+struct RngEggParents
+{
+    u8 chance;
+    u8 nature;                             // For Everstone, or NUM_NATURES
+    u8 ivs[DAYCARE_MON_COUNT][NUM_STATS];  // In the order used by the game
+};
+
 extern const u8 gRngIvOrder[NUM_STATS];
 
 bool32 RngSearch_TypeHasSpecies(u32 type);
@@ -46,5 +54,10 @@ const struct RngFilter *RngSearch_GetFilter(void);
 u32 RngSearch_GetProgress(void);      // The advance that the search has got to
 u32 RngSearch_GetResultCount(void);
 const struct RngResult *RngSearch_GetResult(u32 index);
+
+// What a single advance gives. They leave the state after the last number that is used.
+void RngSearch_GetEggParents(struct RngEggParents *parents);
+u32 RngSearch_GetEggPersonality(const struct RngEggParents *parents, u32 *state, u32 vblankCounter); // 0 if there is no Egg
+void RngSearch_GetEggIvs(const struct RngEggParents *parents, u32 *state, u8 *ivs);
 
 #endif // GUARD_RNG_SEARCH_H

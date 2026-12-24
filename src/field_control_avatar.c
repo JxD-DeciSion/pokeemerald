@@ -20,6 +20,7 @@
 #include "metatile_behavior.h"
 #include "overworld.h"
 #include "pokemon.h"
+#include "random.h"
 #include "rng_menu.h"
 #include "safari_zone.h"
 #include "script.h"
@@ -67,6 +68,7 @@ static bool8 TryStartCoordEventScript(struct MapPosition *);
 static bool8 TryStartWarpEventScript(struct MapPosition *, u16);
 static bool8 TryStartMiscWalkingScripts(u16);
 static bool8 TryStartStepCountScript(u16);
+static bool8 CheckStepCountScripts(u16);
 static void UpdateFriendshipStepCounter(void);
 static bool8 UpdatePoisonStepCounter(void);
 
@@ -541,6 +543,15 @@ static bool8 TryStartMiscWalkingScripts(u16 metatileBehavior)
 }
 
 static bool8 TryStartStepCountScript(u16 metatileBehavior)
+{
+    bool8 started = CheckStepCountScripts(metatileBehavior);
+
+    // An Egg keeps it locked, so that a call on the same step always gets the numbers right after it
+    UnlockRngFromVBlank();
+    return started;
+}
+
+static bool8 CheckStepCountScripts(u16 metatileBehavior)
 {
     if (InUnionRoom() == TRUE)
     {
