@@ -14,6 +14,8 @@
 #include "overworld.h"
 #include "palette.h"
 #include "pokedex.h"
+#include "pokemon.h"
+#include "pokemon_storage_system.h"
 #include "pokedex_area_screen.h"
 #include "pokedex_cry_screen.h"
 #include "scanline_effect.h"
@@ -273,6 +275,7 @@ static void Task_HandleCaughtMonPageInput(u8);
 static void Task_ExitCaughtMonPage(u8);
 static void SpriteCB_SlideCaughtMonToCenter(struct Sprite *sprite);
 static void PrintMonInfo(u32 num, u32, u32 owned, u32 newEntry);
+static u32 GetPokedexMonPersonality(u16 species);
 static void PrintMonHeight(u16 height, u8 left, u8 top);
 static void PrintMonWeight(u16 weight, u8 left, u8 top);
 static void ResetOtherVideoRegisters(u16);
@@ -846,6 +849,7 @@ static const struct WindowTemplate sPokemonList_WindowTemplate[] =
 
 static const u8 sText_No000[] = _("{NO}000");
 static const u8 sCaughtBall_Gfx[] = INCGFX_U8("graphics/pokedex/caught_ball.png", ".4bpp");
+static const u8 sShinyStar_Gfx[] = INCGFX_U8("graphics/pokedex/shiny_star.png", ".4bpp");
 static const u8 sText_TenDashes[] = _("----------");
 
 ALIGNED(4) static const u8 sExpandedPlaceholder_PokedexDescription[] = _("");
@@ -2354,13 +2358,13 @@ static void CreateMonListEntry(u8 position, u16 b, u16 ignored)
                 if (sPokedexView->pokedexList[entryNum].seen)
                 {
                     CreateMonDexNum(entryNum, 0x12, i * 2, ignored);
-                    CreateCaughtBall(sPokedexView->pokedexList[entryNum].owned, 0x11, i * 2, ignored);
+                    CreateCaughtBall(sPokedexView->pokedexList[entryNum].owned, 0x11, i * 2, sPokedexView->pokedexList[entryNum].dexNum);
                     CreateMonName(sPokedexView->pokedexList[entryNum].dexNum, 0x16, i * 2);
                 }
                 else
                 {
                     CreateMonDexNum(entryNum, 0x12, i * 2, ignored);
-                    CreateCaughtBall(FALSE, 0x11, i * 2, ignored);
+                    CreateCaughtBall(FALSE, 0x11, i * 2, 0);
                     CreateMonName(0, 0x16, i * 2);
                 }
             }
@@ -2379,13 +2383,13 @@ static void CreateMonListEntry(u8 position, u16 b, u16 ignored)
             if (sPokedexView->pokedexList[entryNum].seen)
             {
                 CreateMonDexNum(entryNum, 18, sPokedexView->listVOffset * 2, ignored);
-                CreateCaughtBall(sPokedexView->pokedexList[entryNum].owned, 0x11, sPokedexView->listVOffset * 2, ignored);
+                CreateCaughtBall(sPokedexView->pokedexList[entryNum].owned, 0x11, sPokedexView->listVOffset * 2, sPokedexView->pokedexList[entryNum].dexNum);
                 CreateMonName(sPokedexView->pokedexList[entryNum].dexNum, 0x16, sPokedexView->listVOffset * 2);
             }
             else
             {
                 CreateMonDexNum(entryNum, 18, sPokedexView->listVOffset * 2, ignored);
-                CreateCaughtBall(FALSE, 17, sPokedexView->listVOffset * 2, ignored);
+                CreateCaughtBall(FALSE, 17, sPokedexView->listVOffset * 2, 0);
                 CreateMonName(0, 0x16, sPokedexView->listVOffset * 2);
             }
         }
@@ -2405,13 +2409,13 @@ static void CreateMonListEntry(u8 position, u16 b, u16 ignored)
             if (sPokedexView->pokedexList[entryNum].seen)
             {
                 CreateMonDexNum(entryNum, 18, vOffset * 2, ignored);
-                CreateCaughtBall(sPokedexView->pokedexList[entryNum].owned, 0x11, vOffset * 2, ignored);
+                CreateCaughtBall(sPokedexView->pokedexList[entryNum].owned, 0x11, vOffset * 2, sPokedexView->pokedexList[entryNum].dexNum);
                 CreateMonName(sPokedexView->pokedexList[entryNum].dexNum, 0x16, vOffset * 2);
             }
             else
             {
                 CreateMonDexNum(entryNum, 18, vOffset * 2, ignored);
-                CreateCaughtBall(FALSE, 0x11, vOffset * 2, ignored);
+                CreateCaughtBall(FALSE, 0x11, vOffset * 2, 0);
                 CreateMonName(0, 0x16, vOffset * 2);
             }
         }
@@ -2435,9 +2439,12 @@ static void CreateMonDexNum(u16 entryNum, u8 left, u8 top, u16 unused)
     PrintMonDexNumAndName(0, FONT_NARROW, text, left, top);
 }
 
-static void CreateCaughtBall(bool16 owned, u8 x, u8 y, u16 unused)
+// A star replaces the ball for species in the Shiny Dex
+static void CreateCaughtBall(bool16 owned, u8 x, u8 y, u16 dexNum)
 {
-    if (owned)
+    if (owned && GetShinyDexFlag(dexNum))
+        BlitBitmapToWindow(0, sShinyStar_Gfx, x * 8, y * 8, 8, 16);
+    else if (owned)
         BlitBitmapToWindow(0, sCaughtBall_Gfx, x * 8, y * 8, 8, 16);
     else
         FillWindowPixelRect(0, PIXEL_FILL(0), x * 8, y * 8, 8, 16);
@@ -3185,6 +3192,7 @@ static void PrintInfoScreenText(const u8 *str, u8 left, u8 top)
 #define tSkipCry         data[3]
 #define tMonSpriteId     data[4]
 #define tTrainerSpriteId data[5]
+#define tShinyColors     data[6]
 
 static u8 LoadInfoScreen(struct PokedexListItem *item, u8 monSpriteId)
 {
@@ -3194,6 +3202,7 @@ static u8 LoadInfoScreen(struct PokedexListItem *item, u8 monSpriteId)
     taskId = CreateTask(Task_LoadInfoScreen, 0);
     gTasks[taskId].tScrolling = FALSE;
     gTasks[taskId].tMonSpriteDone = TRUE; // Already has sprite from list view
+    gTasks[taskId].tShinyColors = FALSE;
     gTasks[taskId].tBgLoaded = FALSE;
     gTasks[taskId].tSkipCry = FALSE;
     gTasks[taskId].tMonSpriteId = monSpriteId;
@@ -3210,6 +3219,17 @@ static u8 LoadInfoScreen(struct PokedexListItem *item, u8 monSpriteId)
     return taskId;
 }
 
+// Shows the Pokémon in its shiny or its normal colors
+static void LoadInfoScreenMonPalette(u8 spriteId, u16 nationalNum, bool8 shiny)
+{
+    u16 species = NationalPokedexNumToSpecies(nationalNum);
+    u32 personality = GetPokedexMonPersonality(species);
+    // A Pokémon whose OT ID equals its personality is always shiny
+    u32 otId = shiny ? personality : SHINY_ODDS;
+
+    LoadCompressedPalette(GetMonSpritePalFromSpeciesAndPersonality(species, otId, personality), OBJ_PLTT_ID(gSprites[spriteId].oam.paletteNum), PLTT_SIZE_4BPP);
+}
+
 static bool8 IsInfoScreenScrolling(u8 taskId)
 {
     if (!gTasks[taskId].tScrolling && gTasks[taskId].func == Task_HandleInfoScreenInput)
@@ -3223,6 +3243,7 @@ static u8 StartInfoScreenScroll(struct PokedexListItem *item, u8 taskId)
     sPokedexListItem = item;
     gTasks[taskId].tScrolling = TRUE;
     gTasks[taskId].tMonSpriteDone = FALSE;
+    gTasks[taskId].tShinyColors = FALSE;
     gTasks[taskId].tBgLoaded = FALSE;
     gTasks[taskId].tSkipCry = FALSE;
     return taskId;
@@ -3283,6 +3304,7 @@ static void Task_LoadInfoScreen(u8 taskId)
         if (!gTasks[taskId].tMonSpriteDone)
         {
             gTasks[taskId].tMonSpriteId = (u16)CreateMonSpriteFromNationalDexNumber(sPokedexListItem->dexNum, MON_PAGE_X, MON_PAGE_Y, 0);
+            gTasks[taskId].tShinyColors = FALSE;
             gSprites[gTasks[taskId].tMonSpriteId].oam.priority = 0;
         }
         gMain.state++;
@@ -3375,6 +3397,13 @@ static void Task_HandleInfoScreenInput(u8 taskId)
         BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
         gTasks[taskId].func = Task_ExitInfoScreen;
         PlaySE(SE_PC_OFF);
+        return;
+    }
+    if (JOY_NEW(SELECT_BUTTON) && !gPaletteFade.active && GetShinyDexFlag(sPokedexListItem->dexNum))
+    {
+        gTasks[taskId].tShinyColors ^= TRUE;
+        LoadInfoScreenMonPalette(gTasks[taskId].tMonSpriteId, sPokedexListItem->dexNum, gTasks[taskId].tShinyColors);
+        PlaySE(SE_DEX_PAGE);
         return;
     }
     if (JOY_NEW(A_BUTTON))
@@ -4122,6 +4151,8 @@ static void PrintMonInfo(u32 num, u32 value, u32 owned, u32 newEntry)
     else
         name = sText_TenDashes2;
     PrintInfoScreenText(name, 0x84, 0x19);
+    if (GetShinyDexFlag(num))
+        BlitBitmapToWindow(WIN_INFO, sShinyStar_Gfx, 0x58, 0x18, 8, 16);
     if (owned)
     {
         CopyMonCategoryText(num, str2);
@@ -4257,6 +4288,68 @@ u16 GetPokedexHeightWeight(u16 dexNum, u8 data)
         return gPokedexEntries[dexNum].weight;
     default:
         return 1;
+    }
+}
+
+bool8 GetShinyDexFlag(u16 nationalDexNo)
+{
+    if (nationalDexNo == 0 || nationalDexNo > NATIONAL_DEX_COUNT)
+        return FALSE;
+    nationalDexNo--;
+    return (gSaveBlock2Ptr->shinyDex[nationalDexNo / 8] >> (nationalDexNo % 8)) & 1;
+}
+
+u16 GetShinyDexCount(void)
+{
+    u16 i;
+    u16 count = 0;
+
+    for (i = 1; i <= NATIONAL_DEX_COUNT; i++)
+    {
+        if (GetShinyDexFlag(i))
+            count++;
+    }
+    return count;
+}
+
+// Enters the Pokémon in the Shiny Dex if it is shiny. Eggs only count once they hatch
+void RegisterShinyBoxMon(struct BoxPokemon *boxMon)
+{
+    u16 nationalDexNo;
+
+    // Checked first because it needs no decryption and rules out nearly every Pokémon
+    if (!IsShinyOtIdPersonality(boxMon->otId, boxMon->personality))
+        return;
+    if (!GetBoxMonData(boxMon, MON_DATA_SANITY_HAS_SPECIES)
+     || GetBoxMonData(boxMon, MON_DATA_SANITY_IS_BAD_EGG)
+     || GetBoxMonData(boxMon, MON_DATA_IS_EGG))
+        return;
+
+    nationalDexNo = SpeciesToNationalPokedexNum(GetBoxMonData(boxMon, MON_DATA_SPECIES));
+    if (nationalDexNo == 0 || nationalDexNo > NATIONAL_DEX_COUNT)
+        return;
+    nationalDexNo--;
+    gSaveBlock2Ptr->shinyDex[nationalDexNo / 8] |= 1 << (nationalDexNo % 8);
+}
+
+void RegisterShinyMonsInParty(void)
+{
+    u32 i;
+
+    for (i = 0; i < PARTY_SIZE; i++)
+        RegisterShinyBoxMon(&gPlayerParty[i].box);
+}
+
+// Also catches shiny Pokémon from before the Shiny Dex existed
+void RegisterAllShinyMons(void)
+{
+    u32 box, pos;
+
+    RegisterShinyMonsInParty();
+    for (box = 0; box < TOTAL_BOXES_COUNT; box++)
+    {
+        for (pos = 0; pos < IN_BOX_COUNT; pos++)
+            RegisterShinyBoxMon(GetBoxedMonPtr(box, pos));
     }
 }
 
