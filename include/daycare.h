@@ -31,4 +31,8 @@ bool8 NameHasGenderSymbol(const u8 *name, u8 genderRatio);
 void ShowDaycareLevelMenu(void);
 void ChooseSendDaycareMon(void);
 
+s32 GetDaycareEverstoneNature(void);
+u32 GetDaycareEggChance(void);
+u32 GetStepsToEggCheck(void);
+
 #endif // GUARD_DAYCARE_H

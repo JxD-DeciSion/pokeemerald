@@ -7,6 +7,7 @@
 #include "pokemon_storage_system.h"
 #include "event_data.h"
 #include "random.h"
+#include "rng_hud.h"
 #include "main.h"
 #include "egg_hatch.h"
 #include "text.h"
@@ -411,6 +412,44 @@ static u16 GetEggSpecies(u16 species)
     return species;
 }
 
+// The nature that an Egg might inherit through an Everstone, or -1.
+// Doesn't use the RNG, so it doesn't consider two Ditto, which can't have an Egg anyway.
+s32 GetDaycareEverstoneNature(void)
+{
+    struct DayCare *daycare = &gSaveBlock1Ptr->daycare;
+    s32 i;
+    s32 parent = -1;
+
+    for (i = 0; i < DAYCARE_MON_COUNT; i++)
+    {
+        if (GetBoxMonGender(&daycare->mons[i].mon) == MON_FEMALE)
+            parent = i;
+    }
+    for (i = 0; i < DAYCARE_MON_COUNT; i++)
+    {
+        if (GetBoxMonData(&daycare->mons[i].mon, MON_DATA_SPECIES) == SPECIES_DITTO)
+            parent = i;
+    }
+
+    if (parent < 0 || GetBoxMonData(&daycare->mons[parent].mon, MON_DATA_HELD_ITEM) != ITEM_EVERSTONE)
+        return -1;
+    return GetNatureFromPersonality(GetBoxMonData(&daycare->mons[parent].mon, MON_DATA_PERSONALITY));
+}
+
+// In percent
+u32 GetDaycareEggChance(void)
+{
+    if (CountPokemonInDaycare(&gSaveBlock1Ptr->daycare) != DAYCARE_MON_COUNT)
+        return 0;
+    return GetDaycareCompatibilityScore(&gSaveBlock1Ptr->daycare);
+}
+
+// Including the step on which the game checks for an Egg
+u32 GetStepsToEggCheck(void)
+{
+    return ((0xFF - gSaveBlock1Ptr->daycare.mons[1].steps - 1) & 0xFF) + 1;
+}
+
 static s32 GetParentToInheritNature(struct DayCare *daycare)
 {
     u32 species[DAYCARE_MON_COUNT];
@@ -810,8 +849,10 @@ static void _GiveEggFromDaycare(struct DayCare *daycare)
 
     species = DetermineEggSpeciesAndParentSlots(daycare, parentSlots);
     AlterEggSpeciesWithIncenseItem(&species, daycare);
+    RngHud_BeginHit(RNG_TYPE_EGG_IVS);
     SetInitialEggData(&egg, species, daycare);
     InheritIVs(&egg, daycare);
+    RngHud_EndHit(&egg);
     BuildEggMoveset(&egg, &daycare->mons[parentSlots[1]].mon, &daycare->mons[parentSlots[0]].mon);
 
     if (species == SPECIES_PICHU)
@@ -890,8 +931,11 @@ static bool8 TryProduceOrHatchEgg(struct DayCare *daycare)
     if (daycare->offspringPersonality == 0 && validEggs == DAYCARE_MON_COUNT && (daycare->mons[1].steps & 0xFF) == 0xFF)
     {
         u8 compatibility = GetDaycareCompatibilityScore(daycare);
+
+        RngHud_BeginHit(RNG_TYPE_EGG);
         if (compatibility > (Random() * 100u) / USHRT_MAX)
             TriggerPendingDaycareEgg();
+        RngHud_EndEggHit(daycare->offspringPersonality);
     }
 
     // Try to hatch Egg

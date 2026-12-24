@@ -11,6 +11,7 @@
 #include "pokeblock.h"
 #include "pokemon.h"
 #include "random.h"
+#include "rng_hud.h"
 #include "roamer.h"
 #include "safari_zone.h"
 #include "script.h"
@@ -179,9 +180,9 @@ static void FeebasSeedRng(u16 seed)
 }
 
 // NUM_LAND_MONS_ENCOUNTER_SLOTS
-static u8 ChooseWildMonIndex_Land(void)
+static u8 ChooseWildMonIndex_Land(u16 random)
 {
-    u8 rand = Random() % ENCOUNTER_CHANCE_LAND_MONS_TOTAL;
+    u8 rand = random % ENCOUNTER_CHANCE_LAND_MONS_TOTAL;
 
     if (rand < ENCOUNTER_CHANCE_LAND_MONS_SLOT_0)
         return 0;
@@ -210,9 +211,9 @@ static u8 ChooseWildMonIndex_Land(void)
 }
 
 // NUM_ROCK_SMASH_MONS_ENCOUNTER_SLOTS / NUM_WATER_MONS_ENCOUNTER_SLOTS
-static u8 ChooseWildMonIndex_WaterRock(void)
+static u8 ChooseWildMonIndex_WaterRock(u16 random)
 {
-    u8 rand = Random() % ENCOUNTER_CHANCE_WATER_MONS_TOTAL;
+    u8 rand = random % ENCOUNTER_CHANCE_WATER_MONS_TOTAL;
 
     if (rand < ENCOUNTER_CHANCE_WATER_MONS_SLOT_0)
         return 0;
@@ -227,10 +228,10 @@ static u8 ChooseWildMonIndex_WaterRock(void)
 }
 
 // NUM_FISHING_MONS_ENCOUNTER_SLOTS
-static u8 ChooseWildMonIndex_Fishing(u8 rod)
+static u8 ChooseWildMonIndex_Fishing(u8 rod, u16 random)
 {
     u8 wildMonIndex = 0;
-    u8 rand = Random() % max(max(ENCOUNTER_CHANCE_FISHING_MONS_OLD_ROD_TOTAL, ENCOUNTER_CHANCE_FISHING_MONS_GOOD_ROD_TOTAL),
+    u8 rand = random % max(max(ENCOUNTER_CHANCE_FISHING_MONS_OLD_ROD_TOTAL, ENCOUNTER_CHANCE_FISHING_MONS_GOOD_ROD_TOTAL),
                              ENCOUNTER_CHANCE_FISHING_MONS_SUPER_ROD_TOTAL);
 
     switch (rod)
@@ -424,6 +425,13 @@ static bool8 TryGenerateWildMon(const struct WildPokemonInfo *wildMonInfo, u8 ar
     u8 wildMonIndex = 0;
     u8 level;
 
+    if (area == WILD_AREA_LAND)
+        RngHud_BeginHit(RNG_TYPE_GRASS);
+    else if (area == WILD_AREA_WATER)
+        RngHud_BeginHit(RNG_TYPE_SURF);
+    else
+        RngHud_BeginHit(RNG_TYPE_ROCK_SMASH);
+
     switch (area)
     {
     case WILD_AREA_LAND:
@@ -432,36 +440,128 @@ static bool8 TryGenerateWildMon(const struct WildPokemonInfo *wildMonInfo, u8 ar
         if (TRY_GET_ABILITY_INFLUENCED_WILD_MON_INDEX(wildMonInfo->wildPokemon, TYPE_ELECTRIC, ABILITY_STATIC, &wildMonIndex, NUM_LAND_MONS_ENCOUNTER_SLOTS))
             break;
 
-        wildMonIndex = ChooseWildMonIndex_Land();
+        wildMonIndex = ChooseWildMonIndex_Land(Random());
         break;
     case WILD_AREA_WATER:
         if (TRY_GET_ABILITY_INFLUENCED_WILD_MON_INDEX(wildMonInfo->wildPokemon, TYPE_ELECTRIC, ABILITY_STATIC, &wildMonIndex, NUM_WATER_MONS_ENCOUNTER_SLOTS))
             break;
 
-        wildMonIndex = ChooseWildMonIndex_WaterRock();
+        wildMonIndex = ChooseWildMonIndex_WaterRock(Random());
         break;
     case WILD_AREA_ROCKS:
-        wildMonIndex = ChooseWildMonIndex_WaterRock();
+        wildMonIndex = ChooseWildMonIndex_WaterRock(Random());
         break;
     }
 
     level = ChooseWildMonLevel(&wildMonInfo->wildPokemon[wildMonIndex]);
     if (flags & WILD_CHECK_REPEL && !IsWildLevelAllowedByRepel(level))
+    {
+        RngHud_CancelHit();
         return FALSE;
+    }
     if (gMapHeader.mapLayoutId != LAYOUT_BATTLE_FRONTIER_BATTLE_PIKE_ROOM_WILD_MONS && flags & WILD_CHECK_KEEN_EYE && !IsAbilityAllowingEncounter(level))
+    {
+        RngHud_CancelHit();
         return FALSE;
+    }
 
     CreateWildMon(wildMonInfo->wildPokemon[wildMonIndex].species, level);
+    RngHud_EndHit(&gEnemyParty[0]);
     return TRUE;
 }
 
 static u16 GenerateFishingWildMon(const struct WildPokemonInfo *wildMonInfo, u8 rod)
 {
-    u8 wildMonIndex = ChooseWildMonIndex_Fishing(rod);
-    u8 level = ChooseWildMonLevel(&wildMonInfo->wildPokemon[wildMonIndex]);
+    u8 wildMonIndex;
+    u8 level;
+
+    RngHud_BeginHit(RNG_TYPE_OLD_ROD + rod - OLD_ROD);
+    wildMonIndex = ChooseWildMonIndex_Fishing(rod, Random());
+    level = ChooseWildMonLevel(&wildMonInfo->wildPokemon[wildMonIndex]);
 
     CreateWildMon(wildMonInfo->wildPokemon[wildMonIndex].species, level);
+    RngHud_EndHit(&gEnemyParty[0]);
     return wildMonInfo->wildPokemon[wildMonIndex].species;
+}
+
+// The first Pokémon of the given RNG_TYPE on the current map, or NULL
+const struct WildPokemon *GetCurrentMapWildMons(u32 rngType)
+{
+    u16 headerId = GetCurrentMapWildMonHeaderId();
+    const struct WildPokemonInfo *info;
+
+    if (headerId == HEADER_NONE)
+        return NULL;
+
+    switch (rngType)
+    {
+    case RNG_TYPE_GRASS:
+        info = gWildMonHeaders[headerId].landMonsInfo;
+        break;
+    case RNG_TYPE_SURF:
+        info = gWildMonHeaders[headerId].waterMonsInfo;
+        break;
+    case RNG_TYPE_ROCK_SMASH:
+        info = gWildMonHeaders[headerId].rockSmashMonsInfo;
+        break;
+    default:
+        info = gWildMonHeaders[headerId].fishingMonsInfo;
+        break;
+    }
+    return (info != NULL) ? info->wildPokemon : NULL;
+}
+
+// The slots that can appear for the given RNG_TYPE
+void GetWildMonSlots(u32 rngType, u32 *first, u32 *count)
+{
+    *first = 0;
+    switch (rngType)
+    {
+    case RNG_TYPE_GRASS:
+        *count = NUM_LAND_MONS_ENCOUNTER_SLOTS;
+        break;
+    case RNG_TYPE_OLD_ROD:
+        *count = 2;
+        break;
+    case RNG_TYPE_GOOD_ROD:
+        *first = 2;
+        *count = 3;
+        break;
+    case RNG_TYPE_SUPER_ROD:
+        *first = 5;
+        *count = 5;
+        break;
+    default:
+        *count = NUM_WATER_MONS_ENCOUNTER_SLOTS;
+        break;
+    }
+}
+
+// What TryGenerateWildMon and GenerateFishingWildMon would choose with these random numbers
+void GetWildMonFromRolls(const struct WildPokemon *wildMons, u32 rngType, u16 slotRandom, u16 levelRandom, u16 *species, u8 *level)
+{
+    const struct WildPokemon *mon;
+
+    switch (rngType)
+    {
+    case RNG_TYPE_GRASS:
+        mon = &wildMons[ChooseWildMonIndex_Land(slotRandom)];
+        break;
+    case RNG_TYPE_OLD_ROD:
+    case RNG_TYPE_GOOD_ROD:
+    case RNG_TYPE_SUPER_ROD:
+        mon = &wildMons[ChooseWildMonIndex_Fishing(rngType - RNG_TYPE_OLD_ROD + OLD_ROD, slotRandom)];
+        break;
+    default:
+        mon = &wildMons[ChooseWildMonIndex_WaterRock(slotRandom)];
+        break;
+    }
+
+    *species = mon->species;
+    if (mon->maxLevel >= mon->minLevel)
+        *level = mon->minLevel + levelRandom % (mon->maxLevel - mon->minLevel + 1);
+    else
+        *level = mon->maxLevel + levelRandom % (mon->minLevel - mon->maxLevel + 1);
 }
 
 static bool8 SetUpMassOutbreakEncounter(u8 flags)
@@ -471,7 +571,9 @@ static bool8 SetUpMassOutbreakEncounter(u8 flags)
     if (flags & WILD_CHECK_REPEL && !IsWildLevelAllowedByRepel(gSaveBlock1Ptr->outbreakPokemonLevel))
         return FALSE;
 
+    RngHud_BeginHit(RNG_TYPE_GRASS);
     CreateWildMon(gSaveBlock1Ptr->outbreakPokemonSpecies, gSaveBlock1Ptr->outbreakPokemonLevel);
+    RngHud_EndHit(&gEnemyParty[0]);
     for (i = 0; i < MAX_MON_MOVES; i++)
         SetMonMoveSlot(&gEnemyParty[0], gSaveBlock1Ptr->outbreakPokemonMoves[i], i);
 
@@ -783,10 +885,13 @@ void FishingWildEncounter(u8 rod)
 
     if (CheckFeebas() == TRUE)
     {
-        u8 level = ChooseWildMonLevel(&sWildFeebas);
+        u8 level;
 
+        RngHud_BeginHit(RNG_TYPE_OLD_ROD + rod - OLD_ROD);
+        level = ChooseWildMonLevel(&sWildFeebas);
         species = sWildFeebas.species;
         CreateWildMon(species, level);
+        RngHud_EndHit(&gEnemyParty[0]);
     }
     else
     {
@@ -814,22 +919,22 @@ u16 GetLocalWildMon(bool8 *isWaterMon)
         return SPECIES_NONE;
     // Land Pokémon
     else if (landMonsInfo != NULL && waterMonsInfo == NULL)
-        return landMonsInfo->wildPokemon[ChooseWildMonIndex_Land()].species;
+        return landMonsInfo->wildPokemon[ChooseWildMonIndex_Land(Random())].species;
     // Water Pokémon
     else if (landMonsInfo == NULL && waterMonsInfo != NULL)
     {
         *isWaterMon = TRUE;
-        return waterMonsInfo->wildPokemon[ChooseWildMonIndex_WaterRock()].species;
+        return waterMonsInfo->wildPokemon[ChooseWildMonIndex_WaterRock(Random())].species;
     }
     // Either land or water Pokémon
     if ((Random() % 100) < 80)
     {
-        return landMonsInfo->wildPokemon[ChooseWildMonIndex_Land()].species;
+        return landMonsInfo->wildPokemon[ChooseWildMonIndex_Land(Random())].species;
     }
     else
     {
         *isWaterMon = TRUE;
-        return waterMonsInfo->wildPokemon[ChooseWildMonIndex_WaterRock()].species;
+        return waterMonsInfo->wildPokemon[ChooseWildMonIndex_WaterRock(Random())].species;
     }
 }
 
@@ -842,7 +947,7 @@ u16 GetLocalWaterMon(void)
         const struct WildPokemonInfo *waterMonsInfo = gWildMonHeaders[headerId].waterMonsInfo;
 
         if (waterMonsInfo)
-            return waterMonsInfo->wildPokemon[ChooseWildMonIndex_WaterRock()].species;
+            return waterMonsInfo->wildPokemon[ChooseWildMonIndex_WaterRock(Random())].species;
     }
     return SPECIES_NONE;
 }

@@ -10,6 +10,7 @@
 #include "palette.h"
 #include "pokedex.h"
 #include "pokemon.h"
+#include "rng_hud.h"
 #include "scanline_effect.h"
 #include "sound.h"
 #include "sprite.h"
@@ -24,7 +25,6 @@
 #include "constants/songs.h"
 #include "constants/rgb.h"
 
-#define STARTER_MON_COUNT   3
 
 // Position of the sprite of the selected starter Pokémon
 #define STARTER_PKMN_POS_X (DISPLAY_WIDTH / 2)
@@ -469,6 +469,7 @@ static void CB2_StarterChoose(void)
     BuildOamBuffer();
     DoScheduledBgTilemapCopiesToVram();
     UpdatePaletteFade();
+    RngHud_Draw();
 }
 
 static void Task_StarterChoose(u8 taskId)

@@ -24,6 +24,9 @@
 #include "pokedex.h"
 #include "pokemon.h"
 #include "random.h"
+#include "rng_hud.h"
+#include "rng_id.h"
+#include "rng_menu.h"
 #include "rtc.h"
 #include "save.h"
 #include "scanline_effect.h"
@@ -239,6 +242,7 @@ static void Task_NewGameBirchSpeech_FadePlayerToWhite(u8);
 static void Task_NewGameBirchSpeech_Cleanup(u8);
 static void SpriteCB_Null(struct Sprite *);
 static void Task_NewGameBirchSpeech_ReturnFromNamingScreenShowTextbox(u8);
+static void MainMenu_FormatSavegameTrainerId(void);
 static void MainMenu_FormatSavegamePlayer(void);
 static void MainMenu_FormatSavegamePokedex(void);
 static void MainMenu_FormatSavegameTime(void);
@@ -406,8 +410,20 @@ static const struct WindowTemplate sNewGameBirchSpeechTextWindows[] =
 static const u16 sMainMenuBgPal[] = INCGFX_U16("graphics/interface/main_menu_bg.pal", ".gbapal");
 static const u16 sMainMenuTextPal[] = INCGFX_U16("graphics/interface/main_menu_text.pal", ".gbapal");
 
+static const u8 sText_Tid[] = _("TID ");
+static const u8 sText_Sid[] = _("SID ");
+static const u8 sText_SidUnknown[] = _("SID ?????");
+
 static const u8 sTextColor_Headers[] = {TEXT_DYNAMIC_COLOR_1, TEXT_DYNAMIC_COLOR_2, TEXT_DYNAMIC_COLOR_3};
 static const u8 sTextColor_MenuInfo[] = {TEXT_DYNAMIC_COLOR_1, TEXT_COLOR_WHITE, TEXT_DYNAMIC_COLOR_3};
+
+// In normal mode, the player has to find out the SID
+#define PAL_SID_ENTERED   8 // Blue otherwise, which isn't used in this menu
+#define PAL_SID_CONFIRMED 9
+static const u16 sSidColors[] = {RGB(28, 14, 0), RGB(31, 25, 5)};
+static const u8 sTextColor_UnknownSid[] = {TEXT_DYNAMIC_COLOR_1, TEXT_DYNAMIC_COLOR_3, TEXT_DYNAMIC_COLOR_1};
+static const u8 sTextColor_EnteredSid[] = {TEXT_DYNAMIC_COLOR_1, PAL_SID_ENTERED, TEXT_DYNAMIC_COLOR_3};
+static const u8 sTextColor_ConfirmedSid[] = {PAL_SID_CONFIRMED, TEXT_DYNAMIC_COLOR_2, PAL_SID_CONFIRMED};
 
 static const struct BgTemplate sMainMenuBgTemplates[] = {
     {
@@ -535,6 +551,8 @@ static void CB2_MainMenu(void)
     AnimateSprites();
     BuildOamBuffer();
     UpdatePaletteFade();
+    // The menu itself is at the top of the screen. Unlike the speech, it uses a window for the highlight
+    RngHud_DrawNewGame(GetGpuReg(REG_OFFSET_DISPCNT) & DISPCNT_WIN0_ON);
 }
 
 static void VBlankCB_MainMenu(void)
@@ -764,6 +782,8 @@ static void Task_DisplayMainMenu(u8 taskId)
         palette = RGB(26, 26, 25);
         LoadPalette(&palette, BG_PLTT_ID(15) + 12, PLTT_SIZEOF(1));
 
+        LoadPalette(sSidColors, BG_PLTT_ID(15) + PAL_SID_ENTERED, sizeof(sSidColors));
+
         // Note: If there is no save file, the save block is zeroed out,
         // so the default gender is MALE.
         if (gSaveBlock2Ptr->playerGender == MALE)
@@ -881,11 +901,27 @@ static void Task_HighlightSelectedMainMenuItem(u8 taskId)
     gTasks[taskId].func = Task_HandleMainMenuInput;
 }
 
+static void Task_OpenRngIdMenu(u8 taskId)
+{
+    if (!gPaletteFade.active)
+    {
+        DestroyTask(taskId);
+        FreeAllWindowBuffers();
+        SetMainCallback2(CB2_InitRngIdMenu);
+    }
+}
+
 static bool8 HandleMainMenuInput(u8 taskId)
 {
     s16 *data = gTasks[taskId].data;
 
-    if (JOY_NEW(A_BUTTON))
+    if (JOY_HELD(R_BUTTON) && JOY_NEW(START_BUTTON))
+    {
+        PlaySE(SE_SELECT);
+        BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 0x10, RGB_BLACK);
+        gTasks[taskId].func = Task_OpenRngIdMenu;
+    }
+    else if (JOY_NEW(A_BUTTON))
     {
         PlaySE(SE_SELECT);
         IsWirelessAdapterConnected();   // why bother calling this here? debug? Task_HandleMainMenuAPressed will check too
@@ -1057,9 +1093,8 @@ static void Task_HandleMainMenuAPressed(u8 taskId)
         {
             case ACTION_NEW_GAME:
             default:
-                gPlttBufferUnfaded[0] = RGB_BLACK;
-                gPlttBufferFaded[0] = RGB_BLACK;
-                gTasks[taskId].func = Task_NewGameBirchSpeech_Init;
+                SetMainCallback2(CB2_InitRngModeMenu); // Continues with CB2_StartNewGameBirchSpeech
+                DestroyTask(taskId);
                 break;
             case ACTION_CONTINUE:
                 gPlttBufferUnfaded[0] = RGB_BLACK;
@@ -1261,6 +1296,17 @@ static void HighlightSelectedMainMenuItem(u8 menuType, u8 selectedMenuItem, s16 
 #define tLotadSpriteId data[9]
 #define tBrendanSpriteId data[10]
 #define tMaySpriteId data[11]
+
+void CB2_StartNewGameBirchSpeech(void)
+{
+    InitMainMenu(TRUE);
+    // Only the screen is needed, not the menu itself
+    ResetTasks();
+    FreeAllWindowBuffers();
+    gPlttBufferUnfaded[0] = RGB_BLACK;
+    gPlttBufferFaded[0] = RGB_BLACK;
+    CreateTask(Task_NewGameBirchSpeech_Init, 0);
+}
 
 static void Task_NewGameBirchSpeech_Init(u8 taskId)
 {
@@ -1618,7 +1664,8 @@ static void Task_NewGameBirchSpeech_CreateNameYesNo(u8 taskId)
 {
     if (!RunTextPrintersAndIsPrinter0Active())
     {
-        CreateYesNoMenuParameterized(2, 1, 0xF3, 0xDF, 2, 15);
+        // Two tiles lower than in the original, to leave room for the RNG display
+        CreateYesNoMenuParameterized(2, 3, 0xF3, 0xDF, 2, 15);
         gTasks[taskId].func = Task_NewGameBirchSpeech_ProcessNameYesNoMenu;
     }
 }
@@ -2126,10 +2173,34 @@ static void CreateMainMenuErrorWindow(const u8 *str)
 
 static void MainMenu_FormatSavegameText(void)
 {
+    MainMenu_FormatSavegameTrainerId();
     MainMenu_FormatSavegamePlayer();
     MainMenu_FormatSavegamePokedex();
     MainMenu_FormatSavegameTime();
     MainMenu_FormatSavegameBadges();
+}
+
+static void MainMenu_FormatSavegameTrainerId(void)
+{
+    u8 str[0x20];
+    const u8 *color = sTextColor_MenuInfo;
+    u32 x;
+
+    RngId_LoadSid();
+    if (RngId_IsSidConfirmed())
+        color = sTextColor_ConfirmedSid;
+    else if (!RngId_IsEasyMode())
+        color = RngId_IsKnown() ? sTextColor_EnteredSid : sTextColor_UnknownSid;
+
+    if (RngId_IsKnown())
+        ConvertIntToDecimalStringN(StringCopy(str, sText_Sid), HIHALF(RngId_GetKnown()), STR_CONV_MODE_LEADING_ZEROS, 5);
+    else
+        StringCopy(str, sText_SidUnknown);
+    x = GetStringRightAlignXOffset(FONT_SMALL, str, 0xD0);
+    AddTextPrinterParameterized3(2, FONT_SMALL, x, 1, color, TEXT_SKIP_DRAW, str);
+
+    ConvertIntToDecimalStringN(StringCopy(str, sText_Tid), RngId_GetTid(), STR_CONV_MODE_LEADING_ZEROS, 5);
+    AddTextPrinterParameterized3(2, FONT_SMALL, GetStringRightAlignXOffset(FONT_SMALL, str, x - 8), 1, sTextColor_MenuInfo, TEXT_SKIP_DRAW, str);
 }
 
 static void MainMenu_FormatSavegamePlayer(void)

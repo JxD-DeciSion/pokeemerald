@@ -16,7 +16,7 @@ Init::
 	adr r0, IntrMain
 	str r0, [r1]
 	.if MODERN
-	mov r0, #255 @ RESET_ALL
+	mov r0, #254 @ RESET_ALL without RESET_EWRAM, see RngId_ResetEwram
 	svc #1 << 16
 	.endif @ MODERN
 	ldr r1, =AgbMain + 1

@@ -1,0 +1,50 @@
+#ifndef GUARD_RNG_HUD_H
+#define GUARD_RNG_HUD_H
+
+#include "constants/rng.h"
+
+// On-screen display for RNG manipulation. It never uses the RNG itself,
+// so the sequence of random numbers is the same as in the original game.
+
+struct Pokemon;
+
+// Used like an RNG_TYPE, but not for a Pokémon
+#define RNG_HIT_TID (RNG_TYPE_COUNT + 0)
+#define RNG_HIT_SID (RNG_TYPE_COUNT + 1)
+
+// Number of Random() calls needed to get from seed 0 to the given RNG state.
+u32 RngHud_StateToAdvances(u32 state);
+
+// Number of Random() calls since the RNG was last seeded.
+u32 RngHud_GetAdvances(void);
+
+// The RNG state after a number of advances from the seed
+u32 RngHud_AdvancesToState(u32 seed, u32 advances);
+
+// How far the advances are ahead of the VBlank counter, which is the other half of an Egg's personality.
+u32 RngHud_GetEggDifference(void);
+
+// Call right before the first Random() call that belongs to a Pokémon, with its RNG_TYPE,
+// and one of the End functions afterwards to show it as the last hit.
+// VBlank doesn't advance the RNG in between.
+void RngHud_BeginHit(u32 type);
+void RngHud_EndHit(struct Pokemon *mon);
+void RngHud_EndEggHit(u32 personality); // With 0 if there was no Egg. Leaves the RNG locked until the step is over
+void RngHud_EndIdHit(u32 trainerId);
+void RngHud_CancelHit(void);
+
+// Advances from the button press until the Pokémon is generated, as far as known
+u32 RngHud_GetDelay(u32 type);
+
+void RngHud_SetTarget(u32 type, u32 advances, bool32 fromReset);
+void RngHud_ClearTarget(void);
+
+// People who move on their own change which Egg there will be, so they stop while aiming for one.
+bool32 RngHud_ArePeoplePaused(void);
+
+void RngHud_Update(void); // Once per main loop iteration, after reading the keys
+void RngHud_Draw(void);   // At the end of each main callback that should show the display
+void RngHud_DrawNewGame(bool32 atBottom); // Same, but before the game starts. Shows the target for the Trainer ID
+void RngHud_VBlank(void);
+
+#endif // GUARD_RNG_HUD_H

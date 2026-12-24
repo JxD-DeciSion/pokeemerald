@@ -11,6 +11,8 @@
 #include "overworld.h"
 #include "play_time.h"
 #include "random.h"
+#include "rng_hud.h"
+#include "rng_id.h"
 #include "dma3.h"
 #include "gba/flash_internal.h"
 #include "load_save.h"
@@ -91,8 +93,9 @@ void AgbMain(void)
     // Modern compilers are liberal with the stack on entry to this function,
     // so RegisterRamReset may crash if it resets IWRAM.
 #if !MODERN
-    RegisterRamReset(RESET_ALL);
+    RegisterRamReset(RESET_ALL & ~RESET_EWRAM);
 #endif //MODERN
+    RngId_ResetEwram();
     *(vu16 *)BG_PLTT = RGB_WHITE; // Set the backdrop to white on startup
     InitGpuRegManager();
     REG_WAITCNT = WAITCNT_PREFETCH_ENABLE | WAITCNT_WS0_S_1 | WAITCNT_WS0_N_3;
@@ -131,6 +134,7 @@ void AgbMain(void)
     for (;;)
     {
         ReadKeys();
+        RngHud_Update();
 
         if (gSoftResetDisabled == FALSE
          && JOY_HELD_RAW(A_BUTTON)
@@ -208,7 +212,16 @@ void StartTimer1(void)
 void SeedRngAndSetTrainerId(void)
 {
     u16 val = REG_TM1CNT_L;
+
+    // The timer counts far too fast to aim for a value of it, so the RNG decides instead when doing that
+    if (RngId_IsTargetSet())
+    {
+        RngHud_BeginHit(RNG_HIT_TID);
+        val = Random();
+        RngHud_EndIdHit(val);
+    }
     SeedRng(val);
+    RngId_StartSpeech(val);
     REG_TM1CNT_H = 0;
     sTrainerId = val;
 }
@@ -352,6 +365,9 @@ static void VBlankIntr(void)
     if (gMain.vblankCallback)
         gMain.vblankCallback();
 
+    // Right after OAM was overwritten. The sound takes so long that the screen could already be drawn again
+    RngHud_VBlank();
+
     gMain.vblankCounter2++;
 
     CopyBufferedValuesToGpuRegs();
@@ -363,7 +379,7 @@ static void VBlankIntr(void)
     TryReceiveLinkBattleData();
 
     if (!gMain.inBattle || !(gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_FRONTIER | BATTLE_TYPE_RECORDED)))
-        Random();
+        AdvanceRngOnVBlank();
 
     UpdateWirelessStatusIndicatorSprite();
 
@@ -434,7 +450,7 @@ void DoSoftReset(void)
     DmaStop(2);
     DmaStop(3);
     SiiRtcProtect();
-    SoftReset(RESET_ALL);
+    SoftReset(RESET_ALL & ~RESET_EWRAM); // See RngId_ResetEwram
 }
 
 void ClearPokemonCrySongs(void)

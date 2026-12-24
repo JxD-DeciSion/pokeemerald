@@ -44,6 +44,7 @@
 #include "party_menu.h"
 #include "player_pc.h"
 #include "pokemon.h"
+#include "rng_hud.h"
 #include "pokemon_icon.h"
 #include "pokemon_jump.h"
 #include "pokemon_storage_system.h"
@@ -539,6 +540,7 @@ static void CB2_UpdatePartyMenu(void)
     BuildOamBuffer();
     DoScheduledBgTilemapCopiesToVram();
     UpdatePaletteFade();
+    RngHud_Draw();
 }
 
 static void VBlankCB_PartyMenu(void)

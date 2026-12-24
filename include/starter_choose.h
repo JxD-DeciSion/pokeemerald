@@ -1,6 +1,8 @@
 #ifndef GUARD_STARTER_CHOOSE_H
 #define GUARD_STARTER_CHOOSE_H
 
+#define STARTER_MON_COUNT 3
+
 extern const u16 gBirchBagGrass_Pal[];
 extern const u32 gBirchBagTilemap[];
 extern const u32 gBirchGrassTilemap[];

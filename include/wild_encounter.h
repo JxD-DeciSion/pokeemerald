@@ -37,4 +37,8 @@ u16 GetLocalWildMon(bool8 *isWaterMon);
 u16 GetLocalWaterMon(void);
 bool8 UpdateRepelCounter(void);
 
+const struct WildPokemon *GetCurrentMapWildMons(u32 rngType);
+void GetWildMonSlots(u32 rngType, u32 *first, u32 *count);
+void GetWildMonFromRolls(const struct WildPokemon *wildMons, u32 rngType, u16 slotRandom, u16 levelRandom, u16 *species, u8 *level);
+
 #endif // GUARD_WILD_ENCOUNTER_H
