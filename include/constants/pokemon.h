@@ -91,6 +91,7 @@
 #define MAX_STAT_STAGE    12
 
 // Shiny odds
+#define TRADE_EVO_LEVEL 37 // Pokémon that evolve when traded also evolve from this level on
 #define SHINY_ODDS 16 // Actual probability is SHINY_ODDS/65536
 #define SHINY_CHARM_ROLLS 3 // Number of chances to be shiny if the player has the Shiny Charm
 
