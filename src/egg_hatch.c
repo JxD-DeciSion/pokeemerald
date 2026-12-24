@@ -376,6 +376,7 @@ static void AddHatchedMonToParty(u8 id)
     species = SpeciesToNationalPokedexNum(species);
     GetSetPokedexFlag(species, FLAG_SET_SEEN);
     GetSetPokedexFlag(species, FLAG_SET_CAUGHT);
+    RegisterShinyBoxMon(&mon->box);
 
     GetMonNickname2(mon, gStringVar1);
     if (IsMonShiny(mon))

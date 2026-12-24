@@ -34,6 +34,11 @@ struct PokedexEntry
 void ResetPokedex(void);
 u16 GetPokedexHeightWeight(u16 dexNum, u8 data);
 u16 GetNationalPokedexCount(u8 caseID);
+bool8 GetShinyDexFlag(u16 nationalDexNo);
+u16 GetShinyDexCount(void);
+void RegisterShinyBoxMon(struct BoxPokemon *boxMon);
+void RegisterShinyMonsInParty(void);
+void RegisterAllShinyMons(void);
 u16 GetHoennPokedexCount(u8 caseID);
 u8 DisplayCaughtMonDexPage(u16 dexNum, u32 otId, u32 personality);
 s8 GetSetPokedexFlag(u16 nationalDexNo, u8 caseID);
