@@ -3087,6 +3087,7 @@ static void UpdatePokedexForReceivedMon(u8 partyIdx)
         species = SpeciesToNationalPokedexNum(species);
         GetSetPokedexFlag(species, FLAG_SET_SEEN);
         HandleSetPokedexFlag(species, FLAG_SET_CAUGHT, personality);
+        RegisterShinyBoxMon(&mon->box);
     }
 }
 
