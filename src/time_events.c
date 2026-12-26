@@ -39,9 +39,15 @@ void UpdateMirageRnd(u16 days)
     SetMirageRnd(rnd);
 }
 
+// The island appears with a Pokémon whose personality has this in the lower half
+u16 GetMirageIslandNumber(void)
+{
+    return GetMirageRnd() >> 16;
+}
+
 bool8 IsMirageIslandPresent(void)
 {
-    u16 rnd = GetMirageRnd() >> 16;
+    u16 rnd = GetMirageIslandNumber();
     int i;
 
     for (i = 0; i < PARTY_SIZE; i++)

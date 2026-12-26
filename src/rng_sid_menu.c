@@ -3,6 +3,7 @@
 #include "rng_id.h"
 #include "rng_menu.h"
 #include "rng_text.h"
+#include "rng_tools.h"
 #include "sound.h"
 #include "task.h"
 #include "window.h"
@@ -313,7 +314,7 @@ static void Task_Items(u8 taskId)
     if (JOY_NEW(B_BUTTON))
     {
         PlaySE(SE_SELECT);
-        RngMenu_ReturnToFilters(taskId);
+        RngTools_OpenPage(taskId);
     }
     else if (JOY_NEW(A_BUTTON))
     {

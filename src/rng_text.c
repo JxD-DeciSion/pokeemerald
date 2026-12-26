@@ -18,6 +18,10 @@ enum {
     GLYPH_QUOTE,
     GLYPH_MALE,
     GLYPH_FEMALE,
+    GLYPH_COMMA,
+    GLYPH_A_DIAERESIS,
+    GLYPH_O_DIAERESIS,
+    GLYPH_U_DIAERESIS,
     GLYPH_COUNT
 };
 
@@ -77,6 +81,10 @@ static const u8 sGlyphs[GLYPH_COUNT][GLYPH_HEIGHT] =
     {0x04, 0x04, 0x02, 0x00, 0x00, 0x00, 0x00}, // '
     {0x1C, 0x18, 0x14, 0x06, 0x09, 0x09, 0x06}, // male
     {0x0E, 0x11, 0x11, 0x0E, 0x04, 0x1F, 0x04}, // female
+    {0x00, 0x00, 0x00, 0x00, 0x06, 0x04, 0x02}, // Comma
+    {0x11, 0x0E, 0x11, 0x11, 0x1F, 0x11, 0x11}, // Ä
+    {0x11, 0x0E, 0x11, 0x11, 0x11, 0x11, 0x0E}, // Ö
+    {0x11, 0x00, 0x11, 0x11, 0x11, 0x11, 0x0E}, // Ü
 };
 
 // The 4bpp pixels that are set for each possible line of a glyph
@@ -97,6 +105,8 @@ static u32 CharToGlyph(u8 c)
 
     switch (c)
     {
+    case CHAR_e_ACUTE: // As in POKé BALL
+        return GLYPH_A + CHAR_E - CHAR_A;
     case CHAR_SLASH:
         return GLYPH_SLASH;
     case CHAR_LESS_THAN:
@@ -119,6 +129,14 @@ static u32 CharToGlyph(u8 c)
         return GLYPH_MALE;
     case CHAR_FEMALE:
         return GLYPH_FEMALE;
+    case CHAR_COMMA:
+        return GLYPH_COMMA;
+    case CHAR_A_DIAERESIS:
+        return GLYPH_A_DIAERESIS;
+    case CHAR_O_DIAERESIS:
+        return GLYPH_O_DIAERESIS;
+    case CHAR_U_DIAERESIS:
+        return GLYPH_U_DIAERESIS;
     default:
         return GLYPH_SPACE;
     }

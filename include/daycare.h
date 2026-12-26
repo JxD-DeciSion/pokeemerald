@@ -34,5 +34,6 @@ void ChooseSendDaycareMon(void);
 s32 GetDaycareEverstoneNature(void);
 u32 GetDaycareEggChance(void);
 u32 GetStepsToEggCheck(void);
+u16 GetDaycareEggSpecies(u32 personality);
 
 #endif // GUARD_DAYCARE_H

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "battle_main.h"
 #include "bg.h"
 #include "data.h"
 #include "daycare.h"
@@ -16,10 +17,12 @@
 #include "rng_call.h"
 #include "rng_hud.h"
 #include "rng_id.h"
+#include "rng_log.h"
 #include "rng_menu.h"
 #include "rng_search.h"
 #include "rng_text.h"
 #include "rng_timer.h"
+#include "rng_tools.h"
 #include "scanline_effect.h"
 #include "script.h"
 #include "sound.h"
@@ -28,28 +31,37 @@
 #include "task.h"
 #include "wild_encounter.h"
 #include "window.h"
+#include "constants/abilities.h"
 #include "constants/characters.h"
 #include "constants/rgb.h"
 #include "constants/songs.h"
 
 // Two pages: the filters for a search, and its results.
 // Choosing a result makes it the target that the RNG display counts down to.
+// Everything that doesn't belong to a search is on another page, see rng_tools.c.
 
 #define SCREEN_COLUMNS (DISPLAY_WIDTH / TILE_WIDTH)
 #define SCREEN_ROWS    (DISPLAY_HEIGHT / TILE_HEIGHT)
 
 #define VALUE_COLUMN   14
 
-// The most entries that a map can have: each slot of each type, one per type for any species, and the starters
-#define MAX_MAP_MONS (NUM_LAND_MONS_ENCOUNTER_SLOTS + 2 * NUM_WATER_MONS_ENCOUNTER_SLOTS + NUM_FISHING_MONS_ENCOUNTER_SLOTS + 6 + STARTER_MON_COUNT)
+// The most entries that a map can have: each slot of each type, one per type for any species, Feebas for
+// each rod, the starters and those that are met in a fixed place
+#define MAX_STATIC_MONS 3
+#define MAX_MAP_MONS (MAX_STATIC_MONS + 3 + NUM_LAND_MONS_ENCOUNTER_SLOTS + 2 * NUM_WATER_MONS_ENCOUNTER_SLOTS + NUM_FISHING_MONS_ENCOUNTER_SLOTS + 6 + STARTER_MON_COUNT)
 
 #define ROW_FIRST_RESULT 2
 #define ROWS_PER_RESULT  2
-#define STAT_NAME_COLUMN 5  // After "MIN "
+#define STAT_NAME_COLUMN 4  // After "IV "
+#define MAX_IV_COLUMN    (VALUE_COLUMN + 6)
 #define SUM_COLUMN       19 // After the names of the stats
 #define PROGRESS_COLUMN  23
 #define TIME_COLUMN      9  // After the advances of a result
 #define SPECIES_COLUMN   18
+#define GENDER_COLUMN    33
+#define POWER_COLUMN     18 // Below the results
+#define ABILITY_COLUMN   28
+#define RESET_COLUMN     30
 #define ADVANCES_COLUMN  29
 #define NATURE_NAME_LENGTH 7
 #define TYPE_COLOR_PALETTES RNG_SEARCH_MAX_RESULTS
@@ -57,13 +69,13 @@
 enum {
     ITEM_TYPE,
     ITEM_SPECIES,
-    ITEM_SHINY,
+    ITEM_SPECIAL,
     ITEM_NATURE,
+    ITEM_GENDER,
+    ITEM_ABILITY,
     ITEM_FIRST_IV,
-    ITEM_FROM = ITEM_FIRST_IV + NUM_STATS,
-    ITEM_TRAINER_ID,
-    ITEM_DISPLAY,
-    ITEM_REACTION,
+    ITEM_HIDDEN_POWER = ITEM_FIRST_IV + NUM_STATS,
+    ITEM_FROM,
     ITEM_SEARCH,
     ITEM_TARGET,
     ITEM_COUNT
@@ -73,6 +85,7 @@ enum {
 #define STATUS_NO_FRAME (RNG_SEARCH_EGG_WAITING + 1)
 
 static EWRAM_DATA struct RngFilter sFilter = {0}; // Stays the same when opening the menu again
+static EWRAM_DATA struct RngFilterExtra sExtra = {0};
 static EWRAM_DATA u16 sLastMap = 0;            // Plus 1
 static EWRAM_DATA u8 sCursor = 0;
 static EWRAM_DATA u8 sResultCursor = 0;
@@ -96,16 +109,28 @@ static const u8 sText_Sid[] = _("SID");
 static const u8 sText_Adv[] = _("ADV");
 static const u8 sText_Delay[] = _("DELAY");
 static const u8 sText_Any[] = _("ANY");
-static const u8 sText_Yes[] = _("ONLY SHINY");
+static const u8 sText_OnlyShiny[] = _("ONLY SHINY");
+static const u8 sText_Mirage[] = _("FOR MIRAGE ISLAND");
+static const u8 sText_Male[] = _("MALE ♂");
+static const u8 sText_Female[] = _("FEMALE ♀");
+static const u8 sText_MaleSign[] = _("♂");
+static const u8 sText_FemaleSign[] = _("♀");
+static const u8 sText_FirstAbility[] = _("FIRST");
+static const u8 sText_SecondAbility[] = _("SECOND");
+static const u8 sText_To[] = _("TO");
+static const u8 sText_AnyType[] = _("ANY TYPE");
+static const u8 sText_Power[] = _("POWER");
+static const u8 sText_IvHelp[] = _("LEFT/RIGHT:LOWEST  R+LEFT/RIGHT:HIGHEST");
+static const u8 sText_PowerHelp[] = _("LEFT/RIGHT:TYPE  R+LEFT/RIGHT:POWER");
+static const u8 sText_MirageHelp[] = _("TAKE IT ALONG TODAY AND SEE THE ISLAND");
+static const u8 sText_ResetOptions[] = _("L+R:RESET");
+static const u8 sText_Listed[] = _("ADDED TO THE TARGET LIST");
+static const u8 sText_ListFull[] = _("THE TARGET LIST IS FULL");
+static const u8 sText_NotListed[] = _("NOT POSSIBLE FOR LAID EGGS");
 static const u8 sText_None[] = _("-");
 static const u8 sText_Unknown[] = _("-----");
 static const u8 sText_ChooseMon[] = _("CHOOSE FROM THIS MAP");
 static const u8 sText_NoMonsHere[] = _("NO WILD ONES HERE");
-static const u8 sText_Automatic[] = _("AUTOMATIC");
-static const u8 sText_Entered[] = _("A:CHANGE");
-static const u8 sText_Enter[] = _("A:FIND IT");
-static const u8 sText_Shown[] = _("SHOWN");
-static const u8 sText_Hidden[] = _("HIDDEN");
 static const u8 sText_NothingFound[] = _("NOTHING FOUND");
 static const u8 sText_HasStarter[] = _("YOU ALREADY HAVE YOUR STARTER");
 static const u8 sText_NoTarget[] = _("NONE");
@@ -117,9 +142,9 @@ static const u8 sText_NoFrame[] = _("SEARCH FOR EGGS INSTEAD");
 static const u8 sText_NoId[] = _("ENTER YOUR SID TO FIND SHINY ONES");
 static const u8 sText_Now[] = _("NOW");
 static const u8 sText_Reset[] = _("NEXT RESET");
-static const u8 sText_FilterHelp[] = _("A:SEARCH  B:EXIT  L+R:RESET OPTIONS");
-static const u8 sText_NormalHelp[] = _("A:SEARCH B:EXIT L+R:RESET SELECT:CALLS");
-static const u8 sText_ResultHelp[] = _("A:SET TARGET  B:BACK  R:MORE");
+static const u8 sText_FilterHelp[] = _("A:SEARCH  START:MORE  B:EXIT");
+static const u8 sText_NormalHelp[] = _("A:SEARCH START:MORE SELECT:CALLS B:EXIT");
+static const u8 sText_ResultHelp[] = _("A:TARGET SELECT:LIST R:MORE");
 static const u8 sText_Searching[] = _("SEARCHING");
 static const u8 sText_SearchedTo[] = _("SEARCHED");
 static const u8 sText_Sum[] = _("SUM");
@@ -130,8 +155,7 @@ static const u8 sText_Egg[] = _("EGG CHANCE");
 static const u8 sText_NextCheck[] = _("%  NEXT CHECK IN");
 static const u8 sText_Steps[] = _("STEPS");
 static const u8 sText_NoMons[] = _("NOTHING TO FIND THAT WAY HERE");
-static const u8 sText_LeadAbility[] = _("LEAD ABILITY NOT SUPPORTED");
-static const u8 sText_Safari[] = _("NOT IN THE SAFARI ZONE");
+static const u8 sText_NoFeebas[] = _("NOT IN FRONT OF A FEEBAS TILE");
 static const u8 sText_NoEggPossible[] = _("NO PAIR IN THE DAY CARE");
 static const u8 sText_NoEggWaiting[] = _("NO EGG IS WAITING");
 static const u8 sText_EggWaiting[] = _("AN EGG IS ALREADY WAITING");
@@ -147,18 +171,18 @@ static const u8 sItemNames[ITEM_COUNT][13] =
 {
     [ITEM_TYPE] = _("TYPE"),
     [ITEM_SPECIES] = _("POKEMON"),
-    [ITEM_SHINY] = _("SHINY"),
+    [ITEM_SPECIAL] = _("SPECIAL"),
     [ITEM_NATURE] = _("NATURE"),
-    [ITEM_FIRST_IV] = _("MIN HP"),
-    [ITEM_FIRST_IV + 1] = _("MIN ATK"),
-    [ITEM_FIRST_IV + 2] = _("MIN DEF"),
-    [ITEM_FIRST_IV + 3] = _("MIN SPA"),
-    [ITEM_FIRST_IV + 4] = _("MIN SPD"),
-    [ITEM_FIRST_IV + 5] = _("MIN SPE"),
+    [ITEM_GENDER] = _("GENDER"),
+    [ITEM_ABILITY] = _("ABILITY"),
+    [ITEM_FIRST_IV] = _("IV HP"),
+    [ITEM_FIRST_IV + 1] = _("IV ATK"),
+    [ITEM_FIRST_IV + 2] = _("IV DEF"),
+    [ITEM_FIRST_IV + 3] = _("IV SPA"),
+    [ITEM_FIRST_IV + 4] = _("IV SPD"),
+    [ITEM_FIRST_IV + 5] = _("IV SPE"),
+    [ITEM_HIDDEN_POWER] = _("HIDDEN POWER"),
     [ITEM_FROM] = _("START AT"),
-    [ITEM_TRAINER_ID] = _("YOUR SID"),
-    [ITEM_DISPLAY] = _("DISPLAY"),
-    [ITEM_REACTION] = _("REACTION"),
     [ITEM_SEARCH] = _("SEARCH"),
     [ITEM_TARGET] = _("TARGET FRAME"),
 };
@@ -180,8 +204,7 @@ static const u8 sTypeNames[RNG_TYPE_COUNT][20] =
 static const u8 *const sStatusTexts[] =
 {
     [RNG_SEARCH_NO_MONS] = sText_NoMons,
-    [RNG_SEARCH_LEAD_ABILITY] = sText_LeadAbility,
-    [RNG_SEARCH_SAFARI_ZONE] = sText_Safari,
+    [RNG_SEARCH_NO_FEEBAS] = sText_NoFeebas,
     [RNG_SEARCH_NO_EGG_POSSIBLE] = sText_NoEggPossible,
     [RNG_SEARCH_NO_EGG_WAITING] = sText_NoEggWaiting,
     [RNG_SEARCH_NO_ID] = sText_NoId,
@@ -331,6 +354,7 @@ static void DrawStatusRow(void)
     end = RngText_AddDecimal(end, RngHud_GetDelay(sFilter.type), 4);
     *end = EOS;
     RngMenu_DrawRow(RNG_MENU_ROW_STATUS, text, RNG_MENU_COLOR_DISABLED);
+    RngMenu_DrawTextAt(RNG_MENU_ROW_STATUS, RESET_COLUMN, sText_ResetOptions, RNG_MENU_COLOR_DISABLED, RNG_MENU_COLOR_BG);
     RngMenu_CopyRows(RNG_MENU_ROW_STATUS, 1);
 }
 
@@ -356,17 +380,17 @@ static bool32 IsItemEnabled(u32 item)
     switch (item)
     {
     case ITEM_SPECIES:
-        return HasMapWildMons() || CanGetStarter();
-    case ITEM_TRAINER_ID:
-        return !RngId_IsEasyMode();
-    case ITEM_SHINY:
+        return HasMapWildMons() || CanGetStarter() || RngSearch_GetStaticSpecies(0) != SPECIES_NONE;
+    case ITEM_GENDER:
+        return RngSearch_CanFilterGender(&sFilter);
+    case ITEM_ABILITY:
+        return RngSearch_CanFilterAbility(&sFilter);
+    case ITEM_SPECIAL:
     case ITEM_NATURE:
         return RngSearch_TypeHasPersonality(sFilter.type);
     case ITEM_FROM:
         return RngSearch_TypeCanStartFromReset(sFilter.type);
     case ITEM_TYPE:
-    case ITEM_DISPLAY:
-    case ITEM_REACTION:
     case ITEM_SEARCH:
     case ITEM_TARGET:
         return TRUE;
@@ -375,10 +399,18 @@ static bool32 IsItemEnabled(u32 item)
     }
 }
 
+// Its name if the species is known
+static const u8 *GetAbilityFilterName(void)
+{
+    if (sFilter.species != SPECIES_NONE)
+        return gAbilityNames[gSpeciesInfo[sFilter.species].abilities[sExtra.ability - 1]];
+    return (sExtra.ability == 1) ? sText_FirstAbility : sText_SecondAbility;
+}
+
 static u8 *AddItemValue(u8 *dest, u32 item)
 {
-    if (item == ITEM_TRAINER_ID && RngId_IsEasyMode())
-        return RngText_AddString(dest, sText_Automatic);
+    u32 iv;
+
     if (item == ITEM_SPECIES && !IsItemEnabled(ITEM_SPECIES))
         return RngText_AddString(dest, sText_NoMonsHere);
     if (!IsItemEnabled(item))
@@ -392,8 +424,6 @@ static u8 *AddItemValue(u8 *dest, u32 item)
         if (!RngSearch_TypeHasSpecies(sFilter.type))
             return RngText_AddString(dest, sText_ChooseMon);
         return RngText_AddString(dest, sFilter.species ? gSpeciesNames[sFilter.species] : sText_Any);
-    case ITEM_TRAINER_ID:
-        return RngText_AddString(dest, RngId_IsKnown() ? sText_Entered : sText_Enter);
     case ITEM_TARGET:
         if (sIsEditingFrame)
             return RngText_AddDecimal(dest, sFrame, RNG_FRAME_DIGITS);
@@ -402,18 +432,31 @@ static u8 *AddItemValue(u8 *dest, u32 item)
         else
             dest = RngText_AddDecimal(dest, gSaveBlock1Ptr->rngTarget.advances, RNG_FRAME_DIGITS);
         return RngTimer_AddShift(RngText_AddString(dest, sText_Shift));
-    case ITEM_REACTION:
-        return RngTimer_AddMenuValue(dest);
-    case ITEM_DISPLAY:
-        return RngText_AddString(dest, gSaveBlock1Ptr->rngTarget.hideDisplay ? sText_Hidden : sText_Shown);
-    case ITEM_SHINY:
-        return RngText_AddString(dest, sFilter.shiny ? sText_Yes : sText_Any);
+    case ITEM_SPECIAL:
+        if (sFilter.special == RNG_SPECIAL_ANY)
+            return RngText_AddString(dest, sText_Any);
+        return RngText_AddString(dest, (sFilter.special == RNG_SPECIAL_SHINY) ? sText_OnlyShiny : sText_Mirage);
+    case ITEM_GENDER:
+        if (sExtra.gender == RNG_GENDER_ANY)
+            return RngText_AddString(dest, sText_Any);
+        return RngText_AddString(dest, (sExtra.gender == RNG_GENDER_MALE) ? sText_Male : sText_Female);
+    case ITEM_ABILITY:
+        return RngText_AddString(dest, (sExtra.ability == 0) ? sText_Any : GetAbilityFilterName());
+    case ITEM_HIDDEN_POWER:
+        dest = RngText_AddString(dest, (sExtra.hiddenPowerType == TYPE_NORMAL) ? sText_AnyType : gTypeNames[sExtra.hiddenPowerType]);
+        dest = RngText_AddString(dest, sText_Power);
+        dest = RngText_AddDecimal(dest, MIN_HIDDEN_POWER + sExtra.minHiddenPower, 2);
+        dest = RngText_AddString(dest, sText_To);
+        return RngText_AddDecimal(dest, MAX_HIDDEN_POWER, 2);
     case ITEM_NATURE:
         return RngText_AddString(dest, sFilter.nature ? gNatureNamePointers[sFilter.nature - 1] : sText_Any);
     case ITEM_FROM:
         return RngText_AddString(dest, sFilter.fromReset ? sText_Reset : sText_Now);
     default:
-        return RngText_AddDecimal(dest, sFilter.minIvs[item - ITEM_FIRST_IV], 2);
+        iv = item - ITEM_FIRST_IV;
+        dest = RngText_AddDecimal(dest, sFilter.minIvs[iv], 2);
+        dest = RngText_AddString(dest, sText_To);
+        return RngText_AddDecimal(dest, MAX_PER_STAT_IVS - sExtra.maxIvCuts[iv], 2);
     }
 }
 
@@ -559,6 +602,7 @@ static void DrawItem(u32 item)
 
         RngMenu_DrawTextAt(RNG_MENU_ROW_FIRST_ITEM + item, STAT_NAME_COLUMN, sStatNames[iv], GetNatureChangeColor(GetNatureChange(nature, iv), color), RNG_MENU_COLOR_BG);
         ColorIv(RNG_MENU_ROW_FIRST_ITEM + item, VALUE_COLUMN, sFilter.minIvs[iv], iv, nature);
+        ColorIv(RNG_MENU_ROW_FIRST_ITEM + item, MAX_IV_COLUMN, MAX_PER_STAT_IVS - sExtra.maxIvCuts[iv], iv, nature);
     }
     if (item == ITEM_TARGET && sIsEditingFrame)
     {
@@ -588,9 +632,17 @@ static void DrawInfo(void)
     {
         end = RngText_AddString(end, sIsEditingFrame ? sText_FrameEditHelp : sText_FrameHelp);
     }
-    else if (sCursor == ITEM_REACTION)
+    else if (sCursor >= ITEM_FIRST_IV && sCursor < ITEM_FIRST_IV + NUM_STATS)
     {
-        end = RngText_AddString(end, RngTimer_GetMenuHelp());
+        end = RngText_AddString(end, sText_IvHelp);
+    }
+    else if (sCursor == ITEM_HIDDEN_POWER)
+    {
+        end = RngText_AddString(end, sText_PowerHelp);
+    }
+    else if (sCursor == ITEM_SPECIAL && sFilter.special == RNG_SPECIAL_MIRAGE)
+    {
+        end = RngText_AddString(end, sText_MirageHelp);
     }
     else if (sFilter.type == RNG_TYPE_EGG)
     {
@@ -656,7 +708,38 @@ void RngMenu_DrawAdvances(u32 now)
     RngMenu_DrawTextAt(RNG_MENU_ROW_INFO, ADVANCES_COLUMN, text, RNG_MENU_COLOR_DISABLED, RNG_MENU_COLOR_BG);
 }
 
-static void DrawSelectedNature(void)
+static u32 GetResultAbility(const struct RngResult *result)
+{
+    const u8 *abilities = gSpeciesInfo[result->species].abilities;
+
+    // Species with only one ability always have that
+    return (abilities[1] != ABILITY_NONE) ? abilities[result->personality & 1] : abilities[0];
+}
+
+static void DrawResultHelp(void)
+{
+    const struct RngResult *result = RngSearch_GetResult(sResultCursor);
+
+    RngMenu_DrawRow(RNG_MENU_ROW_HELP, sText_ResultHelp, RNG_MENU_COLOR_DISABLED);
+    if (RngSearch_GetResultCount() != 0 && result->species != SPECIES_NONE && RngSearch_TypeHasPersonality(sFilter.type))
+        RngMenu_DrawTextAt(RNG_MENU_ROW_HELP, ABILITY_COLUMN, gAbilityNames[GetResultAbility(result)], RNG_MENU_COLOR_TEXT, RNG_MENU_COLOR_BG);
+}
+
+static void DrawHiddenPower(const struct RngResult *result)
+{
+    u8 text[RNG_TEXT_COLUMNS + 1];
+    u8 *end;
+    u32 type;
+    u32 power = RngSearch_GetHiddenPower(result->ivs, &type);
+
+    end = RngText_AddString(text, gTypeNames[type]);
+    end = RngText_AddDecimal(end, power, 2);
+    *end = EOS;
+    RngMenu_DrawTextAt(RNG_MENU_ROW_INFO, POWER_COLUMN, text, RNG_MENU_COLOR_TEXT, RNG_MENU_COLOR_BG);
+}
+
+// Everything about the selected result that has no place in the list
+static void DrawSelectedResult(void)
 {
     const struct RngResult *result = RngSearch_GetResult(sResultCursor);
     u32 nature = GetNatureFromPersonality(result->personality);
@@ -666,8 +749,11 @@ static void DrawSelectedNature(void)
     RngMenu_DrawRow(RNG_MENU_ROW_INFO, gNatureNamePointers[nature], RNG_MENU_COLOR_TEXT);
     DrawNatureName(RNG_MENU_ROW_INFO, 0, nature);
     DrawNatureChanges(RNG_MENU_ROW_INFO, NATURE_NAME_LENGTH + 1, nature);
+    if (RngSearch_TypeHasIvs(sFilter.type))
+        DrawHiddenPower(result);
     RngMenu_DrawAdvances(RngHud_GetAdvances());
-    RngMenu_CopyRows(RNG_MENU_ROW_INFO, 1);
+    DrawResultHelp();
+    RngMenu_CopyRows(RNG_MENU_ROW_INFO, 2);
 }
 
 static u32 GetResultColor(u32 index)
@@ -716,13 +802,32 @@ static void DrawResult(u32 index)
     if (result->species != SPECIES_NONE)
     {
         end = RngText_AddString(end, gSpeciesNames[result->species]);
-        end = RngText_AddString(end, sText_Level);
-        end = RngText_AddDecimal(end - 1, result->level, 2);
+        if (result->level != 0) // An Egg has none
+        {
+            end = RngText_AddString(end, sText_Level);
+            end = RngText_AddDecimal(end - 1, result->level, 2);
+        }
     }
     if (result->isShiny)
+    {
+        if (result->species != SPECIES_NONE)
+        {
+            while (end < &text[GENDER_COLUMN + 1])
+                *end++ = CHAR_SPACE;
+        }
         end = RngText_AddString(end, sText_Shiny);
+    }
     *end = EOS;
     RngMenu_DrawRow(row, text, color);
+    if (result->species != SPECIES_NONE)
+    {
+        u32 gender = GetGenderFromSpeciesAndPersonality(result->species, result->personality);
+
+        if (gender == MON_MALE)
+            RngMenu_DrawTextAt(row, GENDER_COLUMN, sText_MaleSign, RNG_MENU_COLOR_NATURE_SPATK, RNG_MENU_COLOR_BG);
+        else if (gender == MON_FEMALE)
+            RngMenu_DrawTextAt(row, GENDER_COLUMN, sText_FemaleSign, RNG_MENU_COLOR_NATURE_SPEED, RNG_MENU_COLOR_BG);
+    }
     if (result->species != SPECIES_NONE)
         DrawSpeciesName(row, SPECIES_COLUMN, result->species);
     DrawResultTime(index);
@@ -751,7 +856,7 @@ static void DrawResult(u32 index)
     }
     RngMenu_CopyRows(row, ROWS_PER_RESULT);
     if (index == sResultCursor)
-        DrawSelectedNature();
+        DrawSelectedResult();
 }
 
 void RngMenu_DrawNothingFound(void)
@@ -776,7 +881,7 @@ void RngMenu_DrawProgress(bool32 searching, u32 advances, u32 column)
 static void DrawResultPage(void)
 {
     RngMenu_ClearPage();
-    RngMenu_DrawRow(RNG_MENU_ROW_HELP, sText_ResultHelp, RNG_MENU_COLOR_DISABLED);
+    DrawResultHelp();
     CopyWindowToVram(0, COPYWIN_GFX);
 }
 
@@ -833,8 +938,10 @@ static void LoadSettings(void)
     if (!kept->hasSettings || (kept->settings.map != GetMap() && saved->map == GetMap()))
     {
         kept->settings = *saved;
+        kept->filterExtra = gSaveBlock1Ptr->rngTarget.filterExtra;
         kept->hasSettings = TRUE;
     }
+    sExtra = kept->filterExtra;
     sFilter = kept->settings.filter;
     sLastMap = kept->settings.map;
 }
@@ -845,7 +952,9 @@ static void StoreSettings(void)
 
     kept->settings.filter = sFilter;
     kept->settings.map = sLastMap;
+    kept->filterExtra = sExtra;
     gSaveBlock1Ptr->rngTarget.settings = kept->settings;
+    gSaveBlock1Ptr->rngTarget.filterExtra = sExtra;
 }
 
 static void ResetTypeOnNewMap(void)
@@ -866,7 +975,12 @@ static void ResetTypeOnNewMap(void)
         sFilter.species = GetStarterPokemon(0);
         return;
     }
-    sFilter.type = (GetCurrentMapWildMons(RNG_TYPE_GRASS) != NULL) ? RNG_TYPE_GRASS : RNG_TYPE_STATIC;
+    sFilter.type = RNG_TYPE_GRASS;
+    if (GetCurrentMapWildMons(RNG_TYPE_GRASS) == NULL)
+    {
+        sFilter.type = RNG_TYPE_STATIC;
+        sFilter.species = RngSearch_GetStaticSpecies(0);
+    }
 }
 
 static void CB2_InitRngMenu(void)
@@ -915,6 +1029,11 @@ static void ChangeSpecies(s32 change)
         entries[count].species = GetStarterPokemon(i);
         entries[count++].type = RNG_TYPE_STARTER;
     }
+    for (i = 0; i < MAX_STATIC_MONS && RngSearch_GetStaticSpecies(i) != SPECIES_NONE; i++)
+    {
+        entries[count].species = RngSearch_GetStaticSpecies(i);
+        entries[count++].type = RNG_TYPE_STATIC;
+    }
 
     for (type = RNG_TYPE_GRASS; type <= RNG_TYPE_ROCK_SMASH; type++)
     {
@@ -940,6 +1059,11 @@ static void ChangeSpecies(s32 change)
                 entries[count++].type = type;
             }
         }
+        if (type >= RNG_TYPE_OLD_ROD && type <= RNG_TYPE_SUPER_ROD && IsOnRoute119())
+        {
+            entries[count].species = SPECIES_FEEBAS;
+            entries[count++].type = type;
+        }
     }
 
     for (i = 0; i < count; i++)
@@ -958,12 +1082,47 @@ static void ChangeSpecies(s32 change)
 static void ResetSettings(void)
 {
     memset(&sFilter, 0, sizeof(sFilter));
+    memset(&sExtra, 0, sizeof(sExtra));
     sLastMap = 0;
     ResetTypeOnNewMap();
     StoreSettings();
     sStatus = RNG_SEARCH_OK;
     PlaySE(SE_SUCCESS);
     DrawFilters();
+}
+
+static void ChangeIvs(u32 iv, s32 change)
+{
+    s32 lowest = sFilter.minIvs[iv];
+    s32 highest = MAX_PER_STAT_IVS - sExtra.maxIvCuts[iv];
+
+    // The other one gives way
+    if (JOY_HELD(R_BUTTON))
+    {
+        highest = RngMenu_Cycle(highest, MAX_PER_STAT_IVS + 1, change);
+        lowest = min(lowest, highest);
+    }
+    else
+    {
+        lowest = RngMenu_Cycle(lowest, MAX_PER_STAT_IVS + 1, change);
+        highest = max(lowest, highest);
+    }
+    sFilter.minIvs[iv] = lowest;
+    sExtra.maxIvCuts[iv] = MAX_PER_STAT_IVS - highest;
+}
+
+static void ChangeHiddenPower(s32 change)
+{
+    if (JOY_HELD(R_BUTTON))
+    {
+        sExtra.minHiddenPower = RngMenu_Cycle(sExtra.minHiddenPower, MAX_HIDDEN_POWER - MIN_HIDDEN_POWER + 1, change);
+        return;
+    }
+
+    // Normal stands for any type
+    sExtra.hiddenPowerType = RngMenu_Cycle(sExtra.hiddenPowerType, NUMBER_OF_MON_TYPES, change);
+    if (sExtra.hiddenPowerType == TYPE_MYSTERY)
+        sExtra.hiddenPowerType += change;
 }
 
 static void ChangeItem(s32 change)
@@ -980,8 +1139,17 @@ static void ChangeItem(s32 change)
     case ITEM_SPECIES:
         ChangeSpecies(change);
         break;
-    case ITEM_SHINY:
-        sFilter.shiny ^= TRUE;
+    case ITEM_SPECIAL:
+        sFilter.special = RngMenu_Cycle(sFilter.special, RNG_SPECIAL_COUNT, change);
+        break;
+    case ITEM_GENDER:
+        sExtra.gender = RngMenu_Cycle(sExtra.gender, RNG_GENDER_COUNT, change);
+        break;
+    case ITEM_ABILITY:
+        sExtra.ability = RngMenu_Cycle(sExtra.ability, 3, change);
+        break;
+    case ITEM_HIDDEN_POWER:
+        ChangeHiddenPower(change);
         break;
     case ITEM_NATURE:
         sFilter.nature = RngMenu_Cycle(sFilter.nature, NUM_NATURES + 1, change);
@@ -989,18 +1157,13 @@ static void ChangeItem(s32 change)
     case ITEM_FROM:
         sFilter.fromReset ^= TRUE;
         break;
-    case ITEM_DISPLAY:
-        gSaveBlock1Ptr->rngTarget.hideDisplay ^= TRUE;
-        break;
-    case ITEM_REACTION:
-    case ITEM_TRAINER_ID:
     case ITEM_SEARCH:
         return;
     case ITEM_TARGET:
         RngTimer_ChangeShift(change);
         break;
     default:
-        sFilter.minIvs[sCursor - ITEM_FIRST_IV] = RngMenu_Cycle(sFilter.minIvs[sCursor - ITEM_FIRST_IV], MAX_PER_STAT_IVS + 1, change);
+        ChangeIvs(sCursor - ITEM_FIRST_IV, change);
         break;
     }
     StoreSettings();
@@ -1055,7 +1218,7 @@ static void Task_EditFrame(u8 taskId)
     {
         PlaySE(JOY_NEW(A_BUTTON) ? SE_SUCCESS : SE_SELECT);
         if (JOY_NEW(A_BUTTON))
-            RngHud_SetTarget(sFilter.type, sFrame, sFilter.fromReset);
+            RngHud_SetTarget(sFilter.type, sFrame, sFilter.fromReset && RngSearch_TypeCanStartFromReset(sFilter.type));
         sIsEditingFrame = FALSE;
         RngMenu_ReturnToFilters(taskId);
     }
@@ -1091,12 +1254,11 @@ static void Task_Filters(u8 taskId)
     {
         ResetSettings();
     }
-    else if (sCursor == ITEM_REACTION && !JOY_REPEAT(DPAD_UP | DPAD_DOWN))
+    else if (JOY_NEW(START_BUTTON))
     {
-        if (RngTimer_HandleMenuInput(taskId, RngMenu_ReturnToFilters))
-            DrawFilters();
-        else if (gTasks[taskId].func == Task_Filters)
-            DrawStatusRow();
+        PlaySE(SE_SELECT);
+        sStatus = RNG_SEARCH_OK;
+        RngTools_OpenPage(taskId);
     }
     else if (JOY_NEW(A_BUTTON) && sCursor == ITEM_TARGET)
     {
@@ -1106,6 +1268,7 @@ static void Task_Filters(u8 taskId)
     {
         PlaySE(SE_SELECT);
         RngHud_ClearTarget();
+        RngList_StopAutomatic();
         DrawFilters();
     }
     else if (JOY_NEW(SELECT_BUTTON) && !RngId_IsEasyMode())
@@ -1114,19 +1277,9 @@ static void Task_Filters(u8 taskId)
         sStatus = RNG_SEARCH_OK;
         RngCall_OpenPage(taskId);
     }
-    else if (JOY_NEW(A_BUTTON) && sCursor == ITEM_TRAINER_ID && IsItemEnabled(ITEM_TRAINER_ID))
-    {
-        PlaySE(SE_SELECT);
-        sStatus = RNG_SEARCH_OK;
-        RngSidMenu_Open(taskId);
-    }
-    else if (JOY_NEW(A_BUTTON) && sCursor == ITEM_DISPLAY)
-    {
-        ChangeItem(1);
-    }
     else if (JOY_NEW(A_BUTTON))
     {
-        sStatus = RngSearch_Start(&sFilter);
+        sStatus = RngSearch_Start(&sFilter, &sExtra);
         if (sStatus != RNG_SEARCH_OK)
         {
             PlaySE(SE_FAILURE);
@@ -1167,6 +1320,30 @@ void RngMenu_ReturnToFilters(u8 taskId)
     gTasks[taskId].func = Task_Filters;
 }
 
+static void AddResultToList(void)
+{
+    const struct RngResult *result = RngSearch_GetResult(sResultCursor);
+    struct RngListedTarget target;
+    const u8 *text = sText_Listed;
+
+    target.advances = result->advances;
+    target.seed = (sFilter.fromReset && RngSearch_TypeCanStartFromReset(sFilter.type)) ? 0 : gRngSeed;
+    target.species = result->species;
+    target.type = sFilter.type;
+    target.nature = GetNatureFromPersonality(result->personality);
+    target.isShiny = result->isShiny;
+    target.mapGroup = gSaveBlock1Ptr->location.mapGroup;
+    target.mapNum = gSaveBlock1Ptr->location.mapNum;
+
+    if (sFilter.type == RNG_TYPE_EGG) // The target would have to be searched again all the time
+        text = sText_NotListed;
+    else if (!RngList_Add(&target))
+        text = sText_ListFull;
+    PlaySE((text == sText_Listed) ? SE_SUCCESS : SE_FAILURE);
+    RngMenu_DrawRow(RNG_MENU_ROW_HELP, text, RNG_MENU_COLOR_SELECTED);
+    RngMenu_CopyRows(RNG_MENU_ROW_HELP, 1);
+}
+
 static void Task_Results(u8 taskId)
 {
     u32 count = RngSearch_GetResultCount();
@@ -1186,6 +1363,11 @@ static void Task_Results(u8 taskId)
         RngHud_SetTarget(sFilter.type, RngSearch_GetResult(sResultCursor)->advances,
                          sFilter.fromReset && RngSearch_TypeCanStartFromReset(sFilter.type));
         StartExit(taskId);
+        return;
+    }
+    if (JOY_NEW(SELECT_BUTTON) && count != 0)
+    {
+        AddResultToList();
         return;
     }
     if (JOY_NEW(R_BUTTON) && count == RNG_SEARCH_MAX_RESULTS)

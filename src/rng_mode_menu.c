@@ -10,7 +10,7 @@
 #include "constants/rgb.h"
 #include "constants/songs.h"
 
-// Choice between the two modes at the start of a new game
+// Choice between the modes at the start of a new game
 
 #define ROW_FIRST_MODE 5
 #define ROWS_PER_MODE  5
@@ -24,7 +24,7 @@ static const u8 sText_Title[] = _("NEW GAME");
 static const u8 sText_Question[] = _("CHOOSE HOW TO PLAY");
 static const u8 sText_Help[] = _("A:START  B:BACK");
 
-static const u8 sModeTexts[][2][3][40] =
+static const u8 sModeTexts[RNG_MODE_COUNT][2][3][40] =
 {
     [RNG_MODE_EASY] =
     {
@@ -35,6 +35,11 @@ static const u8 sModeTexts[][2][3][40] =
     {
         {_(" NORMAL"), _("  THE CLASSIC EXPERIENCE. FIND OUT"), _("  YOUR SID YOURSELF")},
         {_(">NORMAL"), _("  THE CLASSIC EXPERIENCE. FIND OUT"), _("  YOUR SID YOURSELF")},
+    },
+    [RNG_MODE_CLOCK] =
+    {
+        {_(" EASY WITH CLOCK"), _("  LIKE EASY. THERE IS A NEW SEED"), _("  EACH TIME YOU CONTINUE")},
+        {_(">EASY WITH CLOCK"), _("  LIKE EASY. THERE IS A NEW SEED"), _("  EACH TIME YOU CONTINUE")},
     },
 };
 
@@ -91,7 +96,7 @@ static void Task_ChooseMode(u8 taskId)
     else if (JOY_NEW(DPAD_UP | DPAD_DOWN))
     {
         PlaySE(SE_SELECT);
-        sMode ^= 1;
+        sMode = RngMenu_Cycle(sMode, RNG_MODE_COUNT, JOY_NEW(DPAD_UP) ? -1 : 1);
         DrawPage();
     }
 }

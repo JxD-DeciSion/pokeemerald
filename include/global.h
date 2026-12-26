@@ -811,10 +811,20 @@ struct RngFilter
 {
     u8 type;
     bool8 fromReset;
-    bool8 shiny;
+    u8 special;             // See RNG_SPECIAL
     u8 nature;              // Nature + 1, or 0 for any
     u16 species;            // Or SPECIES_NONE for any
     u8 minIvs[NUM_STATS];   // In the order of gRngIvOrder
+};
+
+// The rest of the filter. Was added later, so it has its own place in the save file
+struct RngFilterExtra
+{
+    u8 maxIvCuts[NUM_STATS]; // How much lower than 31 the highest IV is, in the order of gRngIvOrder
+    u8 gender;               // See RNG_GENDER
+    u8 ability;              // 1 or 2 for the first or second of the species, or 0 for any
+    u8 hiddenPowerType;      // Or TYPE_NORMAL for any, which Hidden Power never has
+    u8 minHiddenPower;       // Minus the lowest possible power
 };
 
 struct RngSettings
@@ -823,7 +833,26 @@ struct RngSettings
     u16 map;                    // Plus 1. Where the type and the species were chosen
 };
 
-// The RNG advance that the player is aiming for
+// Targets to aim for one after the other
+struct RngListedTarget
+{
+    u32 advances;
+    u16 seed;
+    u16 species;            // Or SPECIES_NONE if unknown
+    u8 type;
+    u8 nature:7;
+    u8 isShiny:1;
+    u8 mapGroup;
+    u8 mapNum;
+};
+
+struct RngTargetList
+{
+    struct RngListedTarget targets[RNG_TARGET_LIST_SIZE];
+    u8 count;
+    bool8 isAutomatic;      // Whether the next one becomes the target when the last one is over
+};
+
 #define RNG_SID_RULED_OUT_MAX 96
 
 // What the player knows about the SID in RNG_MODE_NORMAL
@@ -836,6 +865,8 @@ struct RngSidSearch
     u16 ruledOut[RNG_SID_RULED_OUT_MAX];
 };
 
+// The RNG advance that the player is aiming for, and everything else about RNG manipulation.
+// New fields have to go last to stay compatible with existing save files.
 struct RngTarget
 {
     u32 advances;
@@ -854,6 +885,8 @@ struct RngTarget
     struct RngSettings settings;
     struct RngSignals signals;
     struct RngSidSearch sidSearch;
+    struct RngFilterExtra filterExtra;
+    struct RngTargetList list;
 };
 
 struct DayCare
@@ -1135,7 +1168,7 @@ struct SaveBlock1
     /*0x31F8*/ struct EnigmaBerry enigmaBerry;
     /*0x322C*/ struct MysteryGiftSave mysteryGift;
     /*0x3598*/ struct RngTarget rngTarget;
-    /*0x35CC*/ u8 unused_35CC[0x180 - sizeof(struct RngTarget)];
+    /*0x3704*/ u8 unused_3704[0x180 - sizeof(struct RngTarget)];
     /*0x3718*/ u32 trainerHillTimes[NUM_TRAINER_HILL_MODES];
     /*0x3728*/ struct RamScript ramScript;
     /*0x3B14*/ struct RecordMixingGift recordMixingGift;

@@ -8,11 +8,13 @@
 #define RNG_SEARCH_MAX_RESULTS 8
 #define RNG_SEARCH_LIMIT 9999999 // Highest advance that is searched, about 46 hours
 
+#define MIN_HIDDEN_POWER 30
+#define MAX_HIDDEN_POWER 70
+
 enum {
     RNG_SEARCH_OK,
     RNG_SEARCH_NO_MONS,          // No Pokémon of this type on the current map
-    RNG_SEARCH_LEAD_ABILITY,     // The lead's ability uses the RNG in a way that isn't supported
-    RNG_SEARCH_SAFARI_ZONE,      // Pokéblocks change natures there
+    RNG_SEARCH_NO_FEEBAS,        // Not at one of its spots
     RNG_SEARCH_NO_EGG_POSSIBLE,
     RNG_SEARCH_NO_EGG_WAITING,
     RNG_SEARCH_NO_ID,            // Can't tell what is shiny without the Trainer ID
@@ -46,7 +48,12 @@ bool32 RngSearch_TypeHasPersonality(u32 type);
 bool32 RngSearch_TypeHasIvs(u32 type);
 bool32 RngSearch_TypeCanStartFromReset(u32 type);
 
-u32 RngSearch_Start(const struct RngFilter *filter);
+bool32 RngSearch_CanFilterGender(const struct RngFilter *filter);
+bool32 RngSearch_CanFilterAbility(const struct RngFilter *filter);
+u16 RngSearch_GetStaticSpecies(u32 index); // On the current map, SPECIES_NONE after the last one
+u32 RngSearch_GetHiddenPower(const u8 *ivs, u32 *type); // The IVs are in the order of gRngIvOrder
+
+u32 RngSearch_Start(const struct RngFilter *filter, const struct RngFilterExtra *extra);
 u32 RngSearch_Restart(void);          // With the same filter, from the current state
 void RngSearch_ClearResults(void);    // To continue the search with the next results
 bool32 RngSearch_Run(void);           // Searches for part of a frame. Returns FALSE when it has stopped

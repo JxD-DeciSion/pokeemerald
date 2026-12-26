@@ -8,6 +8,7 @@
 #include "util.h"
 #include "pokemon.h"
 #include "random.h"
+#include "rng_battle.h"
 #include "battle_controllers.h"
 #include "battle_interface.h"
 #include "text.h"
@@ -9651,12 +9652,54 @@ static void Cmd_getsecretpowereffect(void)
     gBattlescriptCurrInstr++;
 }
 
+bool32 CanMonPickUpItem(struct Pokemon *mon)
+{
+    u16 species = GetMonData(mon, MON_DATA_SPECIES_OR_EGG);
+    u8 ability;
+
+    if (GetMonData(mon, MON_DATA_ABILITY_NUM))
+        ability = gSpeciesInfo[species].abilities[1];
+    else
+        ability = gSpeciesInfo[species].abilities[0];
+
+    return ability == ABILITY_PICKUP
+        && species != SPECIES_NONE
+        && species != SPECIES_EGG
+        && GetMonData(mon, MON_DATA_HELD_ITEM) == ITEM_NONE;
+}
+
+// 'rand' is out of 100
+u16 GetPickupItemFromRoll(u32 rand, u32 level)
+{
+    u32 lvlDivBy10 = (level - 1) / 10;
+    u32 i;
+
+    if (lvlDivBy10 > 9)
+        lvlDivBy10 = 9;
+
+    if (rand >= 98)
+        return sRarePickupItems[lvlDivBy10 + (99 - rand)];
+    for (i = 0; sPickupProbabilities[i] <= rand; i++);
+    return sPickupItems[lvlDivBy10 + i];
+}
+
+// All items that can be picked up, some of them twice. ITEM_NONE after the last one
+u16 GetPickupItemByIndex(u32 index)
+{
+    if (index < ARRAY_COUNT(sPickupItems))
+        return sPickupItems[index];
+    index -= ARRAY_COUNT(sPickupItems);
+    if (index < ARRAY_COUNT(sRarePickupItems))
+        return sRarePickupItems[index];
+    return ITEM_NONE;
+}
+
 static void Cmd_pickup(void)
 {
     s32 i;
-    u16 species, heldItem;
-    u8 ability;
+    u16 heldItem;
 
+    RngBattle_BeginHit(RNG_BATTLE_KIND_PICKUP);
     if (InBattlePike())
     {
 
@@ -9665,19 +9708,7 @@ static void Cmd_pickup(void)
     {
         for (i = 0; i < PARTY_SIZE; i++)
         {
-            species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES_OR_EGG);
-            heldItem = GetMonData(&gPlayerParty[i], MON_DATA_HELD_ITEM);
-
-            if (GetMonData(&gPlayerParty[i], MON_DATA_ABILITY_NUM))
-                ability = gSpeciesInfo[species].abilities[1];
-            else
-                ability = gSpeciesInfo[species].abilities[0];
-
-            if (ability == ABILITY_PICKUP
-                && species != SPECIES_NONE
-                && species != SPECIES_EGG
-                && heldItem == ITEM_NONE
-                && (Random() % 10) == 0)
+            if (CanMonPickUpItem(&gPlayerParty[i]) && (Random() % 10) == 0)
             {
                 heldItem = GetBattlePyramidPickupItemId();
                 SetMonData(&gPlayerParty[i], MON_DATA_HELD_ITEM, &heldItem);
@@ -9688,43 +9719,15 @@ static void Cmd_pickup(void)
     {
         for (i = 0; i < PARTY_SIZE; i++)
         {
-            species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES_OR_EGG);
-            heldItem = GetMonData(&gPlayerParty[i], MON_DATA_HELD_ITEM);
-
-            if (GetMonData(&gPlayerParty[i], MON_DATA_ABILITY_NUM))
-                ability = gSpeciesInfo[species].abilities[1];
-            else
-                ability = gSpeciesInfo[species].abilities[0];
-
-            if (ability == ABILITY_PICKUP
-                && species != SPECIES_NONE
-                && species != SPECIES_EGG
-                && heldItem == ITEM_NONE
-                && (Random() % 10) == 0)
+            if (CanMonPickUpItem(&gPlayerParty[i]) && (Random() % 10) == 0)
             {
-                s32 j;
-                s32 rand = Random() % 100;
-                u8 lvlDivBy10 = (GetMonData(&gPlayerParty[i], MON_DATA_LEVEL) - 1) / 10;
-                if (lvlDivBy10 > 9)
-                    lvlDivBy10 = 9;
-
-                for (j = 0; j < (int)ARRAY_COUNT(sPickupProbabilities); j++)
-                {
-                    if (sPickupProbabilities[j] > rand)
-                    {
-                        SetMonData(&gPlayerParty[i], MON_DATA_HELD_ITEM, &sPickupItems[lvlDivBy10 + j]);
-                        break;
-                    }
-                    else if (rand == 99 || rand == 98)
-                    {
-                        SetMonData(&gPlayerParty[i], MON_DATA_HELD_ITEM, &sRarePickupItems[lvlDivBy10 + (99 - rand)]);
-                        break;
-                    }
-                }
+                heldItem = GetPickupItemFromRoll(Random() % 100, GetMonData(&gPlayerParty[i], MON_DATA_LEVEL));
+                SetMonData(&gPlayerParty[i], MON_DATA_HELD_ITEM, &heldItem);
             }
         }
     }
 
+    RngBattle_EndHit();
     gBattlescriptCurrInstr++;
 }
 
@@ -9902,10 +9905,89 @@ static void Cmd_removelightscreenreflect(void)
     gBattlescriptCurrInstr++;
 }
 
-static void Cmd_handleballthrow(void)
+// Out of 255, after which the ball always works
+u32 GetCatchOdds(u16 ball, u8 target)
 {
     u8 ballMultiplier = 0;
+    u32 odds;
+    u8 catchRate;
 
+    if (ball == ITEM_SAFARI_BALL)
+        catchRate = gBattleStruct->safariCatchFactor * 1275 / 100;
+    else
+        catchRate = gSpeciesInfo[gBattleMons[target].species].catchRate;
+
+    if (ball > ITEM_SAFARI_BALL)
+    {
+        switch (ball)
+        {
+        case ITEM_NET_BALL:
+            if (IS_BATTLER_OF_TYPE(target, TYPE_WATER) || IS_BATTLER_OF_TYPE(target, TYPE_BUG))
+                ballMultiplier = 30;
+            else
+                ballMultiplier = 10;
+            break;
+        case ITEM_DIVE_BALL:
+            if (GetCurrentMapType() == MAP_TYPE_UNDERWATER)
+                ballMultiplier = 35;
+            else
+                ballMultiplier = 10;
+            break;
+        case ITEM_NEST_BALL:
+            if (gBattleMons[target].level < 40)
+            {
+                ballMultiplier = 40 - gBattleMons[target].level;
+                if (ballMultiplier <= 9)
+                    ballMultiplier = 10;
+            }
+            else
+            {
+                ballMultiplier = 10;
+            }
+            break;
+        case ITEM_REPEAT_BALL:
+            if (GetSetPokedexFlag(SpeciesToNationalPokedexNum(gBattleMons[target].species), FLAG_GET_CAUGHT))
+                ballMultiplier = 30;
+            else
+                ballMultiplier = 10;
+            break;
+        case ITEM_TIMER_BALL:
+            ballMultiplier = gBattleResults.battleTurnCounter + 10;
+            if (ballMultiplier > 40)
+                ballMultiplier = 40;
+            break;
+        case ITEM_LUXURY_BALL:
+        case ITEM_PREMIER_BALL:
+            ballMultiplier = 10;
+            break;
+        }
+    }
+    else
+    {
+        ballMultiplier = sBallCatchBonuses[ball - ITEM_ULTRA_BALL];
+    }
+
+    odds = (catchRate * ballMultiplier / 10)
+        * (gBattleMons[target].maxHP * 3 - gBattleMons[target].hp * 2)
+        / (3 * gBattleMons[target].maxHP);
+
+    if (gBattleMons[target].status1 & (STATUS1_SLEEP | STATUS1_FREEZE))
+        odds *= 2;
+    if (gBattleMons[target].status1 & (STATUS1_POISON | STATUS1_BURN | STATUS1_PARALYSIS | STATUS1_TOXIC_POISON))
+        odds = (odds * 15) / 10;
+
+    return odds;
+}
+
+// The chance for each shake out of 65536
+u32 GetShakeOdds(u32 odds)
+{
+    odds = Sqrt(Sqrt(16711680 / odds));
+    return 1048560 / odds;
+}
+
+static void Cmd_handleballthrow(void)
+{
     if (gBattleControllerExecFlags)
         return;
 
@@ -9926,72 +10008,7 @@ static void Cmd_handleballthrow(void)
     }
     else
     {
-        u32 odds;
-        u8 catchRate;
-
-        if (gLastUsedItem == ITEM_SAFARI_BALL)
-            catchRate = gBattleStruct->safariCatchFactor * 1275 / 100;
-        else
-            catchRate = gSpeciesInfo[gBattleMons[gBattlerTarget].species].catchRate;
-
-        if (gLastUsedItem > ITEM_SAFARI_BALL)
-        {
-            switch (gLastUsedItem)
-            {
-            case ITEM_NET_BALL:
-                if (IS_BATTLER_OF_TYPE(gBattlerTarget, TYPE_WATER) || IS_BATTLER_OF_TYPE(gBattlerTarget, TYPE_BUG))
-                    ballMultiplier = 30;
-                else
-                    ballMultiplier = 10;
-                break;
-            case ITEM_DIVE_BALL:
-                if (GetCurrentMapType() == MAP_TYPE_UNDERWATER)
-                    ballMultiplier = 35;
-                else
-                    ballMultiplier = 10;
-                break;
-            case ITEM_NEST_BALL:
-                if (gBattleMons[gBattlerTarget].level < 40)
-                {
-                    ballMultiplier = 40 - gBattleMons[gBattlerTarget].level;
-                    if (ballMultiplier <= 9)
-                        ballMultiplier = 10;
-                }
-                else
-                {
-                    ballMultiplier = 10;
-                }
-                break;
-            case ITEM_REPEAT_BALL:
-                if (GetSetPokedexFlag(SpeciesToNationalPokedexNum(gBattleMons[gBattlerTarget].species), FLAG_GET_CAUGHT))
-                    ballMultiplier = 30;
-                else
-                    ballMultiplier = 10;
-                break;
-            case ITEM_TIMER_BALL:
-                ballMultiplier = gBattleResults.battleTurnCounter + 10;
-                if (ballMultiplier > 40)
-                    ballMultiplier = 40;
-                break;
-            case ITEM_LUXURY_BALL:
-            case ITEM_PREMIER_BALL:
-                ballMultiplier = 10;
-                break;
-            }
-        }
-        else
-        {
-            ballMultiplier = sBallCatchBonuses[gLastUsedItem - ITEM_ULTRA_BALL];
-        }
-
-        odds = (catchRate * ballMultiplier / 10)
-            * (gBattleMons[gBattlerTarget].maxHP * 3 - gBattleMons[gBattlerTarget].hp * 2)
-            / (3 * gBattleMons[gBattlerTarget].maxHP);
-
-        if (gBattleMons[gBattlerTarget].status1 & (STATUS1_SLEEP | STATUS1_FREEZE))
-            odds *= 2;
-        if (gBattleMons[gBattlerTarget].status1 & (STATUS1_POISON | STATUS1_BURN | STATUS1_PARALYSIS | STATUS1_TOXIC_POISON))
-            odds = (odds * 15) / 10;
+        u32 odds = GetCatchOdds(gLastUsedItem, gBattlerTarget);
 
         if (gLastUsedItem != ITEM_SAFARI_BALL)
         {
@@ -10006,6 +10023,7 @@ static void Cmd_handleballthrow(void)
             }
         }
 
+        RngBattle_BeginHit(RNG_BATTLE_KIND_BALL);
         if (odds > 254) // mon caught
         {
             BtlController_EmitBallThrowAnim(B_COMM_TO_CONTROLLER, BALL_3_SHAKES_SUCCESS);
@@ -10022,8 +10040,7 @@ static void Cmd_handleballthrow(void)
         {
             u8 shakes;
 
-            odds = Sqrt(Sqrt(16711680 / odds));
-            odds = 1048560 / odds;
+            odds = GetShakeOdds(odds);
 
             for (shakes = 0; shakes < BALL_3_SHAKES_SUCCESS && Random() < odds; shakes++);
 
@@ -10049,6 +10066,7 @@ static void Cmd_handleballthrow(void)
                 gBattlescriptCurrInstr = BattleScript_ShakeBallThrow;
             }
         }
+        RngBattle_EndHit();
     }
 }
 
