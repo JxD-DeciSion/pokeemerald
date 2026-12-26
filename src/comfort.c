@@ -2,11 +2,30 @@
 #include "comfort.h"
 #include "event_data.h"
 #include "item.h"
+#include "party_menu.h"
+#include "pokemon.h"
 #include "constants/items.h"
 
 bool32 Comfort_IsOn(enum ComfortOption option)
 {
     return (gSaveBlock2Ptr->comfort.options >> option) & 1;
+}
+
+// Whether the Pokémon could learn this HM move from an HM in the Bag.
+// The callers check for the Badge, like they do for moves that a Pokémon knows
+bool32 Comfort_CanUseUntaughtHm(struct Pokemon *mon, u16 move)
+{
+    u32 itemId;
+
+    if (!Comfort_IsOn(COMFORT_FIELD_HMS) || GetMonData(mon, MON_DATA_IS_EGG))
+        return FALSE;
+
+    for (itemId = ITEM_HM01; itemId < ITEM_HM01 + NUM_HIDDEN_MACHINES; itemId++)
+    {
+        if (ItemIdToBattleMoveId(itemId) == move)
+            return CheckBagHasItem(itemId, 1) && CanMonLearnTMHM(mon, itemId - ITEM_TM01);
+    }
+    return FALSE;
 }
 
 void Comfort_SetLastRepel(u16 itemId)

@@ -2605,6 +2605,17 @@ static void SetPartyMonSelectionActions(struct Pokemon *mons, u8 slotId, u8 acti
     }
 }
 
+// Fly and Flash can only be used from here. The other HM moves don't need an entry,
+// because the player is asked when facing something to use them on
+static void AddUntaughtFieldMove(struct Pokemon *mon, u8 fieldMove)
+{
+    // Only as many entries as a Pokémon with four field moves has
+    if (sPartyMenuInternal->numActions <= MAX_MON_MOVES
+     && !MonKnowsMove(mon, sFieldMoves[fieldMove])
+     && Comfort_CanUseUntaughtHm(mon, sFieldMoves[fieldMove]))
+        AppendToList(sPartyMenuInternal->actions, &sPartyMenuInternal->numActions, fieldMove + MENU_FIELD_MOVES);
+}
+
 static void SetPartyMonFieldSelectionActions(struct Pokemon *mons, u8 slotId)
 {
     u8 i, j;
@@ -2624,6 +2635,8 @@ static void SetPartyMonFieldSelectionActions(struct Pokemon *mons, u8 slotId)
             }
         }
     }
+    AddUntaughtFieldMove(&mons[slotId], FIELD_MOVE_FLY);
+    AddUntaughtFieldMove(&mons[slotId], FIELD_MOVE_FLASH);
 
     if (!InBattlePike())
     {

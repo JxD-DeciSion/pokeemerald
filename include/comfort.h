@@ -18,6 +18,7 @@ enum ComfortOption
 };
 
 bool32 Comfort_IsOn(enum ComfortOption option);
+bool32 Comfort_CanUseUntaughtHm(struct Pokemon *mon, u16 move);
 void Comfort_SetLastRepel(u16 itemId);
 void Comfort_FindNextRepel(void);
 void Comfort_UseNextRepel(void);

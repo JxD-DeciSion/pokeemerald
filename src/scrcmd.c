@@ -4,6 +4,7 @@
 #include "berry.h"
 #include "clock.h"
 #include "coins.h"
+#include "comfort.h"
 #include "contest.h"
 #include "contest_util.h"
 #include "contest_painting.h"
@@ -1718,6 +1719,18 @@ bool8 ScrCmd_checkpartymove(struct ScriptContext *ctx)
         if (!species)
             break;
         if (!GetMonData(&gPlayerParty[i], MON_DATA_IS_EGG) && MonKnowsMove(&gPlayerParty[i], move) == TRUE)
+        {
+            gSpecialVar_Result = i;
+            gSpecialVar_0x8004 = species;
+            return FALSE;
+        }
+    }
+    for (i = 0; i < PARTY_SIZE; i++)
+    {
+        u16 species = GetMonData(&gPlayerParty[i], MON_DATA_SPECIES, NULL);
+        if (!species)
+            break;
+        if (Comfort_CanUseUntaughtHm(&gPlayerParty[i], move))
         {
             gSpecialVar_Result = i;
             gSpecialVar_0x8004 = species;
