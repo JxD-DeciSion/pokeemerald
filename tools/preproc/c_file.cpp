@@ -32,6 +32,7 @@
 #include "utf8.h"
 #include "string_parser.h"
 #include "io.h"
+#include "translate.h"
 
 CFile::CFile(const char * filenameCStr, bool isStdin, const char * graphicsRootCStr)
 {
@@ -167,6 +168,9 @@ linemarker_error:
 
             std::putchar(c);
 
+            if (g_translator.IsActive())
+                TrackLabel(c);
+
             if (c == '\n')
                 Newline();
             else if (c == '"')
@@ -174,6 +178,54 @@ linemarker_error:
             else if (c == '\'')
                 stringChar = '\'';
         }
+    }
+}
+
+// Keeps track of the variable that is being initialized.
+// c is the character before m_pos.
+void CFile::TrackLabel(char c)
+{
+    long pos = m_pos - 1;
+
+    if (m_inInitializer)
+    {
+        if (c == ';')
+        {
+            m_inInitializer = false;
+            m_label.clear();
+            m_labelIdent = -1;
+        }
+        return;
+    }
+
+    if (IsIdentifierStartingChar(c) && (pos == 0 || !IsIdentifierChar(m_buffer[pos - 1])))
+    {
+        m_lastIdent = pos;
+    }
+    else if (c == '[')
+    {
+        if (m_labelIdent == -1)
+            m_labelIdent = m_lastIdent;
+    }
+    else if (c == '=')
+    {
+        if (m_labelIdent == -1)
+            m_labelIdent = m_lastIdent;
+
+        if (m_labelIdent != -1)
+        {
+            long end = m_labelIdent;
+            while (IsIdentifierChar(m_buffer[end]))
+                end++;
+            m_label = std::string(&m_buffer[m_labelIdent], end - m_labelIdent);
+            m_labelIndex = 0;
+            m_inInitializer = true;
+        }
+    }
+    else if (c == ';' || c == '{' || c == '}')
+    {
+        m_labelIdent = -1;
+        m_lastIdent = -1;
     }
 }
 
@@ -253,6 +305,8 @@ void CFile::TryConvertString()
 
     std::printf("{ ");
 
+    std::string text, source;
+
     while (1)
     {
         SkipWhitespace();
@@ -261,6 +315,7 @@ void CFile::TryConvertString()
         {
             unsigned char s[kMaxStringLength];
             int length;
+            long start = m_pos;
             StringParser stringParser(m_buffer, m_size);
 
             try
@@ -272,8 +327,8 @@ void CFile::TryConvertString()
                 RaiseError(e.what());
             }
 
-            for (int i = 0; i < length; i++)
-                printf("0x%02X, ", s[i]);
+            text.append(reinterpret_cast<char*>(s), length);
+            source.append(&m_buffer[start + 1], m_pos - start - 2);
         }
         else if (m_buffer[m_pos] == ')')
         {
@@ -291,10 +346,20 @@ void CFile::TryConvertString()
         }
     }
 
-    if (noTerminator)
-        std::printf(" }");
-    else
-        std::printf("0xFF }");
+    // Tables use the same notation as assembly, where the terminator is written out.
+    if (!noTerminator)
+    {
+        text.push_back('\xFF');
+        source.push_back('$');
+    }
+
+    if (g_translator.IsActive())
+        text = g_translator.Translate(text, source, m_label, m_labelIndex++);
+
+    for (unsigned char c : text)
+        std::printf("0x%02X, ", c);
+
+    std::printf(" }");
 }
 
 bool CFile::CheckIdentifier(const std::string& ident)
@@ -381,6 +446,21 @@ int ExtractData(const std::unique_ptr<unsigned char[]>& buffer, int offset, int 
     }
 }
 
+// Returns the file that replaces the graphics of the current symbol, or path if there is none.
+std::string CFile::FindReplacement(const std::string& path)
+{
+    std::string replacement = g_translator.FindBinary(m_label);
+
+    if (replacement.empty())
+        return path;
+
+    if (m_label == m_replacedLabel)
+        RaiseError("%s replaces %s, but that has several INCBINs or INCGFXs", replacement.c_str(), m_label.c_str());
+
+    m_replacedLabel = m_label;
+    return replacement;
+}
+
 void CFile::TryConvertIncbin()
 {
     std::string idents[3] = { "INCBIN_U8", "INCBIN_U16", "INCBIN_U32" };
@@ -418,26 +498,36 @@ void CFile::TryConvertIncbin()
 
     std::printf("{");
 
+    bool isReplaced = false;
+
     while (true)
     {
         SkipWhitespace();
         auto path = ReadString();
+        std::string usedPath = isReplaced ? "" : FindReplacement(path);
 
-        int fileSize;
-        std::unique_ptr<unsigned char[]> buffer = ReadWholeFile(path, fileSize);
-
-        if ((fileSize % size) != 0)
-            RaiseError("Size %d doesn't evenly divide file size %d.\n", size, fileSize);
-
-        int count = fileSize / size;
-        int offset = 0;
-
-        for (int i = 0; i < count; i++)
+        // A replacement stands for all files of the INCBIN.
+        if (!isReplaced)
         {
-            int data = ExtractData(buffer, offset, size);
-            offset += size;
-            std::printf("%uu,", data);
+            int fileSize;
+            std::unique_ptr<unsigned char[]> buffer = ReadWholeFile(usedPath, fileSize);
+
+            if ((fileSize % size) != 0)
+                RaiseError("Size %d doesn't evenly divide file size %d.\n", size, fileSize);
+
+            int count = fileSize / size;
+            int offset = 0;
+
+            for (int i = 0; i < count; i++)
+            {
+                int data = ExtractData(buffer, offset, size);
+                offset += size;
+                std::printf("%uu,", data);
+            }
         }
+
+        if (usedPath != path)
+            isReplaced = true;
 
         SkipWhitespace();
 
@@ -535,7 +625,7 @@ void CFile::TryConvertIncgfx()
     }
 
     // WARNING: This must stay in-sync with 'tools/scaninc/scaninc.cpp'.
-    auto converted = m_graphicsRoot + source + arguments_as_path + extensions;
+    auto converted = FindReplacement(m_graphicsRoot + source + arguments_as_path + extensions);
 
     int fileSize;
     std::unique_ptr<unsigned char[]> buffer = ReadWholeFile(converted, fileSize);

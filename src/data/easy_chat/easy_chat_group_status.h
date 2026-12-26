@@ -112,301 +112,301 @@ const struct EasyChatWordInfo gEasyChatGroup_Status[] = {
     [EC_INDEX(EC_WORD_DARK)] =
     {
         .text = gEasyChatWord_Dark,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_AIR_LOCK),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_AIR_LOCK), EC_INDEX(EC_WORD_KEEN_EYE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_STENCH)] =
     {
         .text = gEasyChatWord_Stench,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_ALT_COLOR),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_ALT_COLOR), EC_INDEX(EC_WORD_GUTS)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_THICK_FAT)] =
     {
         .text = gEasyChatWord_ThickFat,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_ARENA_TRAP),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_ARENA_TRAP), EC_INDEX(EC_WORD_ALT_COLOR)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_RAIN_DISH)] =
     {
         .text = gEasyChatWord_RainDish,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_BATTLE_ARMOR),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_BATTLE_ARMOR), EC_INDEX(EC_WORD_RUN_AWAY)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_DRIZZLE)] =
     {
         .text = gEasyChatWord_Drizzle,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_BEAUTIFUL),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_BEAUTIFUL), EC_INDEX(EC_WORD_CUTENESS)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_ARENA_TRAP)] =
     {
         .text = gEasyChatWord_ArenaTrap,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_BEAUTY),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_BEAUTY), EC_INDEX(EC_WORD_CUTE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_INTIMIDATE)] =
     {
         .text = gEasyChatWord_Intimidate,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_BLAZE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_BLAZE), EC_INDEX(EC_WORD_WATER_VEIL)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_ROCK_HEAD)] =
     {
         .text = gEasyChatWord_RockHead,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_BUG),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_BUG), EC_INDEX(EC_WORD_ARENA_TRAP)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_COLOR)] =
     {
         .text = gEasyChatWord_Color,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_CHLOROPHYLL),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_CHLOROPHYLL), EC_INDEX(EC_WORD_INTIMIDATE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_ALT_COLOR)] =
     {
         .text = gEasyChatWord_AltColor,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_CLEAR_BODY),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_CLEAR_BODY), EC_INDEX(EC_WORD_LIGHTNINGROD)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_ROCK)] =
     {
         .text = gEasyChatWord_Rock,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_CLOUD_NINE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_CLOUD_NINE), EC_INDEX(EC_WORD_GROUND)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_BEAUTIFUL)] =
     {
         .text = gEasyChatWord_Beautiful,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_COLOR),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_COLOR), EC_INDEX(EC_WORD_CUTE_CHARM)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_BEAUTY)] =
     {
         .text = gEasyChatWord_Beauty,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_COLOR_CHANGE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_COLOR_CHANGE), EC_INDEX(EC_WORD_CHLOROPHYLL)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_AIR_LOCK)] =
     {
         .text = gEasyChatWord_AirLock,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_COMPOUNDEYES),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_COMPOUNDEYES), EC_INDEX(EC_WORD_COOL)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_PSYCHIC)] =
     {
         .text = gEasyChatWord_Psychic,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_COOL),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_COOL), EC_INDEX(EC_WORD_COOLNESS)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_HYPER_CUTTER)] =
     {
         .text = gEasyChatWord_HyperCutter,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_COOLNESS),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_COOLNESS), EC_INDEX(EC_WORD_OBLIVIOUS)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_FIGHTING)] =
     {
         .text = gEasyChatWord_Fighting,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_CUTE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_CUTE), EC_INDEX(EC_WORD_DRAGON)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_SHADOW_TAG)] =
     {
         .text = gEasyChatWord_ShadowTag,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_CUTE_CHARM),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_CUTE_CHARM), EC_INDEX(EC_WORD_STENCH)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_SMART)] =
     {
         .text = gEasyChatWord_Smart,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_CUTENESS),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_CUTENESS), EC_INDEX(EC_WORD_DROUGHT)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_SMARTNESS)] =
     {
         .text = gEasyChatWord_Smartness,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_DAMP),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_DAMP), EC_INDEX(EC_WORD_SERENE_GRACE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_SPEED_BOOST)] =
     {
         .text = gEasyChatWord_SpeedBoost,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_DARK),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_DARK), EC_INDEX(EC_WORD_ICE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_COOL)] =
     {
         .text = gEasyChatWord_Cool,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_DRAGON),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_DRAGON), EC_INDEX(EC_WORD_ELECTRIC)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_COOLNESS)] =
     {
         .text = gEasyChatWord_Coolness,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_DRIZZLE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_DRIZZLE), EC_INDEX(EC_WORD_ILLUMINATE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_BATTLE_ARMOR)] =
     {
         .text = gEasyChatWord_BattleArmor,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_DROUGHT),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_DROUGHT), EC_INDEX(EC_WORD_PRESSURE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_CUTE)] =
     {
         .text = gEasyChatWord_Cute,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_EARLY_BIRD),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_EARLY_BIRD), EC_INDEX(EC_WORD_SHED_SKIN)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_CUTENESS)] =
     {
         .text = gEasyChatWord_Cuteness,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_EFFECT_SPORE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_EFFECT_SPORE), EC_INDEX(EC_WORD_COMPOUNDEYES)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_STURDY)] =
     {
         .text = gEasyChatWord_Sturdy,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_ELECTRIC),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_ELECTRIC), EC_INDEX(EC_WORD_TRACE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_SUCTION_CUPS)] =
     {
         .text = gEasyChatWord_SuctionCups,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_FIGHTING),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_FIGHTING), EC_INDEX(EC_WORD_COLOR)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_GRASS)] =
     {
         .text = gEasyChatWord_Grass,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_FIRE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_FIRE), EC_INDEX(EC_WORD_COLOR_CHANGE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_CLEAR_BODY)] =
     {
         .text = gEasyChatWord_ClearBody,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_FLAME_BODY),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_FLAME_BODY), EC_INDEX(EC_WORD_DAMP)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_TORRENT)] =
     {
         .text = gEasyChatWord_Torrent,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_FLASH_FIRE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_FLASH_FIRE), EC_INDEX(EC_WORD_FIRE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_GHOST)] =
     {
         .text = gEasyChatWord_Ghost,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_FLYING),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_FLYING), EC_INDEX(EC_WORD_FLASH_FIRE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_ICE)] =
     {
         .text = gEasyChatWord_Ice,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_FORECAST),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_FORECAST), EC_INDEX(EC_WORD_FLAME_BODY)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_GUTS)] =
     {
         .text = gEasyChatWord_Guts,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_GHOST),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_GHOST), EC_INDEX(EC_WORD_LIMBER)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_ROUGH_SKIN)] =
     {
         .text = gEasyChatWord_RoughSkin,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_GRASS),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_GRASS), EC_INDEX(EC_WORD_FLYING)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_SHELL_ARMOR)] =
     {
         .text = gEasyChatWord_ShellArmor,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_GROUND),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_GROUND), EC_INDEX(EC_WORD_EARLY_BIRD)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_NATURAL_CURE)] =
     {
         .text = gEasyChatWord_NaturalCure,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_GUTS),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_GUTS), EC_INDEX(EC_WORD_GHOST)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_DAMP)] =
     {
         .text = gEasyChatWord_Damp,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_HUGE_POWER),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_HUGE_POWER), EC_INDEX(EC_WORD_ROCK)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_GROUND)] =
     {
         .text = gEasyChatWord_Ground,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_HUSTLE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_HUSTLE), EC_INDEX(EC_WORD_POISON)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_LIMBER)] =
     {
         .text = gEasyChatWord_Limber,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_HYPER_CUTTER),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_HYPER_CUTTER), EC_INDEX(EC_WORD_POISON_POINT)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_MAGNET_PULL)] =
     {
         .text = gEasyChatWord_MagnetPull,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_ICE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_ICE), EC_INDEX(EC_WORD_BLAZE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_WHITE_SMOKE)] =
     {
         .text = gEasyChatWord_WhiteSmoke,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_ILLUMINATE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_ILLUMINATE), EC_INDEX(EC_WORD_WATER_ABSORB)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_SYNCHRONIZE)] =
     {
         .text = gEasyChatWord_Synchronize,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_IMMUNITY),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_IMMUNITY), EC_INDEX(EC_WORD_SWARM)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_OVERGROW)] =
     {
         .text = gEasyChatWord_Overgrow,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_INNER_FOCUS),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_INNER_FOCUS), EC_INDEX(EC_WORD_IMMUNITY)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_SWIFT_SWIM)] =
     {
         .text = gEasyChatWord_SwiftSwim,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_INSOMNIA),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_INSOMNIA), EC_INDEX(EC_WORD_NATURAL_CURE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_SAND_STREAM)] =
     {
         .text = gEasyChatWord_SandStream,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_INTIMIDATE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_INTIMIDATE), EC_INDEX(EC_WORD_INSOMNIA)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_SAND_VEIL)] =
     {
         .text = gEasyChatWord_SandVeil,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_KEEN_EYE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_KEEN_EYE), EC_INDEX(EC_WORD_BUG)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_KEEN_EYE)] =
     {
         .text = gEasyChatWord_KeenEye,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_LEVITATE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_LEVITATE), EC_INDEX(EC_WORD_FIGHTING)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_INNER_FOCUS)] =
     {
         .text = gEasyChatWord_InnerFocus,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_LIGHTNINGROD),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_LIGHTNINGROD), EC_INDEX(EC_WORD_BATTLE_ARMOR)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_STATIC)] =
     {
         .text = gEasyChatWord_Static,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_LIMBER),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_LIMBER), EC_INDEX(EC_WORD_AIR_LOCK)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_TYPE)] =
@@ -418,343 +418,343 @@ const struct EasyChatWordInfo gEasyChatGroup_Status[] = {
     [EC_INDEX(EC_WORD_TOUGH)] =
     {
         .text = gEasyChatWord_Tough,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_MAGMA_ARMOR),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_MAGMA_ARMOR), EC_INDEX(EC_WORD_SMART)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_TOUGHNESS)] =
     {
         .text = gEasyChatWord_Toughness,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_MAGNET_PULL),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_MAGNET_PULL), EC_INDEX(EC_WORD_SMARTNESS)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_SHED_SKIN)] =
     {
         .text = gEasyChatWord_ShedSkin,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_MARVEL_SCALE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_MARVEL_SCALE), EC_INDEX(EC_WORD_INNER_FOCUS)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_HUGE_POWER)] =
     {
         .text = gEasyChatWord_HugePower,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_MINUS),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_MINUS), EC_INDEX(EC_WORD_HUGE_POWER)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_VOLT_ABSORB)] =
     {
         .text = gEasyChatWord_VoltAbsorb,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_NATURAL_CURE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_NATURAL_CURE), EC_INDEX(EC_WORD_SOUNDPROOF)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_WATER_ABSORB)] =
     {
         .text = gEasyChatWord_WaterAbsorb,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_NORMAL),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_NORMAL), EC_INDEX(EC_WORD_MAGMA_ARMOR)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_ELECTRIC)] =
     {
         .text = gEasyChatWord_Electric,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_OBLIVIOUS),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_OBLIVIOUS), EC_INDEX(EC_WORD_MAGNET_PULL)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_FORECAST)] =
     {
         .text = gEasyChatWord_Forecast,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_OVERGROW),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_OVERGROW), EC_INDEX(EC_WORD_PURE_POWER)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_SERENE_GRACE)] =
     {
         .text = gEasyChatWord_SereneGrace,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_OWN_TEMPO),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_OWN_TEMPO), EC_INDEX(EC_WORD_MINUS)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_POISON)] =
     {
         .text = gEasyChatWord_Poison,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_PATTERN),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_PATTERN), EC_INDEX(EC_WORD_PICKUP)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_POISON_POINT)] =
     {
         .text = gEasyChatWord_PoisonPoint,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_PICKUP),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_PICKUP), EC_INDEX(EC_WORD_VITAL_SPIRIT)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_DRAGON)] =
     {
         .text = gEasyChatWord_Dragon,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_PKRS),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_PKRS), EC_INDEX(EC_WORD_PATTERN)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_TRACE)] =
     {
         .text = gEasyChatWord_Trace,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_PLUS),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_PLUS), EC_INDEX(EC_WORD_CLEAR_BODY)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_OBLIVIOUS)] =
     {
         .text = gEasyChatWord_Oblivious,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_POISON),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_POISON), EC_INDEX(EC_WORD_DRIZZLE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_TRUANT)] =
     {
         .text = gEasyChatWord_Truant,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_POISON_POINT),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_POISON_POINT), EC_INDEX(EC_WORD_NORMAL)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_RUN_AWAY)] =
     {
         .text = gEasyChatWord_RunAway,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_PRESSURE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_PRESSURE), EC_INDEX(EC_WORD_OVERGROW)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_STICKY_HOLD)] =
     {
         .text = gEasyChatWord_StickyHold,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_PSYCHIC),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_PSYCHIC), EC_INDEX(EC_WORD_MARVEL_SCALE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_CLOUD_NINE)] =
     {
         .text = gEasyChatWord_CloudNine,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_PURE_POWER),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_PURE_POWER), EC_INDEX(EC_WORD_SHELL_ARMOR)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_NORMAL)] =
     {
         .text = gEasyChatWord_Normal,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_RAIN_DISH),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_RAIN_DISH), EC_INDEX(EC_WORD_GRASS)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_STEEL)] =
     {
         .text = gEasyChatWord_Steel,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_ROCK),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_ROCK), EC_INDEX(EC_WORD_PLUS)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_ILLUMINATE)] =
     {
         .text = gEasyChatWord_Illuminate,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_ROCK_HEAD),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_ROCK_HEAD), EC_INDEX(EC_WORD_PKRS)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_EARLY_BIRD)] =
     {
         .text = gEasyChatWord_EarlyBird,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_ROUGH_SKIN),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_ROUGH_SKIN), EC_INDEX(EC_WORD_FORECAST)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_HUSTLE)] =
     {
         .text = gEasyChatWord_Hustle,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_RUN_AWAY),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_RUN_AWAY), EC_INDEX(EC_WORD_PSYCHIC)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_SHINE)] =
     {
         .text = gEasyChatWord_Shine,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_SAND_STREAM),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_SAND_STREAM), EC_INDEX(EC_WORD_SHIELD_DUST)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_FLYING)] =
     {
         .text = gEasyChatWord_Flying,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_SAND_VEIL),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_SAND_VEIL), EC_INDEX(EC_WORD_WHITE_SMOKE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_DROUGHT)] =
     {
         .text = gEasyChatWord_Drought,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_SERENE_GRACE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_SERENE_GRACE), EC_INDEX(EC_WORD_ROUGH_SKIN)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_LIGHTNINGROD)] =
     {
         .text = gEasyChatWord_Lightningrod,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_SHADOW_TAG),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_SHADOW_TAG), EC_INDEX(EC_WORD_RAIN_DISH)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_COMPOUNDEYES)] =
     {
         .text = gEasyChatWord_Compoundeyes,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_SHED_SKIN),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_SHED_SKIN), EC_INDEX(EC_WORD_STURDY)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_MARVEL_SCALE)] =
     {
         .text = gEasyChatWord_MarvelScale,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_SHELL_ARMOR),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_SHELL_ARMOR), EC_INDEX(EC_WORD_SAND_VEIL)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_WONDER_GUARD)] =
     {
         .text = gEasyChatWord_WonderGuard,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_SHIELD_DUST),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_SHIELD_DUST), EC_INDEX(EC_WORD_SAND_STREAM)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_INSOMNIA)] =
     {
         .text = gEasyChatWord_Insomnia,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_SHINE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_SHINE), EC_INDEX(EC_WORD_SUCTION_CUPS)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_LEVITATE)] =
     {
         .text = gEasyChatWord_Levitate,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_SMART),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_SMART), EC_INDEX(EC_WORD_SHINE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_PLUS)] =
     {
         .text = gEasyChatWord_Plus,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_SMARTNESS),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_SMARTNESS), EC_INDEX(EC_WORD_HYPER_CUTTER)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_PRESSURE)] =
     {
         .text = gEasyChatWord_Pressure,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_SOUNDPROOF),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_SOUNDPROOF), EC_INDEX(EC_WORD_TRUANT)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_LIQUID_OOZE)] =
     {
         .text = gEasyChatWord_LiquidOoze,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_SPEED_BOOST),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_SPEED_BOOST), EC_INDEX(EC_WORD_BEAUTIFUL)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_COLOR_CHANGE)] =
     {
         .text = gEasyChatWord_ColorChange,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_STATIC),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_STATIC), EC_INDEX(EC_WORD_BEAUTY)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_SOUNDPROOF)] =
     {
         .text = gEasyChatWord_Soundproof,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_STEEL),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_STEEL), EC_INDEX(EC_WORD_LEVITATE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_EFFECT_SPORE)] =
     {
         .text = gEasyChatWord_EffectSpore,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_STENCH),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_STENCH), EC_INDEX(EC_WORD_THICK_FAT)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_PKRS)] =
     {
         .text = gEasyChatWord_Pkrs,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_STICKY_HOLD),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_STICKY_HOLD), EC_INDEX(EC_WORD_EFFECT_SPORE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_FIRE)] =
     {
         .text = gEasyChatWord_Fire,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_STURDY),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_STURDY), EC_INDEX(EC_WORD_STEEL)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_FLAME_BODY)] =
     {
         .text = gEasyChatWord_FlameBody,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_SUCTION_CUPS),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_SUCTION_CUPS), EC_INDEX(EC_WORD_TOUGH)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_MINUS)] =
     {
         .text = gEasyChatWord_Minus,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_SWARM),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_SWARM), EC_INDEX(EC_WORD_TOUGHNESS)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_OWN_TEMPO)] =
     {
         .text = gEasyChatWord_OwnTempo,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_SWIFT_SWIM),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_SWIFT_SWIM), EC_INDEX(EC_WORD_STATIC)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_MAGMA_ARMOR)] =
     {
         .text = gEasyChatWord_MagmaArmor,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_SYNCHRONIZE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_SYNCHRONIZE), EC_INDEX(EC_WORD_ROCK_HEAD)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_WATER)] =
     {
         .text = gEasyChatWord_Water,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_THICK_FAT),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_THICK_FAT), EC_INDEX(EC_WORD_TORRENT)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_WATER_VEIL)] =
     {
         .text = gEasyChatWord_WaterVeil,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_TORRENT),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_TORRENT), EC_INDEX(EC_WORD_SYNCHRONIZE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_BUG)] =
     {
         .text = gEasyChatWord_Bug,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_TOUGH),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_TOUGH), EC_INDEX(EC_WORD_OWN_TEMPO)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_SWARM)] =
     {
         .text = gEasyChatWord_Swarm,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_TOUGHNESS),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_TOUGHNESS), EC_INDEX(EC_WORD_SPEED_BOOST)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_CUTE_CHARM)] =
     {
         .text = gEasyChatWord_CuteCharm,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_TRACE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_TRACE), EC_INDEX(EC_WORD_TYPE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_IMMUNITY)] =
     {
         .text = gEasyChatWord_Immunity,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_TRUANT),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_TRUANT), EC_INDEX(EC_WORD_HUSTLE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_BLAZE)] =
     {
         .text = gEasyChatWord_Blaze,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_TYPE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_TYPE), EC_INDEX(EC_WORD_DARK)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_PICKUP)] =
     {
         .text = gEasyChatWord_Pickup,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_VITAL_SPIRIT),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_VITAL_SPIRIT), EC_INDEX(EC_WORD_VOLT_ABSORB)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_PATTERN)] =
     {
         .text = gEasyChatWord_Pattern,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_VOLT_ABSORB),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_VOLT_ABSORB), EC_INDEX(EC_WORD_WATER)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_FLASH_FIRE)] =
     {
         .text = gEasyChatWord_FlashFire,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_WATER),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_WATER), EC_INDEX(EC_WORD_SWIFT_SWIM)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_VITAL_SPIRIT)] =
     {
         .text = gEasyChatWord_VitalSpirit,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_WATER_ABSORB),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_WATER_ABSORB), EC_INDEX(EC_WORD_SHADOW_TAG)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_CHLOROPHYLL)] =
     {
         .text = gEasyChatWord_Chlorophyll,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_WATER_VEIL),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_WATER_VEIL), EC_INDEX(EC_WORD_STICKY_HOLD)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_PURE_POWER)] =
     {
         .text = gEasyChatWord_PurePower,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_WHITE_SMOKE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_WHITE_SMOKE), EC_INDEX(EC_WORD_CLOUD_NINE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_SHIELD_DUST)] =

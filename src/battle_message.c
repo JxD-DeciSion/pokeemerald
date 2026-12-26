@@ -1325,7 +1325,7 @@ static const u8 sText_ApostropheS[] = _("'s");
 
 // For displaying names of invalid moves.
 // This is large enough that the text for TYPE_ELECTRIC will exceed TEXT_BUFF_ARRAY_COUNT.
-static const u8 sATypeMove_Table[NUMBER_OF_MON_TYPES][17] =
+static const u8 sATypeMove_Table[NUMBER_OF_MON_TYPES][BY_LANGUAGE(17, 22)] =
 {
     [TYPE_NORMAL]   = _("a NORMAL move"),
     [TYPE_FIGHTING] = _("a FIGHTING move"),
@@ -2283,6 +2283,25 @@ static const u8 *TryGetStatusString(u8 *src)
     return NULL;
 }
 
+// In German "Wild" and "Foe" follow the name: "ZIGZACHS (Wild)".
+#if GERMAN
+#define HANDLE_NICKNAME_STRING_CASE(battler, monIndex)                  \
+    if (GetBattlerSide(battler) != B_SIDE_PLAYER)                       \
+    {                                                                   \
+        GetMonData(&gEnemyParty[monIndex], MON_DATA_NICKNAME, text);    \
+        StringGet_Nickname(text);                                       \
+        if (gBattleTypeFlags & BATTLE_TYPE_TRAINER)                     \
+            StringAppend(text, sText_FoePkmnPrefix);                    \
+        else                                                            \
+            StringAppend(text, sText_WildPkmnPrefix);                   \
+    }                                                                   \
+    else                                                                \
+    {                                                                   \
+        GetMonData(&gPlayerParty[monIndex], MON_DATA_NICKNAME, text);   \
+        StringGet_Nickname(text);                                       \
+    }                                                                   \
+    toCpy = text;
+#else
 #define HANDLE_NICKNAME_STRING_CASE(battler, monIndex)                \
     if (GetBattlerSide(battler) != B_SIDE_PLAYER)                     \
     {                                                                   \
@@ -2304,6 +2323,7 @@ static const u8 *TryGetStatusString(u8 *src)
     }                                                                   \
     StringGet_Nickname(text);                                           \
     toCpy = text;
+#endif
 
 // Ensure the defined length for an item name can contain the full defined length of a berry name.
 // This ensures that custom Enigma Berry names will fit in the text buffer at the top of BattleStringExpandPlaceholders.
@@ -2777,6 +2797,11 @@ static void ExpandBattleTextBuffPlaceholders(const u8 *src, u8 *dst)
             hword = T1_READ_16(&src[srcID + 1]);
             StringAppend(dst, gBattleStringsTable[hword - BATTLESTRINGS_TABLE_START]);
             srcID += 3;
+#if GERMAN
+            // "sharply" and "harshly" contain the verb ("steigt stark!"), so skip the one that follows.
+            if (hword == STRINGID_STATSHARPLY || hword == STRINGID_STATHARSHLY)
+                srcID += 3;
+#endif
             break;
         case B_BUFF_NUMBER: // int to string
             switch (src[srcID + 1])
@@ -2809,15 +2834,26 @@ static void ExpandBattleTextBuffPlaceholders(const u8 *src, u8 *dst)
             }
             else
             {
+#if !GERMAN
                 if (gBattleTypeFlags & BATTLE_TYPE_TRAINER)
                     StringAppend(dst, sText_FoePkmnPrefix);
                 else
                     StringAppend(dst, sText_WildPkmnPrefix);
 
+#endif
                 GetMonData(&gEnemyParty[src[srcID + 2]], MON_DATA_NICKNAME, nickname);
             }
             StringGet_Nickname(nickname);
             StringAppend(dst, nickname);
+#if GERMAN
+            if (GetBattlerSide(src[srcID + 1]) != B_SIDE_PLAYER)
+            {
+                if (gBattleTypeFlags & BATTLE_TYPE_TRAINER)
+                    StringAppend(dst, sText_FoePkmnPrefix);
+                else
+                    StringAppend(dst, sText_WildPkmnPrefix);
+            }
+#endif
             srcID += 3;
             break;
         case B_BUFF_STAT: // stats

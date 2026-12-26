@@ -2989,12 +2989,12 @@ static void CreateInterfaceSprites(u8 page)
             digitNum = (sPokedexView->ownCount % 100) % 10;
             StartSpriteAnim(&gSprites[spriteId], digitNum);
         }
-        spriteId = CreateSprite(&sDexListStartMenuCursorSpriteTemplate, 136, 96, 1);
+        spriteId = CreateSprite(&sDexListStartMenuCursorSpriteTemplate, BY_LANGUAGE(136, 144), 96, 1);
         gSprites[spriteId].invisible = TRUE;
     }
     else // PAGE_SEARCH_RESULTS
     {
-        spriteId = CreateSprite(&sDexListStartMenuCursorSpriteTemplate, 136, 80, 1);
+        spriteId = CreateSprite(&sDexListStartMenuCursorSpriteTemplate, BY_LANGUAGE(136, 144), 80, 1);
         gSprites[spriteId].invisible = TRUE;
     }
 }
@@ -4136,13 +4136,13 @@ static void PrintMonInfo(u32 num, u32 value, u32 owned, u32 newEntry)
     PrintInfoScreenText(gText_WTWeight, 0x60, 0x49);
     if (owned)
     {
-        PrintMonHeight(gPokedexEntries[num].height, 0x81, 0x39);
-        PrintMonWeight(gPokedexEntries[num].weight, 0x81, 0x49);
+        PrintMonHeight(gPokedexEntries[num].height, BY_LANGUAGE(0x81, 0x90), 0x39);
+        PrintMonWeight(gPokedexEntries[num].weight, BY_LANGUAGE(0x81, 0x90), 0x49);
     }
     else
     {
-        PrintInfoScreenText(gText_UnkHeight, 0x81, 0x39);
-        PrintInfoScreenText(gText_UnkWeight, 0x81, 0x49);
+        PrintInfoScreenText(gText_UnkHeight, BY_LANGUAGE(0x81, 0x90), 0x39);
+        PrintInfoScreenText(gText_UnkWeight, BY_LANGUAGE(0x81, 0x90), 0x49);
     }
     if (owned)
         description = gPokedexEntries[num].description;
@@ -4151,6 +4151,19 @@ static void PrintMonInfo(u32 num, u32 value, u32 owned, u32 newEntry)
     PrintInfoScreenText(description, GetStringCenterAlignXOffset(FONT_NORMAL, description, DISPLAY_WIDTH), 95);
 }
 
+#ifdef UNITS_METRIC
+static void PrintMonHeight(u16 height, u8 left, u8 top)
+{
+    PrintInfoScreenText(gText_EmptyHeight, left, top);
+    PrintDecimalNum(WIN_INFO, height, left, top);
+}
+
+static void PrintMonWeight(u16 weight, u8 left, u8 top)
+{
+    PrintInfoScreenText(gText_EmptyWeight, left, top);
+    PrintDecimalNum(WIN_INFO, weight, left, top);
+}
+#else
 static void PrintMonHeight(u16 height, u8 left, u8 top)
 {
     u8 buffer[16];
@@ -4241,6 +4254,7 @@ static void PrintMonWeight(u16 weight, u8 left, u8 top)
     buffer[i++] = EOS;
     PrintInfoScreenText(buffer, left, top);
 }
+#endif
 
 const u8 *GetPokedexCategoryName(u16 dexNum) // unused
 {
