@@ -31,7 +31,7 @@ enum {
 void OpenRngMenu(void);       // From the overworld, while the player can move
 void CB2_InitRngIdMenu(void); // From the main menu, returns there
 
-void CB2_InitRngModeMenu(void); // Before a new game, continues with it or returns to the main menu
+void CB2_InitRngModeMenu(void); // Before a new game, continues with the Nuzlocke menu or returns to the main menu
 
 // From the RNG menu to finding and entering the SID in normal mode, and back
 void RngSidMenu_Open(u8 taskId);
