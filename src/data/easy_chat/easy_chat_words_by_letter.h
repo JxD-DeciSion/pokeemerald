@@ -2,6 +2,9 @@
 
 #define DOUBLE_SPECIES_NAME EC_EMPTY_WORD, 2,
 
+#if GERMAN
+#include "easy_chat_words_by_letter_german.h"
+#else
 const u16 gEasyChatWordsByLetter_Others[] = {
     EC_WORD_EXCL,
     EC_WORD_EXCL_EXCL,
@@ -1965,6 +1968,7 @@ const u16 gEasyChatWordsByLetter_Z[] = {
     EC_POKEMON(ZUBAT),
     EC_POKEMON_NATIONAL(ZUBAT),
 };
+#endif
 
 const u16 gEasyChatWordsByLetter_UnusedJapaneseHi[] = {
     EC_POKEMON_NATIONAL(CLEFFA),

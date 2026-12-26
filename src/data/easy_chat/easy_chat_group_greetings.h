@@ -45,85 +45,85 @@ const struct EasyChatWordInfo gEasyChatGroup_Greetings[] = {
     [EC_INDEX(EC_WORD_THANKS)] =
     {
         .text = gEasyChatWord_Thanks,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_APOLOGIZE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_APOLOGIZE), EC_INDEX(EC_WORD_COME_OVER)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_YES)] =
     {
         .text = gEasyChatWord_Yes,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_APPRECIATE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_APPRECIATE), EC_INDEX(EC_WORD_OI)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_HERE_GOES)] =
     {
         .text = gEasyChatWord_HereGoes,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_BYE_BYE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_BYE_BYE), EC_INDEX(EC_WORD_MEET_YOU)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_HERE_I_COME)] =
     {
         .text = gEasyChatWord_HereICome,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_COME_OVER),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_COME_OVER), EC_INDEX(EC_WORD_SEE_YA)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_HERE_IT_IS)] =
     {
         .text = gEasyChatWord_HereItIs,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_CONGRATS),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_CONGRATS), EC_INDEX(EC_WORD_THANKS)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_YEAH)] =
     {
         .text = gEasyChatWord_Yeah,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_COUNT_ON),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_COUNT_ON), EC_INDEX(EC_WORD_THANK_YOU)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_WELCOME)] =
     {
         .text = gEasyChatWord_Welcome,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_EXCUSE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_EXCUSE), EC_INDEX(EC_WORD_EXCUSE_ME)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_OI)] =
     {
         .text = gEasyChatWord_Oi,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_EXCUSE_ME),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_EXCUSE_ME), EC_INDEX(EC_WORD_SMELL)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_HOW_DO)] =
     {
         .text = gEasyChatWord_HowDo,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_FORGIVE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_FORGIVE), EC_INDEX(EC_WORD_GIVE_ME)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_CONGRATS)] =
     {
         .text = gEasyChatWord_Congrats,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_GIVE_ME),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_GIVE_ME), EC_INDEX(EC_WORD_CONGRATS)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_GIVE_ME)] =
     {
         .text = gEasyChatWord_GiveMe,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_GO_AHEAD),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_GO_AHEAD), EC_INDEX(EC_WORD_HELLO)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_SORRY)] =
     {
         .text = gEasyChatWord_Sorry,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_GOOD_BYE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_GOOD_BYE), EC_INDEX(EC_WORD_HEY)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_APOLOGIZE)] =
     {
         .text = gEasyChatWord_Apologize,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_HELLO),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_HELLO), EC_INDEX(EC_WORD_HEY_THERE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_FORGIVE)] =
     {
         .text = gEasyChatWord_Forgive,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_HERE_GOES),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_HERE_GOES), EC_INDEX(EC_WORD_HEY_QUES)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_HEY_THERE)] =
@@ -141,157 +141,157 @@ const struct EasyChatWordInfo gEasyChatGroup_Greetings[] = {
     [EC_INDEX(EC_WORD_GOOD_BYE)] =
     {
         .text = gEasyChatWord_GoodBye,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_HEY),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_HEY), EC_INDEX(EC_WORD_HERE_GOES)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_THANK_YOU)] =
     {
         .text = gEasyChatWord_ThankYou,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_HEY_THERE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_HEY_THERE), EC_INDEX(EC_WORD_LISTENING)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_I_VE_ARRIVED)] =
     {
         .text = gEasyChatWord_IveArrived,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_HEY_QUES),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_HEY_QUES), EC_INDEX(EC_WORD_HOO_HAH)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_PARDON)] =
     {
         .text = gEasyChatWord_Pardon,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_HI),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_HI), EC_INDEX(EC_WORD_I_VE_ARRIVED)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_EXCUSE)] =
     {
         .text = gEasyChatWord_Excuse,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_HOO_HAH),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_HOO_HAH), EC_INDEX(EC_WORD_YES)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_SEE_YA)] =
     {
         .text = gEasyChatWord_SeeYa,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_HOW_DO),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_HOW_DO), EC_INDEX(EC_WORD_YO)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_EXCUSE_ME)] =
     {
         .text = gEasyChatWord_ExcuseMe,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_HUH_QUES),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_HUH_QUES), EC_INDEX(EC_WORD_YAHOO)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_WELL_THEN)] =
     {
         .text = gEasyChatWord_WellThen,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_I_VE_ARRIVED),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_I_VE_ARRIVED), EC_INDEX(EC_WORD_NO)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_GO_AHEAD)] =
     {
         .text = gEasyChatWord_GoAhead,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_LISTENING),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_LISTENING), EC_INDEX(EC_WORD_WELL_THEN)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_APPRECIATE)] =
     {
         .text = gEasyChatWord_Appreciate,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_MEET_YOU),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_MEET_YOU), EC_INDEX(EC_WORD_PARDON)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_HEY_QUES)] =
     {
         .text = gEasyChatWord_HeyQues,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_NO),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_NO), EC_INDEX(EC_WORD_APPRECIATE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_WHAT_S_UP_QUES)] =
     {
         .text = gEasyChatWord_WhatsUpQues,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_OI),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_OI), EC_INDEX(EC_WORD_FORGIVE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_HUH_QUES)] =
     {
         .text = gEasyChatWord_HuhQues,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_PARDON),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_PARDON), EC_INDEX(EC_WORD_SORRY)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_NO)] =
     {
         .text = gEasyChatWord_No,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_SEE_YA),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_SEE_YA), EC_INDEX(EC_WORD_HI)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_HI)] =
     {
         .text = gEasyChatWord_Hi,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_SMELL),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_SMELL), EC_INDEX(EC_WORD_EXCUSE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_YEAH_YEAH)] =
     {
         .text = gEasyChatWord_YeahYeah,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_SORRY),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_SORRY), EC_INDEX(EC_WORD_BYE_BYE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_BYE_BYE)] =
     {
         .text = gEasyChatWord_ByeBye,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_THANK_YOU),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_THANK_YOU), EC_INDEX(EC_WORD_GOOD_BYE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_MEET_YOU)] =
     {
         .text = gEasyChatWord_MeetYou,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_THANKS),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_THANKS), EC_INDEX(EC_WORD_APOLOGIZE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_HEY)] =
     {
         .text = gEasyChatWord_Hey,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_WELCOME),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_WELCOME), EC_INDEX(EC_WORD_WHAT_S_UP_QUES)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_SMELL)] =
     {
         .text = gEasyChatWord_Smell,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_WELL_THEN),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_WELL_THEN), EC_INDEX(EC_WORD_GO_AHEAD)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_LISTENING)] =
     {
         .text = gEasyChatWord_Listening,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_WHAT_S_UP_QUES),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_WHAT_S_UP_QUES), EC_INDEX(EC_WORD_HOW_DO)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_HOO_HAH)] =
     {
         .text = gEasyChatWord_HooHah,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_YAHOO),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_YAHOO), EC_INDEX(EC_WORD_HUH_QUES)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_YAHOO)] =
     {
         .text = gEasyChatWord_Yahoo,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_YEAH),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_YEAH), EC_INDEX(EC_WORD_WELCOME)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_YO)] =
     {
         .text = gEasyChatWord_Yo,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_YEAH_YEAH),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_YEAH_YEAH), EC_INDEX(EC_WORD_YEAH)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_COME_OVER)] =
     {
         .text = gEasyChatWord_ComeOver,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_YES),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_YES), EC_INDEX(EC_WORD_YEAH_YEAH)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_COUNT_ON)] =
     {
         .text = gEasyChatWord_CountOn,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_YO),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_YO), EC_INDEX(EC_WORD_COUNT_ON)),
         .enabled = TRUE,
     },
 };

@@ -876,8 +876,8 @@ static void CreateMatchCallList(void)
     template.count = GetNumberRegistered();
     template.itemSize = sizeof(struct PokenavListItem);
     template.startIndex = 0;
-    template.item_X = 13;
-    template.windowWidth = 16;
+    template.item_X = BY_LANGUAGE(13, 12);
+    template.windowWidth = BY_LANGUAGE(16, 17);
     template.listTop = 1;
     template.maxShowed = 8;
     template.fillValue = 3;
