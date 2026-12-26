@@ -1,10 +1,17 @@
 #include "global.h"
+#include "battle.h"
+#include "battle_main.h"
 #include "comfort.h"
+#include "data.h"
 #include "event_data.h"
 #include "item.h"
 #include "party_menu.h"
+#include "pokedex.h"
 #include "pokemon.h"
+#include "constants/abilities.h"
+#include "constants/battle_move_effects.h"
 #include "constants/items.h"
+#include "constants/moves.h"
 
 bool32 Comfort_IsOn(enum ComfortOption option)
 {
@@ -26,6 +33,100 @@ bool32 Comfort_CanUseUntaughtHm(struct Pokemon *mon, u16 move)
             return CheckBagHasItem(itemId, 1) && CanMonLearnTMHM(mon, itemId - ITEM_TM01);
     }
     return FALSE;
+}
+
+#define EFFECT_UNKNOWN 0xFF
+
+// In quarters of the normal damage. Only uses what the player can know: Abilities
+// count if all Pokémon of the species have them. Not for moves without a fixed type
+static u32 GetMoveEffect(u16 move, u8 target)
+{
+    u8 type = gBattleMoves[move].type;
+    u8 *types = gBattleMons[target].types;
+    const u8 *abilities = gSpeciesInfo[gBattleMons[target].species].abilities;
+    u32 multiplier = 4;
+    u32 i;
+
+    if (abilities[0] == ABILITY_LEVITATE && (abilities[1] == ABILITY_NONE || abilities[1] == ABILITY_LEVITATE)
+     && type == TYPE_GROUND)
+        return 0;
+
+    for (i = 0; TYPE_EFFECT_ATK_TYPE(i) != TYPE_ENDTABLE; i += 3)
+    {
+        if (TYPE_EFFECT_ATK_TYPE(i) == TYPE_FORESIGHT)
+        {
+            // The immunities of Ghost follow
+            if (gBattleMons[target].status2 & STATUS2_FORESIGHT)
+                break;
+            continue;
+        }
+        if (TYPE_EFFECT_ATK_TYPE(i) != type)
+            continue;
+        if (TYPE_EFFECT_DEF_TYPE(i) == types[0])
+            multiplier = multiplier * TYPE_EFFECT_MULTIPLIER(i) / TYPE_MUL_NORMAL;
+        if (TYPE_EFFECT_DEF_TYPE(i) == types[1] && types[0] != types[1])
+            multiplier = multiplier * TYPE_EFFECT_MULTIPLIER(i) / TYPE_MUL_NORMAL;
+    }
+
+    if (abilities[0] == ABILITY_WONDER_GUARD && multiplier <= 4)
+        return 0;
+
+    switch (gBattleMoves[move].effect)
+    {
+    // The damage doesn't depend on the type, but it can still have no effect
+    case EFFECT_BIDE:
+    case EFFECT_OHKO:
+    case EFFECT_SUPER_FANG:
+    case EFFECT_DRAGON_RAGE:
+    case EFFECT_LEVEL_DAMAGE:
+    case EFFECT_PSYWAVE:
+    case EFFECT_COUNTER:
+    case EFFECT_MIRROR_COAT:
+    case EFFECT_SONICBOOM:
+    case EFFECT_ENDEAVOR:
+        return (multiplier == 0) ? 0 : EFFECT_UNKNOWN;
+    case EFFECT_HIDDEN_POWER:
+    case EFFECT_WEATHER_BALL:
+    case EFFECT_FUTURE_SIGHT:
+    case EFFECT_BEAT_UP:
+        return EFFECT_UNKNOWN;
+    }
+    return multiplier;
+}
+
+// How effective the move is against a Pokémon whose species the player has caught, or NULL
+const u8 *Comfort_GetMoveEffectText(u16 move, u8 target)
+{
+    static const u8 sText_NoEffect[] = _("×0");
+    static const u8 sText_Quarter[] = _("×0.25");
+    static const u8 sText_Half[] = _("×0.5");
+    static const u8 sText_Normal[] = _("×1");
+    static const u8 sText_Double[] = _("×2");
+    static const u8 sText_Quadruple[] = _("×4");
+
+    if (!Comfort_IsOn(COMFORT_MOVE_EFFECT)
+     || move == MOVE_NONE
+     || gBattleMoves[move].power == 0
+     || !GetSetPokedexFlag(SpeciesToNationalPokedexNum(gBattleMons[target].species), FLAG_GET_CAUGHT))
+        return NULL;
+
+    switch (GetMoveEffect(move, target))
+    {
+    case 0:
+        return sText_NoEffect;
+    case 1:
+        return sText_Quarter;
+    case 2:
+        return sText_Half;
+    case 4:
+        return sText_Normal;
+    case 8:
+        return sText_Double;
+    case 16:
+        return sText_Quadruple;
+    default:
+        return NULL;
+    }
 }
 
 void Comfort_SetLastRepel(u16 itemId)
