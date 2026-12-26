@@ -5,6 +5,7 @@
 #include "rng_id.h"
 #include "rng_search.h"
 #include "rng_timer.h"
+#include "rtc.h"
 
 // Tells the target from whatever is in EWRAM after turning on the game
 #define TARGET_MAGIC 0x44494E52
@@ -98,8 +99,36 @@ void RngId_ResetEwram(void)
 bool32 RngId_IsEasyMode(void)
 {
     if (sChosenMode != 0)
-        return sChosenMode == RNG_MODE_EASY + 1;
-    return gSaveBlock1Ptr->rngTarget.mode == RNG_MODE_EASY;
+        return sChosenMode != RNG_MODE_NORMAL + 1;
+    return gSaveBlock1Ptr->rngTarget.mode != RNG_MODE_NORMAL;
+}
+
+bool32 RngId_IsClockMode(void)
+{
+    return gSaveBlock1Ptr->rngTarget.mode == RNG_MODE_CLOCK;
+}
+
+void RngId_SetClockMode(bool32 enabled)
+{
+    if (gSaveBlock1Ptr->rngTarget.mode != RNG_MODE_NORMAL)
+        gSaveBlock1Ptr->rngTarget.mode = enabled ? RNG_MODE_CLOCK : RNG_MODE_EASY;
+}
+
+void RngId_SeedFromClock(void)
+{
+    struct SiiRtcInfo rtc;
+    u32 seconds;
+
+    if (!RngId_IsClockMode())
+        return;
+
+    RtcGetInfo(&rtc);
+    seconds = RtcGetDayCount(&rtc) * HOURS_PER_DAY;
+    seconds = (seconds + ConvertBcdToBinary(rtc.hour)) * MINUTES_PER_HOUR;
+    seconds = (seconds + ConvertBcdToBinary(rtc.minute)) * SECONDS_PER_MINUTE;
+    seconds += ConvertBcdToBinary(rtc.second);
+    // The seed has 16 bits like in the original, so that other RNG tools can be used with it
+    SeedRng(HIHALF(seconds) ^ LOHALF(seconds));
 }
 
 bool32 RngId_IsKnown(void)
@@ -444,11 +473,14 @@ void RngId_StartSpeech(u16 tid)
 void RngId_FinishNewGame(void)
 {
     sStage = STAGE_DONE;
-    gSaveBlock1Ptr->rngTarget.mode = RngId_IsEasyMode() ? RNG_MODE_EASY : RNG_MODE_NORMAL;
+    gSaveBlock1Ptr->rngTarget.mode = (sChosenMode != 0) ? sChosenMode - 1 : RNG_MODE_EASY;
     sChosenMode = 0;
     RngTimer_CopyToSave();
     if (sTarget.kept.hasSettings)
+    {
         gSaveBlock1Ptr->rngTarget.settings = sTarget.kept.settings;
+        gSaveBlock1Ptr->rngTarget.filterExtra = sTarget.kept.filterExtra;
+    }
 }
 
 bool32 RngId_IsAimingForSid(void)

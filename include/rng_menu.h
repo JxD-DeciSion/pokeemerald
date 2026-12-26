@@ -33,7 +33,7 @@ void CB2_InitRngIdMenu(void); // From the main menu, returns there
 
 void CB2_InitRngModeMenu(void); // Before a new game, continues with it or returns to the main menu
 
-// From the RNG menu to finding and entering the SID in normal mode, and back
+// From the page with everything else to finding and entering the SID in normal mode, and back
 void RngSidMenu_Open(u8 taskId);
 void RngMenu_ReturnToFilters(u8 taskId);
 

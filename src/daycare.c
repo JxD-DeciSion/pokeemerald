@@ -840,6 +840,21 @@ static u16 DetermineEggSpeciesAndParentSlots(struct DayCare *daycare, u8 *parent
     return eggSpecies;
 }
 
+// The species of an Egg with the given personality
+u16 GetDaycareEggSpecies(u32 personality)
+{
+    struct DayCare *daycare = &gSaveBlock1Ptr->daycare;
+    u32 currentPersonality = daycare->offspringPersonality;
+    u8 parentSlots[DAYCARE_MON_COUNT];
+    u16 species;
+
+    daycare->offspringPersonality = personality;
+    species = DetermineEggSpeciesAndParentSlots(daycare, parentSlots);
+    AlterEggSpeciesWithIncenseItem(&species, daycare);
+    daycare->offspringPersonality = currentPersonality;
+    return species;
+}
+
 static void _GiveEggFromDaycare(struct DayCare *daycare)
 {
     struct Pokemon egg;

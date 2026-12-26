@@ -9,8 +9,12 @@
 struct Pokemon;
 
 // Used like an RNG_TYPE, but not for a Pokémon
-#define RNG_HIT_TID (RNG_TYPE_COUNT + 0)
-#define RNG_HIT_SID (RNG_TYPE_COUNT + 1)
+#define RNG_HIT_TID     (RNG_TYPE_COUNT + 0)
+#define RNG_HIT_SID     (RNG_TYPE_COUNT + 1)
+#define RNG_HIT_BALL    (RNG_TYPE_COUNT + 2) // These are in the order of RNG_BATTLE_KIND
+#define RNG_HIT_PICKUP  (RNG_TYPE_COUNT + 3)
+#define RNG_HIT_POKERUS (RNG_TYPE_COUNT + 4)
+#define RNG_HIT_COUNT   (RNG_TYPE_COUNT + 5)
 
 // Number of Random() calls needed to get from seed 0 to the given RNG state.
 u32 RngHud_StateToAdvances(u32 state);
@@ -20,6 +24,12 @@ u32 RngHud_GetAdvances(void);
 
 // The RNG state after a number of advances from the seed
 u32 RngHud_AdvancesToState(u32 seed, u32 advances);
+
+// At the last press of A
+u32 RngHud_GetPressAdvances(void);
+
+// Changes the RNG to what it will be at that number of advances, without waiting for it
+void RngHud_SkipTo(u32 advances);
 
 // How far the advances are ahead of the VBlank counter, which is the other half of an Egg's personality.
 u32 RngHud_GetEggDifference(void);

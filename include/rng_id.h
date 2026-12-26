@@ -28,6 +28,20 @@ struct RngIdResult
 // Resets EWRAM without the filter and the target, so that they are still there for the next attempt
 void RngId_ResetEwram(void);
 
+// One of the last hits
+struct RngLogEntry
+{
+    u32 advances;
+    s16 offset;        // From the target
+    u16 species;       // Or SPECIES_NONE
+    u8 type;           // RNG_TYPE or RNG_HIT
+    u8 nature;
+    bool8 isShiny;
+    bool8 hasTarget;
+};
+
+#define RNG_LOG_SIZE 8
+
 // What was learned from earlier attempts is kept too, because the save file might not have it yet
 struct RngKept
 {
@@ -37,6 +51,15 @@ struct RngKept
     bool8 hasReaction; // And the signals
     bool8 hasSettings;
     struct RngSettings settings;
+    struct RngFilterExtra filterExtra;
+    u32 listOwner;     // Trainer ID of the save file that the list belongs to
+    struct RngTargetList list;
+    struct RngLogEntry log[RNG_LOG_SIZE]; // The latest first
+    u8 logCount;
+    u8 battleTool;     // RNG_BATTLE
+    u16 ball;
+    u16 pickupItem;    // Or ITEM_NONE for any
+    u16 battleDelays[RNG_BATTLE_DELAY_COUNT];
     u32 sidOwner;      // Trainer ID of the save file that the rest belongs to
     struct RngSidSearch sidSearch;
     u16 enteredSid;
@@ -65,7 +88,10 @@ bool32 RngId_IsTargetSet(void);
 bool32 RngId_IsTargetVisible(void);
 
 // The Trainer ID (SID in the upper half) as far as the player is meant to know it
-bool32 RngId_IsEasyMode(void);
+bool32 RngId_IsEasyMode(void); // Or clock mode, which is easy too
+bool32 RngId_IsClockMode(void);
+void RngId_SetClockMode(bool32 enabled); // Not in normal mode
+void RngId_SeedFromClock(void);          // In clock mode, when continuing the game
 bool32 RngId_IsKnown(void);
 u32 RngId_GetKnown(void);
 bool32 RngId_IsKnownShiny(u32 personality);

@@ -27,8 +27,6 @@ extern const u8 EventScript_RepelWoreOff[];
 
 #define MAX_ENCOUNTER_RATE 2880
 
-#define NUM_FEEBAS_SPOTS 6
-
 // Number of accessible fishing spots in each section of Route 119
 // Each section is an area of the route between the y coordinates in sRoute119WaterTileData
 #define NUM_FISHING_SPOTS_1 131
@@ -51,6 +49,7 @@ enum {
 static u16 FeebasRandom(void);
 static void FeebasSeedRng(u16 seed);
 static bool8 IsWildLevelAllowedByRepel(u8 level);
+static u32 FindWildMonsOfType(const struct WildPokemon *wildMon, u32 type, u32 numMon, u8 *validIndexes);
 static void ApplyFluteEncounterRateMod(u32 *encRate);
 static void ApplyCleanseTagEncounterRateMod(u32 *encRate);
 #ifdef BUGFIX
@@ -65,7 +64,7 @@ EWRAM_DATA static u32 sFeebasRngValue = 0;
 
 #include "data/wild_encounters.h"
 
-static const struct WildPokemon sWildFeebas = {20, 25, SPECIES_FEEBAS};
+const struct WildPokemon gWildFeebas = {20, 25, SPECIES_FEEBAS};
 
 static const u16 sRoute119WaterTileData[] =
 {
@@ -111,7 +110,38 @@ static u16 GetFeebasFishingSpotId(s16 targetX, s16 targetY, u8 section)
     return spotId + 1;
 }
 
-static bool8 CheckFeebas(void)
+// The spots for the current trendy phrase of Dewford
+static void GetFeebasSpots(u16 *feebasSpots)
+{
+    u8 i;
+
+    FeebasSeedRng(gSaveBlock1Ptr->dewfordTrends[0].rand);
+
+    // Assign each Feebas spot to a random fishing spot.
+    // Randomness is fixed depending on the seed above.
+    for (i = 0; i != NUM_FEEBAS_SPOTS;)
+    {
+        feebasSpots[i] = FeebasRandom() % NUM_FISHING_SPOTS;
+        if (feebasSpots[i] == 0)
+            feebasSpots[i] = NUM_FISHING_SPOTS;
+
+        // < 1 below is a pointless check, it will never be TRUE.
+        // >= 4 to skip fishing spots 1-3, because these are inaccessible
+        // spots at the top of the map, at (9,7), (7,13), and (15,16).
+        // The first accessible fishing spot is spot 4 at (18,18).
+        if (feebasSpots[i] < 1 || feebasSpots[i] >= 4)
+            i++;
+    }
+}
+
+bool32 IsOnRoute119(void)
+{
+    return gSaveBlock1Ptr->location.mapGroup == MAP_GROUP(MAP_ROUTE119)
+        && gSaveBlock1Ptr->location.mapNum == MAP_NUM(MAP_ROUTE119);
+}
+
+// Doesn't use the RNG
+bool32 IsFacingFeebasSpot(void)
 {
     u8 i;
     u16 feebasSpots[NUM_FEEBAS_SPOTS];
@@ -119,8 +149,7 @@ static bool8 CheckFeebas(void)
     u8 route119Section = 0;
     u16 spotId;
 
-    if (gSaveBlock1Ptr->location.mapGroup == MAP_GROUP(MAP_ROUTE119)
-     && gSaveBlock1Ptr->location.mapNum == MAP_NUM(MAP_ROUTE119))
+    if (IsOnRoute119())
     {
         GetXYCoordsOneStepInFrontOfPlayer(&x, &y);
         x -= MAP_OFFSET;
@@ -134,27 +163,7 @@ static bool8 CheckFeebas(void)
         if (y >= sRoute119WaterTileData[3 * 2 + 0] && y <= sRoute119WaterTileData[3 * 2 + 1])
             route119Section = 2;
 
-        // 50% chance of encountering Feebas (assuming this is a Feebas spot)
-        if (Random() % 100 > 49)
-            return FALSE;
-
-        FeebasSeedRng(gSaveBlock1Ptr->dewfordTrends[0].rand);
-
-        // Assign each Feebas spot to a random fishing spot.
-        // Randomness is fixed depending on the seed above.
-        for (i = 0; i != NUM_FEEBAS_SPOTS;)
-        {
-            feebasSpots[i] = FeebasRandom() % NUM_FISHING_SPOTS;
-            if (feebasSpots[i] == 0)
-                feebasSpots[i] = NUM_FISHING_SPOTS;
-
-            // < 1 below is a pointless check, it will never be TRUE.
-            // >= 4 to skip fishing spots 1-3, because these are inaccessible
-            // spots at the top of the map, at (9,7), (7,13), and (15,16).
-            // The first accessible fishing spot is spot 4 at (18,18).
-            if (feebasSpots[i] < 1 || feebasSpots[i] >= 4)
-                i++;
-        }
+        GetFeebasSpots(feebasSpots);
 
         // Check which fishing spot the player is at, and see if
         // it matches any of the Feebas spots.
@@ -166,6 +175,52 @@ static bool8 CheckFeebas(void)
         }
     }
     return FALSE;
+}
+
+static bool8 CheckFeebas(void)
+{
+    if (!IsOnRoute119())
+        return FALSE;
+
+    // 50% chance of encountering Feebas (assuming this is a Feebas spot)
+    if (Random() % 100 > 49)
+        return FALSE;
+
+    return IsFacingFeebasSpot();
+}
+
+// Fills in the map coordinates of all spots, which have to be on the current map.
+void GetFeebasSpotCoords(struct Coords16 *coords)
+{
+    u16 feebasSpots[NUM_FEEBAS_SPOTS];
+    u32 spotId = 0;
+    s32 x, y;
+    u32 i;
+
+    GetFeebasSpots(feebasSpots);
+    for (y = 0; y < gMapHeader.mapLayout->height; y++)
+    {
+        for (i = 0; i < ARRAY_COUNT(sRoute119WaterTileData); i += 3)
+        {
+            if (y == sRoute119WaterTileData[i])
+                spotId = sRoute119WaterTileData[i + 2];
+        }
+        for (x = 0; x < gMapHeader.mapLayout->width; x++)
+        {
+            if (!MetatileBehavior_IsSurfableAndNotWaterfall(MapGridGetMetatileBehaviorAt(x + MAP_OFFSET, y + MAP_OFFSET)))
+                continue;
+
+            spotId++;
+            for (i = 0; i < NUM_FEEBAS_SPOTS; i++)
+            {
+                if (feebasSpots[i] == spotId)
+                {
+                    coords[i].x = x;
+                    coords[i].y = y;
+                }
+            }
+        }
+    }
 }
 
 static u16 FeebasRandom(void)
@@ -475,12 +530,10 @@ static u16 GenerateFishingWildMon(const struct WildPokemonInfo *wildMonInfo, u8 
     u8 wildMonIndex;
     u8 level;
 
-    RngHud_BeginHit(RNG_TYPE_OLD_ROD + rod - OLD_ROD);
     wildMonIndex = ChooseWildMonIndex_Fishing(rod, Random());
     level = ChooseWildMonLevel(&wildMonInfo->wildPokemon[wildMonIndex]);
 
     CreateWildMon(wildMonInfo->wildPokemon[wildMonIndex].species, level);
-    RngHud_EndHit(&gEnemyParty[0]);
     return wildMonInfo->wildPokemon[wildMonIndex].species;
 }
 
@@ -537,31 +590,40 @@ void GetWildMonSlots(u32 rngType, u32 *first, u32 *count)
     }
 }
 
-// What TryGenerateWildMon and GenerateFishingWildMon would choose with these random numbers
-void GetWildMonFromRolls(const struct WildPokemon *wildMons, u32 rngType, u16 slotRandom, u16 levelRandom, u16 *species, u8 *level)
+// Which of the Pokémon TryGenerateWildMon and GenerateFishingWildMon would choose with this random number
+u32 GetWildMonIndexFromRoll(u32 rngType, u16 random)
 {
-    const struct WildPokemon *mon;
-
     switch (rngType)
     {
     case RNG_TYPE_GRASS:
-        mon = &wildMons[ChooseWildMonIndex_Land(slotRandom)];
-        break;
+        return ChooseWildMonIndex_Land(random);
     case RNG_TYPE_OLD_ROD:
     case RNG_TYPE_GOOD_ROD:
     case RNG_TYPE_SUPER_ROD:
-        mon = &wildMons[ChooseWildMonIndex_Fishing(rngType - RNG_TYPE_OLD_ROD + OLD_ROD, slotRandom)];
-        break;
+        return ChooseWildMonIndex_Fishing(rngType - RNG_TYPE_OLD_ROD + OLD_ROD, random);
     default:
-        mon = &wildMons[ChooseWildMonIndex_WaterRock(slotRandom)];
-        break;
+        return ChooseWildMonIndex_WaterRock(random);
     }
+}
 
-    *species = mon->species;
-    if (mon->maxLevel >= mon->minLevel)
-        *level = mon->minLevel + levelRandom % (mon->maxLevel - mon->minLevel + 1);
+// The slots that the lead's Magnet Pull or Static can choose from. Returns 0 if the ability does nothing.
+u32 GetWildMonSlotsForAbility(const struct WildPokemon *wildMons, u32 rngType, u32 ability, u8 *indexes)
+{
+    u32 type;
+    u32 size = NUM_LAND_MONS_ENCOUNTER_SLOTS;
+
+    if (ability == ABILITY_MAGNET_PULL && rngType == RNG_TYPE_GRASS)
+        type = TYPE_STEEL;
+    else if (ability == ABILITY_STATIC && (rngType == RNG_TYPE_GRASS || rngType == RNG_TYPE_SURF))
+        type = TYPE_ELECTRIC;
     else
-        *level = mon->maxLevel + levelRandom % (mon->minLevel - mon->maxLevel + 1);
+        return 0;
+
+#ifdef BUGFIX
+    if (rngType == RNG_TYPE_SURF)
+        size = NUM_WATER_MONS_ENCOUNTER_SLOTS;
+#endif
+    return FindWildMonsOfType(wildMons, type, size, indexes);
 }
 
 static bool8 SetUpMassOutbreakEncounter(u8 flags)
@@ -883,20 +945,20 @@ void FishingWildEncounter(u8 rod)
 {
     u16 species;
 
+    RngHud_BeginHit(RNG_TYPE_OLD_ROD + rod - OLD_ROD);
     if (CheckFeebas() == TRUE)
     {
         u8 level;
 
-        RngHud_BeginHit(RNG_TYPE_OLD_ROD + rod - OLD_ROD);
-        level = ChooseWildMonLevel(&sWildFeebas);
-        species = sWildFeebas.species;
+        level = ChooseWildMonLevel(&gWildFeebas);
+        species = gWildFeebas.species;
         CreateWildMon(species, level);
-        RngHud_EndHit(&gEnemyParty[0]);
     }
     else
     {
         species = GenerateFishingWildMon(gWildMonHeaders[GetCurrentMapWildMonHeaderId()].fishingMonsInfo, rod);
     }
+    RngHud_EndHit(&gEnemyParty[0]);
     IncrementGameStat(GAME_STAT_FISHING_ENCOUNTERS);
     SetPokemonAnglerSpecies(species);
     BattleSetup_StartWildBattle();
@@ -1017,21 +1079,27 @@ static bool8 IsAbilityAllowingEncounter(u8 level)
     return TRUE;
 }
 
-static bool8 TryGetRandomWildMonIndexByType(const struct WildPokemon *wildMon, u8 type, u8 numMon, u8 *monIndex)
+// Returns 0 if there are none or all are of that type, because the ability makes no difference then
+static u32 FindWildMonsOfType(const struct WildPokemon *wildMon, u32 type, u32 numMon, u8 *validIndexes)
 {
-    u8 validIndexes[numMon]; // variable length array, an interesting feature
-    u8 i, validMonCount;
+    u32 i;
+    u32 validMonCount = 0;
 
     for (i = 0; i < numMon; i++)
-        validIndexes[i] = 0;
-
-    for (validMonCount = 0, i = 0; i < numMon; i++)
     {
         if (gSpeciesInfo[wildMon[i].species].types[0] == type || gSpeciesInfo[wildMon[i].species].types[1] == type)
             validIndexes[validMonCount++] = i;
     }
 
-    if (validMonCount == 0 || validMonCount == numMon)
+    return (validMonCount == numMon) ? 0 : validMonCount;
+}
+
+static bool8 TryGetRandomWildMonIndexByType(const struct WildPokemon *wildMon, u8 type, u8 numMon, u8 *monIndex)
+{
+    u8 validIndexes[numMon]; // variable length array, an interesting feature
+    u8 validMonCount = FindWildMonsOfType(wildMon, type, numMon, validIndexes);
+
+    if (validMonCount == 0)
         return FALSE;
 
     *monIndex = validIndexes[Random() % validMonCount];

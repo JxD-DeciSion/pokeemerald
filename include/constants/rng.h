@@ -18,8 +18,37 @@
 // How many of the last reaction times are used for the average
 #define RNG_REACTION_COUNT 8
 
+#define RNG_TARGET_LIST_SIZE 6
+
 // Chosen when starting a new game
 #define RNG_MODE_EASY   0 // The TID and SID are shown and used for searches
 #define RNG_MODE_NORMAL 1 // The player has to find them out and enter them
+#define RNG_MODE_CLOCK  2 // Like easy, but the RNG is seeded from the clock when continuing the game
+#define RNG_MODE_COUNT  3
+
+// What a personality is wanted for
+#define RNG_SPECIAL_ANY    0
+#define RNG_SPECIAL_SHINY  1
+#define RNG_SPECIAL_MIRAGE 2 // Makes Mirage Island appear today
+#define RNG_SPECIAL_COUNT  3
+
+#define RNG_GENDER_ANY    0
+#define RNG_GENDER_MALE   1
+#define RNG_GENDER_FEMALE 2
+#define RNG_GENDER_COUNT  3
+
+// Countdowns for things in battle
+#define RNG_BATTLE_OFF     0
+#define RNG_BATTLE_CATCH   1
+#define RNG_BATTLE_PICKUP  2
+#define RNG_BATTLE_POKERUS 3
+#define RNG_BATTLE_COUNT   4
+
+// How long these take is measured separately
+#define RNG_BATTLE_DELAY_BALL        0 // From the bag
+#define RNG_BATTLE_DELAY_SAFARI_BALL 1
+#define RNG_BATTLE_DELAY_PICKUP      2
+#define RNG_BATTLE_DELAY_POKERUS     3
+#define RNG_BATTLE_DELAY_COUNT       4
 
 #endif // GUARD_CONSTANTS_RNG_H
