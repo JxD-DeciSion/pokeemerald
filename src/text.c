@@ -1,5 +1,6 @@
 #include "global.h"
 #include "battle.h"
+#include "comfort.h"
 #include "main.h"
 #include "m4a.h"
 #include "palette.h"
@@ -316,6 +317,43 @@ bool16 AddTextPrinter(struct TextPrinterTemplate *printerTemplate, u8 speed, Tex
     return TRUE;
 }
 
+// Not for messages that the players of a link battle read at the same time, or that have their own speed
+static bool32 IsTextInstant(void)
+{
+    return Comfort_IsOn(COMFORT_INSTANT_TEXT)
+        && !gTextFlags.autoScroll
+        && !gTextFlags.forceMidTextSpeed;
+}
+
+// Prints all characters up to the last one or up to where the message pauses.
+// Leaves one step to RunTextPrinters, which handles the end of the message
+static void PrintUntilWait(struct TextPrinter *textPrinter)
+{
+    bool32 hasPrinted = FALSE;
+
+    while (textPrinter->state == RENDER_STATE_HANDLE_CHAR && *textPrinter->printerTemplate.currentChar != EOS)
+    {
+        u16 renderCmd;
+
+        textPrinter->delayCounter = 0;
+        renderCmd = RenderFont(textPrinter);
+        if (renderCmd == RENDER_FINISH)
+        {
+            // Only after a control code. Let the caller see the end again
+            textPrinter->printerTemplate.currentChar--;
+            break;
+        }
+        if (renderCmd == RENDER_PRINT)
+            hasPrinted = TRUE;
+        if (textPrinter->callback != NULL)
+            textPrinter->callback(&textPrinter->printerTemplate, renderCmd);
+    }
+    if (textPrinter->state == RENDER_STATE_HANDLE_CHAR)
+        textPrinter->delayCounter = 0;
+    if (hasPrinted)
+        CopyWindowToVram(textPrinter->printerTemplate.windowId, COPYWIN_GFX);
+}
+
 void RunTextPrinters(void)
 {
     int i;
@@ -326,7 +364,11 @@ void RunTextPrinters(void)
         {
             if (sTextPrinters[i].active)
             {
-                u16 renderCmd = RenderFont(&sTextPrinters[i]);
+                u16 renderCmd;
+
+                if (IsTextInstant() && sTextPrinters[i].state == RENDER_STATE_HANDLE_CHAR)
+                    PrintUntilWait(&sTextPrinters[i]);
+                renderCmd = RenderFont(&sTextPrinters[i]);
                 switch (renderCmd)
                 {
                 case RENDER_PRINT:
@@ -1182,7 +1224,7 @@ static u16 RenderText(struct TextPrinter *textPrinter)
         if (textPrinter->scrollDistance)
         {
             int scrollSpeed = GetPlayerTextSpeed();
-            int speed = sWindowVerticalScrollSpeeds[scrollSpeed];
+            int speed = IsTextInstant() ? textPrinter->scrollDistance : sWindowVerticalScrollSpeeds[scrollSpeed];
             if (textPrinter->scrollDistance < speed)
             {
                 ScrollWindow(textPrinter->printerTemplate.windowId, 0, textPrinter->scrollDistance, PIXEL_FILL(textPrinter->printerTemplate.bgColor));
