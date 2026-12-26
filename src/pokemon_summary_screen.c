@@ -125,6 +125,14 @@ enum
 #define TILE_FILLED_JAM_HEART    0x103C
 #define TILE_EMPTY_JAM_HEART     0x103D
 
+enum
+{
+    SKILLS_VIEW_STATS,
+    SKILLS_VIEW_IVS,
+    SKILLS_VIEW_EVS,
+    SKILLS_VIEW_COUNT
+};
+
 static EWRAM_DATA struct PokemonSummaryScreenData
 {
     /*0x00*/ union {
@@ -185,7 +193,7 @@ static EWRAM_DATA struct PokemonSummaryScreenData
     u8 spriteIds[SPRITE_ARR_ID_COUNT];
     bool8 handleDeoxys;
     s16 switchCounter; // Used for various switch statement cases that decompress/load graphics or Pokémon data
-    bool8 showIvs; // Whether the skills page shows the IVs in place of the stats
+    u8 skillsView; // SKILLS_VIEW_. What the skills page shows
     u8 unk_filler4[5];
 } *sMonSummaryScreen = NULL;
 EWRAM_DATA u8 gLastViewedMonIndex = 0;
@@ -276,8 +284,8 @@ static void BufferLeftColumnStats(void);
 static void PrintLeftColumnStats(void);
 static void BufferRightColumnStats(void);
 static void PrintRightColumnStats(void);
-static void BufferIvs(s32 iv1, s32 iv2, s32 iv3, u8 width);
-static void ToggleStatsAndIvs(void);
+static void BufferValues(s32 data1, s32 data2, s32 data3, u8 width);
+static void SwitchSkillsView(void);
 static void PrintSkillsPagePrompt(bool8 onSkillsPage);
 static void PrintExpPointsNextLevel(void);
 static void PrintBattleMoves(void);
@@ -752,6 +760,7 @@ static const u8 sMemoMiscTextColor[] = _("{COLOR WHITE}{SHADOW DARK_GRAY}"); // 
 static const u8 sStatsLeftColumnLayout[] = _("{DYNAMIC 0}/{DYNAMIC 1}\n{DYNAMIC 2}\n{DYNAMIC 3}");
 static const u8 sStatsRightColumnLayout[] = _("{DYNAMIC 0}\n{DYNAMIC 1}\n{DYNAMIC 2}");
 static const u8 sText_IVs[] = _("IVS");
+static const u8 sText_EVs[] = _("EVS");
 static const u8 sText_Stats[] = _("STATS");
 static const u8 sMovesPPLayout[] = _("{PP}{DYNAMIC 0}/{DYNAMIC 1}");
 
@@ -1574,7 +1583,7 @@ static void Task_HandleInput(u8 taskId)
             else
             {
                 PlaySE(SE_SELECT);
-                ToggleStatsAndIvs();
+                SwitchSkillsView();
             }
         }
         else if (JOY_NEW(B_BUTTON))
@@ -3398,14 +3407,21 @@ static void PrintRibbonCount(void)
     PrintTextOnWindow(AddWindowFromTemplateList(sPageSkillsTemplate, PSS_DATA_WINDOW_SKILLS_RIBBON_COUNT), text, x, 1, 0, 0);
 }
 
-// The button prompt belongs to the moves pages. The skills page borrows it to switch between stats and IVs
+static const u8 *const sNextSkillsViewTexts[SKILLS_VIEW_COUNT] =
+{
+    [SKILLS_VIEW_STATS] = sText_IVs,
+    [SKILLS_VIEW_IVS]   = sText_EVs,
+    [SKILLS_VIEW_EVS]   = sText_Stats,
+};
+
+// The button prompt belongs to the moves pages. The skills page borrows it to switch between stats, IVs and EVs
 static void PrintSkillsPagePrompt(bool8 onSkillsPage)
 {
     const u8 *text = gText_Info;
     int stringXPos, iconXPos;
 
     if (onSkillsPage)
-        text = sMonSummaryScreen->showIvs ? sText_Stats : sText_IVs;
+        text = sNextSkillsViewTexts[sMonSummaryScreen->skillsView];
 
     FillWindowPixelBuffer(PSS_LABEL_WINDOW_PROMPT_INFO, PIXEL_FILL(0));
     stringXPos = GetStringRightAlignXOffset(FONT_NORMAL, text, 62);
@@ -3416,9 +3432,9 @@ static void PrintSkillsPagePrompt(bool8 onSkillsPage)
     PrintTextOnWindow(PSS_LABEL_WINDOW_PROMPT_INFO, text, stringXPos, 1, 0, 0);
 }
 
-static void ToggleStatsAndIvs(void)
+static void SwitchSkillsView(void)
 {
-    sMonSummaryScreen->showIvs ^= TRUE;
+    sMonSummaryScreen->skillsView = (sMonSummaryScreen->skillsView + 1) % SKILLS_VIEW_COUNT;
     FillWindowPixelBuffer(AddWindowFromTemplateList(sPageSkillsTemplate, PSS_DATA_WINDOW_SKILLS_STATS_LEFT), PIXEL_FILL(0));
     FillWindowPixelBuffer(AddWindowFromTemplateList(sPageSkillsTemplate, PSS_DATA_WINDOW_SKILLS_STATS_RIGHT), PIXEL_FILL(0));
     BufferLeftColumnStats();
@@ -3428,14 +3444,14 @@ static void ToggleStatsAndIvs(void)
     PrintSkillsPagePrompt(TRUE);
 }
 
-// Three IVs below each other, in the layout of a stats column
-static void BufferIvs(s32 iv1, s32 iv2, s32 iv3, u8 width)
+// Three IVs or EVs below each other, in the layout of a stats column
+static void BufferValues(s32 data1, s32 data2, s32 data3, u8 width)
 {
     struct Pokemon *mon = &sMonSummaryScreen->currentMon;
 
-    ConvertIntToDecimalStringN(gStringVar1, GetMonData(mon, iv1), STR_CONV_MODE_RIGHT_ALIGN, width);
-    ConvertIntToDecimalStringN(gStringVar2, GetMonData(mon, iv2), STR_CONV_MODE_RIGHT_ALIGN, width);
-    ConvertIntToDecimalStringN(gStringVar3, GetMonData(mon, iv3), STR_CONV_MODE_RIGHT_ALIGN, width);
+    ConvertIntToDecimalStringN(gStringVar1, GetMonData(mon, data1), STR_CONV_MODE_RIGHT_ALIGN, width);
+    ConvertIntToDecimalStringN(gStringVar2, GetMonData(mon, data2), STR_CONV_MODE_RIGHT_ALIGN, width);
+    ConvertIntToDecimalStringN(gStringVar3, GetMonData(mon, data3), STR_CONV_MODE_RIGHT_ALIGN, width);
 
     DynamicPlaceholderTextUtil_Reset();
     DynamicPlaceholderTextUtil_SetPlaceholderPtr(0, gStringVar1);
@@ -3451,10 +3467,15 @@ static void BufferLeftColumnStats(void)
     u8 *attackString;
     u8 *defenseString;
 
-    if (sMonSummaryScreen->showIvs)
+    // As wide as the current and the maximum HP together
+    if (sMonSummaryScreen->skillsView == SKILLS_VIEW_IVS)
     {
-        // As wide as the current and the maximum HP together
-        BufferIvs(MON_DATA_HP_IV, MON_DATA_ATK_IV, MON_DATA_DEF_IV, 7);
+        BufferValues(MON_DATA_HP_IV, MON_DATA_ATK_IV, MON_DATA_DEF_IV, 7);
+        return;
+    }
+    if (sMonSummaryScreen->skillsView == SKILLS_VIEW_EVS)
+    {
+        BufferValues(MON_DATA_HP_EV, MON_DATA_ATK_EV, MON_DATA_DEF_EV, 7);
         return;
     }
 
@@ -3488,9 +3509,14 @@ static void PrintLeftColumnStats(void)
 
 static void BufferRightColumnStats(void)
 {
-    if (sMonSummaryScreen->showIvs)
+    if (sMonSummaryScreen->skillsView == SKILLS_VIEW_IVS)
     {
-        BufferIvs(MON_DATA_SPATK_IV, MON_DATA_SPDEF_IV, MON_DATA_SPEED_IV, 3);
+        BufferValues(MON_DATA_SPATK_IV, MON_DATA_SPDEF_IV, MON_DATA_SPEED_IV, 3);
+        return;
+    }
+    if (sMonSummaryScreen->skillsView == SKILLS_VIEW_EVS)
+    {
+        BufferValues(MON_DATA_SPATK_EV, MON_DATA_SPDEF_EV, MON_DATA_SPEED_EV, 3);
         return;
     }
 
