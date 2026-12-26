@@ -508,7 +508,8 @@ struct RankingHall2P
 struct ComfortSettings
 {
     u16 options; // A bit for each COMFORT_ option
-    u8 unused[30];
+    u8 lastRepel; // Item ID of the last used Repel, all of which fit in a byte
+    u8 unused[29];
 };
 
 struct SaveBlock2
