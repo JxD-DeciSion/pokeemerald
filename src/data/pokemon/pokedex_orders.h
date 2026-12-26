@@ -1,3 +1,6 @@
+#if GERMAN
+#include "pokedex_order_german.h"
+#else
 const u16 gPokedexOrder_Alphabetical[] =
 {
     NATIONAL_DEX_OLD_UNOWN_B,
@@ -413,6 +416,7 @@ const u16 gPokedexOrder_Alphabetical[] =
     NATIONAL_DEX_ZIGZAGOON,
     NATIONAL_DEX_ZUBAT,
 };
+#endif
 
 const u16 gPokedexOrder_Weight[] =
 {

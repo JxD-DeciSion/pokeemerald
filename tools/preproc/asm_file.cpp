@@ -243,7 +243,8 @@ std::string AsmFile::ReadPath()
 }
 
 // Reads a charmap string.
-int AsmFile::ReadString(unsigned char* s)
+// If source is given, the text between the quotes is appended to it.
+int AsmFile::ReadString(unsigned char* s, std::string* source)
 {
     SkipWhitespace();
 
@@ -252,7 +253,10 @@ int AsmFile::ReadString(unsigned char* s)
 
     try
     {
+        long start = m_pos;
         m_pos += stringParser.ParseString(m_pos, s, length);
+        if (source != nullptr)
+            source->append(&m_buffer[start + 1], m_pos - start - 2);
     }
     catch (std::runtime_error& e)
     {
@@ -275,6 +279,20 @@ int AsmFile::ReadString(unsigned char* s)
     ExpectEmptyRestOfLine();
 
     return length;
+}
+
+// Checks if the next line is another string and if so, consumes the directive.
+bool AsmFile::ConsumeStringDirective()
+{
+    long pos = m_pos;
+
+    SkipWhitespace();
+
+    if (CheckForDirective(".string"))
+        return true;
+
+    m_pos = pos;
+    return false;
 }
 
 void AsmFile::VerifyStringLength(int length)
@@ -483,8 +501,10 @@ int AsmFile::ReadPadLength()
 }
 
 // Outputs the current line and moves to the next one.
-void AsmFile::OutputLine()
+// Returns the line without leading whitespace.
+std::string AsmFile::OutputLine()
 {
+    long start = m_pos;
     while (m_buffer[m_pos] != '\n' && m_buffer[m_pos] != 0)
         m_pos++;
 
@@ -494,20 +514,24 @@ void AsmFile::OutputLine()
         {
             RaiseWarning("file doesn't end with newline");
             puts(&m_buffer[m_lineStart]);
+            return std::string(&m_buffer[start]);
         }
         else
         {
             RaiseError("unexpected null character");
+            return std::string();
         }
     }
     else
     {
         m_buffer[m_pos] = 0;
         puts(&m_buffer[m_lineStart]);
+        std::string line(&m_buffer[start]);
         m_buffer[m_pos] = '\n';
         m_pos++;
         m_lineStart = m_pos;
         m_lineNum++;
+        return line;
     }
 }
 

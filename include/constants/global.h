@@ -27,7 +27,11 @@
 #define NUM_LANGUAGES     7
 
 #define GAME_VERSION (VERSION_EMERALD)
+#if GERMAN
+#define GAME_LANGUAGE (LANGUAGE_GERMAN)
+#else
 #define GAME_LANGUAGE (LANGUAGE_ENGLISH)
+#endif
 
 // party sizes
 #define PARTY_SIZE 6

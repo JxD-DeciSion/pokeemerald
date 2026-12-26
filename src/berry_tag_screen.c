@@ -106,10 +106,10 @@ static const struct WindowTemplate sWindowTemplates[] =
         .bg = 1,
         .tilemapLeft = 11,
         .tilemapTop = 4,
-        .width = 8,
+        .width = BY_LANGUAGE(8, 13),
         .height = 2,
         .paletteNum = 15,
-        .baseBlock = 69,
+        .baseBlock = BY_LANGUAGE(69, 72),
     },
     [WIN_SIZE_FIRM] = {
         .bg = 1,
@@ -118,16 +118,16 @@ static const struct WindowTemplate sWindowTemplates[] =
         .width = 18,
         .height = 4,
         .paletteNum = 15,
-        .baseBlock = 85,
+        .baseBlock = BY_LANGUAGE(85, 98),
     },
     [WIN_DESC] = {
         .bg = 1,
-        .tilemapLeft = 4,
+        .tilemapLeft = BY_LANGUAGE(4, 3),
         .tilemapTop = 14,
-        .width = 25,
+        .width = BY_LANGUAGE(25, 27),
         .height = 4,
         .paletteNum = 15,
-        .baseBlock = 157,
+        .baseBlock = BY_LANGUAGE(157, 170),
     },
     [WIN_BERRY_TAG] = {
         .bg = 0,
@@ -136,7 +136,7 @@ static const struct WindowTemplate sWindowTemplates[] =
         .width = 8,
         .height = 2,
         .paletteNum = 15,
-        .baseBlock = 257,
+        .baseBlock = BY_LANGUAGE(257, 278),
     },
     DUMMY_WIN_TEMPLATE
 };
@@ -404,7 +404,11 @@ static void PrintBerryNumberAndName(void)
 {
     const struct Berry *berry = GetBerryInfo(sBerryTag->berryId);
     ConvertIntToDecimalStringN(gStringVar1, sBerryTag->berryId, STR_CONV_MODE_LEADING_ZEROS, 2);
+#if GERMAN
+    StringCopy(gStringVar2, GetItemName(sBerryTag->berryId + FIRST_BERRY_INDEX - 1));
+#else
     StringCopy(gStringVar2, berry->name);
+#endif
     StringExpandPlaceholders(gStringVar4, gText_NumberVar1Var2);
     PrintTextInBerryTagScreen(WIN_BERRY_NAME, gStringVar4, 0, 1, 0, 0);
 }
@@ -417,13 +421,19 @@ static void PrintBerrySize(void)
     {
         u32 inches, fraction;
 
+#ifdef UNITS_METRIC
+        // Centimeters, despite the names
+        inches = berry->size / 10;
+        fraction = berry->size % 10;
+#else
         inches = 1000 * berry->size / 254;
         if (inches % 10 > 4)
             inches += 10;
         fraction = (inches % 100) / 10;
         inches /= 100;
+#endif
 
-        ConvertIntToDecimalStringN(gStringVar1, inches, STR_CONV_MODE_LEFT_ALIGN, 2);
+        ConvertIntToDecimalStringN(gStringVar1, inches, STR_CONV_MODE_LEFT_ALIGN, BY_LANGUAGE(2, 3));
         ConvertIntToDecimalStringN(gStringVar2, fraction, STR_CONV_MODE_LEFT_ALIGN, 2);
         StringExpandPlaceholders(gStringVar4, gText_Var1DotVar2);
         AddTextPrinterParameterized(WIN_SIZE_FIRM, FONT_NORMAL, gStringVar4, 0x28, 1, 0, NULL);
@@ -447,13 +457,13 @@ static void PrintBerryFirmness(void)
 static void PrintBerryDescription1(void)
 {
     const struct Berry *berry = GetBerryInfo(sBerryTag->berryId);
-    AddTextPrinterParameterized(WIN_DESC, FONT_NORMAL, berry->description1, 0, 1, 0, NULL);
+    AddTextPrinterParameterized(WIN_DESC, FONT_NORMAL, berry->description1, BY_LANGUAGE(0, 5), 1, 0, NULL);
 }
 
 static void PrintBerryDescription2(void)
 {
     const struct Berry *berry = GetBerryInfo(sBerryTag->berryId);
-    AddTextPrinterParameterized(WIN_DESC, FONT_NORMAL, berry->description2, 0, 0x11, 0, NULL);
+    AddTextPrinterParameterized(WIN_DESC, FONT_NORMAL, berry->description2, BY_LANGUAGE(0, 5), 0x11, 0, NULL);
 }
 
 static void CreateBerrySprite(void)
