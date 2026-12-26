@@ -8,6 +8,7 @@
 #include "battle_pike.h"
 #include "battle_pyramid.h"
 #include "battle_pyramid_bag.h"
+#include "comfort.h"
 #include "bg.h"
 #include "contest.h"
 #include "data.h"
@@ -4775,7 +4776,7 @@ static void Task_LearnedMove(u8 taskId)
     if (move[1] == 0)
     {
         AdjustFriendship(mon, FRIENDSHIP_EVENT_LEARN_TMHM);
-        if (item < ITEM_HM01)
+        if (item < ITEM_HM01 && !Comfort_IsOn(COMFORT_REUSE_TMS))
             RemoveBagItem(item, 1);
     }
     GetMonNickname(mon, gStringVar1);
