@@ -19,6 +19,7 @@
 #include "main.h"
 #include "overworld.h"
 #include "m4a.h"
+#include "nuzlocke.h"
 #include "party_menu.h"
 #include "pokedex.h"
 #include "pokeblock.h"
@@ -2896,6 +2897,8 @@ void CalculateMonStats(struct Pokemon *mon)
         }
     }
 
+    if (Nuzlocke_IsDead(mon))
+        currentHP = 0;
     SetMonData(mon, MON_DATA_HP, &currentHP);
 }
 
@@ -5036,7 +5039,7 @@ bool8 PokemonUseItemEffects(struct Pokemon *mon, u16 item, u8 partyIndex, u8 mov
                         // If Revive, update number of times revive has been used
                         if (effectFlags & (ITEM4_REVIVE >> 2))
                         {
-                            if (GetMonData(mon, MON_DATA_HP, NULL) != 0)
+                            if (GetMonData(mon, MON_DATA_HP, NULL) != 0 || !Nuzlocke_CanRevive(mon))
                             {
                                 itemEffectParam++;
                                 break;

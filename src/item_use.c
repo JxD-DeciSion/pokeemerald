@@ -22,6 +22,7 @@
 #include "item_menu.h"
 #include "item_use.h"
 #include "mail.h"
+#include "nuzlocke.h"
 #include "main.h"
 #include "menu.h"
 #include "menu_helpers.h"
@@ -939,7 +940,9 @@ void ItemUseOutOfBattle_EvolutionStone(u8 taskId)
 
 void ItemUseInBattle_PokeBall(u8 taskId)
 {
-    if (IsPlayerPartyAndPokemonStorageFull() == FALSE) // have room for mon?
+    if (Nuzlocke_IsCatchForbidden())
+        DisplayItemMessage(taskId, FONT_NORMAL, gText_NuzlockeCantCatch, CloseItemMessage); // Never in the Battle Pyramid
+    else if (IsPlayerPartyAndPokemonStorageFull() == FALSE) // have room for mon?
     {
         RemoveBagItem(gSpecialVar_ItemId, 1);
         if (CurrentBattlePyramidLocation() == PYRAMID_LOCATION_NONE)
