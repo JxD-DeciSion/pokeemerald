@@ -23590,7 +23590,7 @@ EN "Entering the chat…{PAUSE 60}$"
 DE "Der Chat beginnt…{PAUSE 0x3C}$"
 
 EN "Sorry! My POKéMON don't seem to\nbe feeling too well right now.\lLet me battle you another time.\p$"
-DE "ËEntschuldige, aber meine POKéMON\nfühlen sich momentan nicht wohl.\lLass uns ein andermal kämpfen!\p$"
+DE "Entschuldige, aber meine POKéMON\nfühlen sich momentan nicht wohl.\lLass uns ein andermal kämpfen!\p$"
 
 EN "I'm terribly sorry, but my POKéMON\naren't feeling well…\pLet's battle another time.\p$"
 DE "Es tut mir schrecklich Leid, aber\nmeine POKéMON fühlen sich\lnicht besonders wohl…\lLass uns ein andermal kämpfen.\p$"
@@ -33802,7 +33802,7 @@ EN "COUNT ON$"
 DE "ZÄHLEN AUF$"
 
 EN "OPPONENT$"
-DE "EIND$"
+DE "FEIND$"
 AT gText_Opponent#0
 EN "OPPONENT$"
 DE "GEGNER$"
@@ -36016,7 +36016,7 @@ EN "FRONTIER$"
 DE "ZONE$"
 
 EN "KTHX, BYE.$"
-DE "ÀVOKUHILA$"
+DE "VOKUHILA$"
 
 EN "YES, SIR!$"
 DE "AYE, AYE!$"
@@ -45955,7 +45955,7 @@ EN "Summons strong sunlight to\nattack 2 turns later.$"
 DE "Speichert Sonnenenergie.\nAngriff 2 Runden später.$"
 
 EN "HARDY$"
-DE "OBUST$"
+DE "ROBUST$"
 
 EN "BRAVE$"
 DE "MUTIG$"
@@ -47025,7 +47025,7 @@ EN "being a hard worker.$"
 DE "fleißige Arbeiter.$"
 
 EN "2003 REGIONAL TOURNEY$"
-DE "EGIONALTURNIER 2003$"
+DE "REGIONALTURNIER 2003$"
 
 EN "CHAMPION RIBBON$"
 DE "BAND des CHAMPS$"
