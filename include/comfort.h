@@ -1,0 +1,22 @@
+#ifndef GUARD_COMFORT_H
+#define GUARD_COMFORT_H
+
+// Conveniences that the original game doesn't have. All of them are off by default.
+// The order is part of the save data
+enum ComfortOption
+{
+    COMFORT_RUN_INDOORS,
+    COMFORT_ALWAYS_RUN,
+    COMFORT_INSTANT_TEXT,
+    COMFORT_REPEL_PROMPT,
+    COMFORT_FIELD_PC,
+    COMFORT_FORGET_HMS,
+    COMFORT_FIELD_HMS,
+    COMFORT_REUSE_TMS,
+    COMFORT_MOVE_EFFECT,
+    COMFORT_OPTIONS_COUNT
+};
+
+bool32 Comfort_IsOn(enum ComfortOption option);
+
+#endif // GUARD_COMFORT_H
