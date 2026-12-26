@@ -1,6 +1,7 @@
 #include "global.h"
 #include "main.h"
 #include "main_menu.h"
+#include "nuzlocke.h"
 #include "palette.h"
 #include "rng_id.h"
 #include "rng_menu.h"
@@ -70,7 +71,7 @@ static void Task_Exit(u8 taskId)
     {
         DestroyTask(taskId);
         FreeAllWindowBuffers();
-        SetMainCallback2(sIsChosen ? CB2_StartNewGameBirchSpeech : CB2_ReinitMainMenu);
+        SetMainCallback2(sIsChosen ? CB2_InitNuzlockeMenu : CB2_ReinitMainMenu);
     }
 }
 
