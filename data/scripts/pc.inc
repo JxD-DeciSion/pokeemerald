@@ -39,6 +39,15 @@ EventScript_AccessPokemonStorage::
 	goto EventScript_PCMainMenu
 	end
 
+@ From the start menu
+EventScript_FieldPC::
+	lockall
+	playse SE_PC_LOGIN
+	special ShowPokemonStorageSystemPC
+	closemessage
+	releaseall
+	end
+
 EventScript_AccessSomeonesPC::
 	msgbox gText_AccessedSomeonesPC, MSGBOX_DEFAULT
 	return
