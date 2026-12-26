@@ -9,6 +9,7 @@
 #include "battle_pyramid.h"
 #include "battle_setup.h"
 #include "battle_tower.h"
+#include "comfort.h"
 #include "data.h"
 #include "event_data.h"
 #include "evolution_scene.h"
@@ -6581,9 +6582,14 @@ const struct CompressedSpritePalette *GetMonSpritePalStructFromOtIdPersonality(u
         return &gMonPaletteTable[species];
 }
 
+// Whether the move can't be forgotten
 bool32 IsHMMove2(u16 move)
 {
     int i = 0;
+
+    if (Comfort_IsOn(COMFORT_FORGET_HMS))
+        return FALSE;
+
     while (sHMMoves[i] != HM_MOVES_END)
     {
         if (sHMMoves[i++] == move)

@@ -4694,9 +4694,13 @@ u16 ItemIdToBattleMoveId(u16 item)
     return sTMHMMoves[tmNumber];
 }
 
+// Whether the move can't be forgotten
 bool8 IsMoveHm(u16 move)
 {
     u8 i;
+
+    if (Comfort_IsOn(COMFORT_FORGET_HMS))
+        return FALSE;
 
     for (i = 0; i < NUM_HIDDEN_MACHINES; i++)
     {
