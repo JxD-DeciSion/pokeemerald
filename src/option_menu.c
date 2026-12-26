@@ -1,6 +1,7 @@
 #include "global.h"
 #include "option_menu.h"
 #include "bg.h"
+#include "comfort.h"
 #include "gpu_regs.h"
 #include "international_string_util.h"
 #include "main.h"
@@ -23,6 +24,8 @@
 #define tSound data[4]
 #define tButtonMode data[5]
 #define tWindowFrameType data[6]
+#define tPage data[7]
+#define tComfortOptions data[8]
 
 enum
 {
@@ -40,6 +43,23 @@ enum
 {
     WIN_HEADER,
     WIN_OPTIONS
+};
+
+enum
+{
+    PAGE_ORIGINAL,
+    PAGE_COMFORT_1,
+    PAGE_COMFORT_2,
+    PAGE_COUNT
+};
+
+#define COMFORT_ROWS_MAX 5
+
+struct ComfortRow
+{
+    u8 option;
+    const u8 *name;
+    const u8 *description;
 };
 
 #define YPOS_TEXTSPEED    (MENUITEM_TEXTSPEED * 16)
@@ -66,8 +86,11 @@ static u8 FrameType_ProcessInput(u8 selection);
 static void FrameType_DrawChoices(u8 selection);
 static u8 ButtonMode_ProcessInput(u8 selection);
 static void ButtonMode_DrawChoices(u8 selection);
-static void DrawHeaderText(void);
+static void DrawHeaderText(u8 page);
 static void DrawOptionMenuTexts(void);
+static void DrawPage(u8 taskId);
+static void ProcessComfortInput(u8 taskId);
+static void DrawComfortDescription(u8 taskId);
 static void DrawBgWindowFrames(void);
 
 EWRAM_DATA static bool8 sArrowPressed = FALSE;
@@ -85,6 +108,55 @@ static const u8 *const sOptionMenuItemsNames[MENUITEM_COUNT] =
     [MENUITEM_BUTTONMODE]  = gText_ButtonMode,
     [MENUITEM_FRAMETYPE]   = gText_Frame,
     [MENUITEM_CANCEL]      = gText_OptionMenuCancel,
+};
+
+static const u8 sText_PageOriginal[] = _("L/R  PAGE 1/3");
+static const u8 sText_PageComfort1[] = _("L/R  PAGE 2/3");
+static const u8 sText_PageComfort2[] = _("L/R  PAGE 3/3");
+static const u8 *const sPageTexts[PAGE_COUNT] =
+{
+    [PAGE_ORIGINAL]  = sText_PageOriginal,
+    [PAGE_COMFORT_1] = sText_PageComfort1,
+    [PAGE_COMFORT_2] = sText_PageComfort2,
+};
+
+static const u8 sText_RunIndoors[] = _("RUN INDOORS");
+static const u8 sText_RunIndoorsDesc[] = _("Use the RUNNING SHOES in buildings.");
+static const u8 sText_AlwaysRun[] = _("ALWAYS RUN");
+static const u8 sText_AlwaysRunDesc[] = _("Hold B to walk instead of to run.");
+static const u8 sText_InstantText[] = _("INSTANT TEXT");
+static const u8 sText_InstantTextDesc[] = _("Messages appear all at once.");
+static const u8 sText_RepelPrompt[] = _("REPEL PROMPT");
+static const u8 sText_RepelPromptDesc[] = _("Asks to use another REPEL.");
+static const u8 sText_FieldPc[] = _("PC IN MENU");
+static const u8 sText_FieldPcDesc[] = _("Opens the BOXES from the menu.");
+static const u8 sText_ForgetHms[] = _("FORGET HMS");
+static const u8 sText_ForgetHmsDesc[] = _("HM moves can be replaced.");
+static const u8 sText_FieldHms[] = _("UNTAUGHT HMS");
+static const u8 sText_FieldHmsDesc[] = _("Owning HM and BADGE is enough.");
+static const u8 sText_ReuseTms[] = _("REUSE TMS");
+static const u8 sText_ReuseTmsDesc[] = _("TMs aren't used up.");
+static const u8 sText_MoveEffect[] = _("MOVE EFFECT");
+static const u8 sText_MoveEffectDesc[] = _("Shown against {PKMN} you've caught.");
+
+// Unused rows have no name
+static const struct ComfortRow sComfortRows[PAGE_COUNT][COMFORT_ROWS_MAX] =
+{
+    [PAGE_COMFORT_1] =
+    {
+        {COMFORT_RUN_INDOORS,  sText_RunIndoors,  sText_RunIndoorsDesc},
+        {COMFORT_ALWAYS_RUN,   sText_AlwaysRun,   sText_AlwaysRunDesc},
+        {COMFORT_INSTANT_TEXT, sText_InstantText, sText_InstantTextDesc},
+        {COMFORT_REPEL_PROMPT, sText_RepelPrompt, sText_RepelPromptDesc},
+        {COMFORT_FIELD_PC,     sText_FieldPc,     sText_FieldPcDesc},
+    },
+    [PAGE_COMFORT_2] =
+    {
+        {COMFORT_FORGET_HMS,   sText_ForgetHms,   sText_ForgetHmsDesc},
+        {COMFORT_FIELD_HMS,    sText_FieldHms,    sText_FieldHmsDesc},
+        {COMFORT_REUSE_TMS,    sText_ReuseTms,    sText_ReuseTmsDesc},
+        {COMFORT_MOVE_EFFECT,  sText_MoveEffect,  sText_MoveEffectDesc},
+    },
 };
 
 static const struct WindowTemplate sOptionMenuWinTemplates[] =
@@ -209,7 +281,7 @@ void CB2_InitOptionMenu(void)
         break;
     case 6:
         PutWindowTilemap(WIN_HEADER);
-        DrawHeaderText();
+        DrawHeaderText(PAGE_ORIGINAL);
         gMain.state++;
         break;
     case 7:
@@ -217,7 +289,6 @@ void CB2_InitOptionMenu(void)
         break;
     case 8:
         PutWindowTilemap(WIN_OPTIONS);
-        DrawOptionMenuTexts();
         gMain.state++;
     case 9:
         DrawBgWindowFrames();
@@ -234,16 +305,10 @@ void CB2_InitOptionMenu(void)
         gTasks[taskId].tSound = gSaveBlock2Ptr->optionsSound;
         gTasks[taskId].tButtonMode = gSaveBlock2Ptr->optionsButtonMode;
         gTasks[taskId].tWindowFrameType = gSaveBlock2Ptr->optionsWindowFrameType;
+        gTasks[taskId].tPage = PAGE_ORIGINAL;
+        gTasks[taskId].tComfortOptions = gSaveBlock2Ptr->comfort.options;
 
-        TextSpeed_DrawChoices(gTasks[taskId].tTextSpeed);
-        BattleScene_DrawChoices(gTasks[taskId].tBattleSceneOff);
-        BattleStyle_DrawChoices(gTasks[taskId].tBattleStyle);
-        Sound_DrawChoices(gTasks[taskId].tSound);
-        ButtonMode_DrawChoices(gTasks[taskId].tButtonMode);
-        FrameType_DrawChoices(gTasks[taskId].tWindowFrameType);
-        HighlightOptionMenuItem(gTasks[taskId].tMenuSelection);
-
-        CopyWindowToVram(WIN_OPTIONS, COPYWIN_FULL);
+        DrawPage(taskId);
         gMain.state++;
         break;
     }
@@ -261,11 +326,39 @@ static void Task_OptionMenuFadeIn(u8 taskId)
         gTasks[taskId].func = Task_OptionMenuProcessInput;
 }
 
+// The rows of a page without CANCEL, which comes after them
+static u8 CountComfortRows(u8 page)
+{
+    u8 count = 0;
+
+    while (count < COMFORT_ROWS_MAX && sComfortRows[page][count].name != NULL)
+        count++;
+    return count;
+}
+
+static u8 GetCancelRow(u8 page)
+{
+    return (page == PAGE_ORIGINAL) ? MENUITEM_CANCEL : CountComfortRows(page);
+}
+
 static void Task_OptionMenuProcessInput(u8 taskId)
 {
-    if (JOY_NEW(A_BUTTON))
+    u8 cancelRow = GetCancelRow(gTasks[taskId].tPage);
+
+    // Has to come first, because the L button can count as the A button, too
+    if (JOY_NEW(L_BUTTON | R_BUTTON))
     {
-        if (gTasks[taskId].tMenuSelection == MENUITEM_CANCEL)
+        if (JOY_NEW(R_BUTTON))
+            gTasks[taskId].tPage = (gTasks[taskId].tPage + 1) % PAGE_COUNT;
+        else
+            gTasks[taskId].tPage = (gTasks[taskId].tPage + PAGE_COUNT - 1) % PAGE_COUNT;
+        gTasks[taskId].tMenuSelection = 0;
+        DrawHeaderText(gTasks[taskId].tPage);
+        DrawPage(taskId);
+    }
+    else if (JOY_NEW(A_BUTTON))
+    {
+        if (gTasks[taskId].tMenuSelection == cancelRow)
             gTasks[taskId].func = Task_OptionMenuSave;
     }
     else if (JOY_NEW(B_BUTTON))
@@ -277,16 +370,22 @@ static void Task_OptionMenuProcessInput(u8 taskId)
         if (gTasks[taskId].tMenuSelection > 0)
             gTasks[taskId].tMenuSelection--;
         else
-            gTasks[taskId].tMenuSelection = MENUITEM_CANCEL;
+            gTasks[taskId].tMenuSelection = cancelRow;
         HighlightOptionMenuItem(gTasks[taskId].tMenuSelection);
+        DrawComfortDescription(taskId);
     }
     else if (JOY_NEW(DPAD_DOWN))
     {
-        if (gTasks[taskId].tMenuSelection < MENUITEM_CANCEL)
+        if (gTasks[taskId].tMenuSelection < cancelRow)
             gTasks[taskId].tMenuSelection++;
         else
             gTasks[taskId].tMenuSelection = 0;
         HighlightOptionMenuItem(gTasks[taskId].tMenuSelection);
+        DrawComfortDescription(taskId);
+    }
+    else if (gTasks[taskId].tPage != PAGE_ORIGINAL)
+    {
+        ProcessComfortInput(taskId);
     }
     else
     {
@@ -356,6 +455,7 @@ static void Task_OptionMenuSave(u8 taskId)
     gSaveBlock2Ptr->optionsSound = gTasks[taskId].tSound;
     gSaveBlock2Ptr->optionsButtonMode = gTasks[taskId].tButtonMode;
     gSaveBlock2Ptr->optionsWindowFrameType = gTasks[taskId].tWindowFrameType;
+    gSaveBlock2Ptr->comfort.options = gTasks[taskId].tComfortOptions;
 
     BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
     gTasks[taskId].func = Task_OptionMenuFadeOut;
@@ -615,9 +715,10 @@ static void ButtonMode_DrawChoices(u8 selection)
     DrawOptionMenuChoice(gText_ButtonTypeLEqualsA, GetStringRightAlignXOffset(FONT_NORMAL, gText_ButtonTypeLEqualsA, 198), YPOS_BUTTONMODE, styles[2]);
 }
 
-static void DrawHeaderText(void)
+static void DrawHeaderText(u8 page)
 {
     FillWindowPixelBuffer(WIN_HEADER, PIXEL_FILL(1));
+    AddTextPrinterParameterized(WIN_HEADER, FONT_NORMAL, sPageTexts[page], GetStringRightAlignXOffset(FONT_NORMAL, sPageTexts[page], 200), 1, TEXT_SKIP_DRAW, NULL);
     AddTextPrinterParameterized(WIN_HEADER, FONT_NORMAL, gText_Option, 8, 1, TEXT_SKIP_DRAW, NULL);
     CopyWindowToVram(WIN_HEADER, COPYWIN_FULL);
 }
@@ -626,9 +727,76 @@ static void DrawOptionMenuTexts(void)
 {
     u8 i;
 
-    FillWindowPixelBuffer(WIN_OPTIONS, PIXEL_FILL(1));
     for (i = 0; i < MENUITEM_COUNT; i++)
         AddTextPrinterParameterized(WIN_OPTIONS, FONT_NORMAL, sOptionMenuItemsNames[i], 8, (i * 16) + 1, TEXT_SKIP_DRAW, NULL);
+}
+
+static void DrawComfortChoices(u8 row, bool8 isOn)
+{
+    DrawOptionMenuChoice(gText_BattleSceneOn, 104, row * 16, isOn);
+    DrawOptionMenuChoice(gText_BattleSceneOff, GetStringRightAlignXOffset(FONT_NORMAL, gText_BattleSceneOff, 198), row * 16, !isOn);
+}
+
+static void DrawComfortTexts(u8 page, u16 options)
+{
+    u8 i;
+    u8 count = CountComfortRows(page);
+
+    for (i = 0; i < count; i++)
+    {
+        AddTextPrinterParameterized(WIN_OPTIONS, FONT_NORMAL, sComfortRows[page][i].name, 8, (i * 16) + 1, TEXT_SKIP_DRAW, NULL);
+        DrawComfortChoices(i, (options >> sComfortRows[page][i].option) & 1);
+    }
+    AddTextPrinterParameterized(WIN_OPTIONS, FONT_NORMAL, gText_OptionMenuCancel, 8, (count * 16) + 1, TEXT_SKIP_DRAW, NULL);
+}
+
+// What the selected option does, below the options
+static void DrawComfortDescription(u8 taskId)
+{
+    u8 page = gTasks[taskId].tPage;
+    u8 row = gTasks[taskId].tMenuSelection;
+
+    if (page == PAGE_ORIGINAL)
+        return;
+
+    FillWindowPixelRect(WIN_OPTIONS, PIXEL_FILL(1), 0, (MENUITEM_COUNT - 1) * 16, 26 * 8, 16);
+    if (row < CountComfortRows(page))
+        AddTextPrinterParameterized(WIN_OPTIONS, FONT_NARROW, sComfortRows[page][row].description, 8, (MENUITEM_COUNT - 1) * 16 + 1, TEXT_SKIP_DRAW, NULL);
+    CopyWindowToVram(WIN_OPTIONS, COPYWIN_GFX);
+}
+
+static void ProcessComfortInput(u8 taskId)
+{
+    u8 page = gTasks[taskId].tPage;
+    u8 row = gTasks[taskId].tMenuSelection;
+
+    if (JOY_NEW(DPAD_LEFT | DPAD_RIGHT) && row < CountComfortRows(page))
+    {
+        gTasks[taskId].tComfortOptions ^= 1 << sComfortRows[page][row].option;
+        DrawComfortChoices(row, (gTasks[taskId].tComfortOptions >> sComfortRows[page][row].option) & 1);
+        CopyWindowToVram(WIN_OPTIONS, COPYWIN_GFX);
+    }
+}
+
+static void DrawPage(u8 taskId)
+{
+    FillWindowPixelBuffer(WIN_OPTIONS, PIXEL_FILL(1));
+    if (gTasks[taskId].tPage == PAGE_ORIGINAL)
+    {
+        DrawOptionMenuTexts();
+        TextSpeed_DrawChoices(gTasks[taskId].tTextSpeed);
+        BattleScene_DrawChoices(gTasks[taskId].tBattleSceneOff);
+        BattleStyle_DrawChoices(gTasks[taskId].tBattleStyle);
+        Sound_DrawChoices(gTasks[taskId].tSound);
+        ButtonMode_DrawChoices(gTasks[taskId].tButtonMode);
+        FrameType_DrawChoices(gTasks[taskId].tWindowFrameType);
+    }
+    else
+    {
+        DrawComfortTexts(gTasks[taskId].tPage, gTasks[taskId].tComfortOptions);
+        DrawComfortDescription(taskId);
+    }
+    HighlightOptionMenuItem(gTasks[taskId].tMenuSelection);
     CopyWindowToVram(WIN_OPTIONS, COPYWIN_FULL);
 }
 

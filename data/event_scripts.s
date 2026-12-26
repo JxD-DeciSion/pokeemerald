@@ -1030,6 +1030,7 @@ Common_EventScript_LegendaryFlewAway::
 	.include "data/text/mauville_man.inc"
 	.include "data/text/trainers.inc"
 	.include "data/scripts/repel.inc"
+	.include "data/scripts/nuzlocke.inc"
 	.include "data/scripts/safari_zone.inc"
 	.include "data/scripts/roulette.inc"
 	.include "data/text/pokedex_rating.inc"

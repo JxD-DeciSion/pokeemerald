@@ -18,6 +18,7 @@
 #include "mystery_event_menu.h"
 #include "naming_screen.h"
 #include "option_menu.h"
+#include "nuzlocke.h"
 #include "overworld.h"
 #include "palette.h"
 #include "pokeball.h"
@@ -1057,9 +1058,8 @@ static void Task_HandleMainMenuAPressed(u8 taskId)
         {
             case ACTION_NEW_GAME:
             default:
-                gPlttBufferUnfaded[0] = RGB_BLACK;
-                gPlttBufferFaded[0] = RGB_BLACK;
-                gTasks[taskId].func = Task_NewGameBirchSpeech_Init;
+                SetMainCallback2(CB2_InitNuzlockeMenu); // Continues with CB2_StartNewGameBirchSpeech
+                DestroyTask(taskId);
                 break;
             case ACTION_CONTINUE:
                 gPlttBufferUnfaded[0] = RGB_BLACK;
@@ -1261,6 +1261,17 @@ static void HighlightSelectedMainMenuItem(u8 menuType, u8 selectedMenuItem, s16 
 #define tLotadSpriteId data[9]
 #define tBrendanSpriteId data[10]
 #define tMaySpriteId data[11]
+
+void CB2_StartNewGameBirchSpeech(void)
+{
+    InitMainMenu(TRUE);
+    // Only the screen is needed, not the menu itself
+    ResetTasks();
+    FreeAllWindowBuffers();
+    gPlttBufferUnfaded[0] = RGB_BLACK;
+    gPlttBufferFaded[0] = RGB_BLACK;
+    CreateTask(Task_NewGameBirchSpeech_Init, 0);
+}
 
 static void Task_NewGameBirchSpeech_Init(u8 taskId)
 {
