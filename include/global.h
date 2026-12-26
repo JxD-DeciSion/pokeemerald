@@ -509,7 +509,8 @@ struct ComfortSettings
 {
     u16 options; // A bit for each COMFORT_ option
     u8 lastRepel; // Item ID of the last used Repel, all of which fit in a byte
-    u8 unused[29];
+    u8 nuzlocke; // NUZLOCKE_ON etc.
+    u8 nuzlockeAreas[28]; // A bit for each MAPSEC_ where the first wild Pokémon has appeared
 };
 
 struct SaveBlock2

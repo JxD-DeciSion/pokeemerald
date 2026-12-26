@@ -43,6 +43,7 @@
 #include "field_specials.h"
 #include "berry_powder.h"
 #include "mystery_gift.h"
+#include "nuzlocke.h"
 #include "union_room_chat.h"
 #include "constants/items.h"
 
@@ -204,6 +205,7 @@ void NewGameInitData(void)
     WipeTrainerNameRecords();
     ResetTrainerHillResults();
     ResetContestLinkResults();
+    Nuzlocke_StartNewGame();
 }
 
 static void ResetMiniGamesRecords(void)
