@@ -404,7 +404,11 @@ static void PrintBerryNumberAndName(void)
 {
     const struct Berry *berry = GetBerryInfo(sBerryTag->berryId);
     ConvertIntToDecimalStringN(gStringVar1, sBerryTag->berryId, STR_CONV_MODE_LEADING_ZEROS, 2);
+#if GERMAN
+    StringCopy(gStringVar2, GetItemName(sBerryTag->berryId + FIRST_BERRY_INDEX - 1));
+#else
     StringCopy(gStringVar2, berry->name);
+#endif
     StringExpandPlaceholders(gStringVar4, gText_NumberVar1Var2);
     PrintTextInBerryTagScreen(WIN_BERRY_NAME, gStringVar4, 0, 1, 0, 0);
 }

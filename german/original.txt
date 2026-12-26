@@ -33006,7 +33006,7 @@ DE "LUDWIG$"
 # src/berry
 
 EN "Blooms with delicate pretty flowers.$"
-DE "blüht mit hübschen, zarten Blumen.$"
+DE "Erblüht mit hübschen, zarten Blumen.$"
 
 EN "The bright red BERRY is very spicy.$"
 DE "Diese knallrote BEERE ist sehr scharf.$"
@@ -34204,7 +34204,7 @@ EN "WAHAHAHA$"
 DE "WAHAHAHA$"
 
 EN "LISTEN$"
-DE "HÖREN$"
+DE "ZUHÖREN$"
 
 EN "NOT VERY$"
 DE "NICHT SEHR$"
@@ -35254,7 +35254,7 @@ EN "FAINTED$"
 DE "KAMPFUNFÄHIG$"
 
 EN "CHORES$"
-DE "ICHTEN$"
+DE "PFLICHTEN$"
 
 EN "HOME$"
 DE "HEIM$"
