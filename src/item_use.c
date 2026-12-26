@@ -7,6 +7,7 @@
 #include "berry_powder.h"
 #include "bike.h"
 #include "coins.h"
+#include "comfort.h"
 #include "data.h"
 #include "event_data.h"
 #include "event_object_lock.h"
@@ -854,6 +855,7 @@ static void Task_UseRepel(u8 taskId)
     if (!IsSEPlaying())
     {
         VarSet(VAR_REPEL_STEP_COUNT, GetItemHoldEffectParam(gSpecialVar_ItemId));
+        Comfort_SetLastRepel(gSpecialVar_ItemId);
         RemoveUsedItem();
         if (CurrentBattlePyramidLocation() == PYRAMID_LOCATION_NONE)
             DisplayItemMessage(taskId, FONT_NORMAL, gStringVar4, CloseItemMessage);
