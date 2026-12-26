@@ -1312,7 +1312,7 @@ bool8 PartyHasMonWithSurf(void)
         {
             if (GetMonData(&gPlayerParty[i], MON_DATA_SPECIES) == SPECIES_NONE)
                 break;
-            if (MonKnowsMove(&gPlayerParty[i], MOVE_SURF))
+            if (MonKnowsMove(&gPlayerParty[i], MOVE_SURF) || Comfort_CanUseUntaughtHm(&gPlayerParty[i], MOVE_SURF))
                 return TRUE;
         }
     }
