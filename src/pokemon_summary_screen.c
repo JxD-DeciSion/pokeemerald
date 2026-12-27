@@ -744,7 +744,7 @@ static const u8 sTextColors[][3] =
 };
 
 // Not used by the original palette of the skills page
-static const u16 sRaisedStatColor = RGB(14, 31, 14);
+static const u16 sRaisedStatColor = RGB(0, 31, 7);
 
 static const u8 sButtons_Gfx[][4 * TILE_SIZE_4BPP] = {
     INCGFX_U8("graphics/summary_screen/a_button.png", ".4bpp"),

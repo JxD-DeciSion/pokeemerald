@@ -414,6 +414,18 @@ static bool32 IsSkipped(u32 advances)
         && ((sBattle.target - GetDelay(&sBattle.conditions) - advances) & 1);
 }
 
+// The middle of the window, or the advance after it. Returns FALSE if none of them can be hit
+static bool32 AimAtWindow(u32 advances)
+{
+    sBattle.target = sBattle.bestStart + (sBattle.window - 1) / 2;
+    if (!IsSkipped(advances))
+        return TRUE;
+    if (sBattle.window == 1)
+        return FALSE;
+    sBattle.target++;
+    return TRUE;
+}
+
 static void RunSearch(u32 advances)
 {
     u32 count;
@@ -443,15 +455,10 @@ static void RunSearch(u32 advances)
          || (sBattle.bestWindow != 0 && sBattle.advances - sBattle.firstAdvance >= PATIENCE))
         {
             sBattle.window = sBattle.bestWindow;
-            sBattle.target = sBattle.bestStart + (sBattle.bestWindow - 1) / 2;
-            if (IsSkipped(advances))
+            if (!AimAtWindow(advances))
             {
-                if (sBattle.window == 1)
-                {
-                    sBattle.bestWindow = 0;
-                    continue;
-                }
-                sBattle.target++;
+                sBattle.bestWindow = 0;
+                continue;
             }
             sBattle.state = STATE_FOUND;
             return;
@@ -469,8 +476,8 @@ static bool32 IsTargetOver(u32 advances)
     if (sBattle.conditions.delayType == RNG_BATTLE_DELAY_BALL)
         return late > PASSED_WAIT;
 
-    // Something else took an odd number of advances
-    if (sBattle.window == 1 && late < 0 && IsSkipped(advances))
+    // Something else took an odd number of advances, like a frame that took too long
+    if (late < 0 && IsSkipped(advances) && !AimAtWindow(advances))
         return TRUE;
 
     if (sBattle.conditions.delayType == RNG_BATTLE_DELAY_QUICK_BALL)

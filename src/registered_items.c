@@ -8,6 +8,7 @@
 #include "main.h"
 #include "menu.h"
 #include "registered_items.h"
+#include "rng_hud.h"
 #include "script.h"
 #include "sound.h"
 #include "task.h"
@@ -148,6 +149,7 @@ void ShowRegisteredItemsMenu(void)
     struct WindowTemplate template;
     u32 i, count, width;
     u8 windowId, taskId;
+    u32 top = RngHud_IsVisible() ? 5 : 1; // The RNG display has up to four rows
 
     width = 0;
     for (count = 0; count < GetNumSlots() && *GetRegisteredItemPtr(count) != ITEM_NONE; count++)
@@ -155,7 +157,7 @@ void ShowRegisteredItemsMenu(void)
 
     LoadMessageBoxAndBorderGfx();
     width = (8 + width + 7) / 8;
-    template = CreateWindowTemplate(0, 29 - width, 1, width, count * 2, 15, 100);
+    template = CreateWindowTemplate(0, 29 - width, top, width, count * 2, 15, 100);
     windowId = AddWindow(&template);
     PutWindowTilemap(windowId);
     DrawStdWindowFrame(windowId, FALSE);
