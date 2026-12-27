@@ -50,6 +50,7 @@ enum
     PAGE_ORIGINAL,
     PAGE_COMFORT_1,
     PAGE_COMFORT_2,
+    PAGE_COMFORT_3,
     PAGE_COUNT
 };
 
@@ -110,14 +111,16 @@ static const u8 *const sOptionMenuItemsNames[MENUITEM_COUNT] =
     [MENUITEM_CANCEL]      = gText_OptionMenuCancel,
 };
 
-static const u8 sText_PageOriginal[] = _("L/R  PAGE 1/3");
-static const u8 sText_PageComfort1[] = _("L/R  PAGE 2/3");
-static const u8 sText_PageComfort2[] = _("L/R  PAGE 3/3");
+static const u8 sText_PageOriginal[] = _("L/R  PAGE 1/4");
+static const u8 sText_PageComfort1[] = _("L/R  PAGE 2/4");
+static const u8 sText_PageComfort2[] = _("L/R  PAGE 3/4");
+static const u8 sText_PageComfort3[] = _("L/R  PAGE 4/4");
 static const u8 *const sPageTexts[PAGE_COUNT] =
 {
     [PAGE_ORIGINAL]  = sText_PageOriginal,
     [PAGE_COMFORT_1] = sText_PageComfort1,
     [PAGE_COMFORT_2] = sText_PageComfort2,
+    [PAGE_COMFORT_3] = sText_PageComfort3,
 };
 
 static const u8 sText_RunIndoors[] = _("RUN INDOORS");
@@ -140,6 +143,8 @@ static const u8 sText_MoveEffect[] = _("MOVE EFFECT");
 static const u8 sText_MoveEffectDesc[] = _("Shown against {PKMN} you've caught.");
 static const u8 sText_FastBattles[] = _("FAST BATTLES");
 static const u8 sText_FastBattlesDesc[] = _("Shorter pauses and faster HP bars.");
+static const u8 sText_QuickBall[] = _("QUICK BALL");
+static const u8 sText_QuickBallDesc[] = _("SELECT in battle throws the last BALL.");
 
 // Unused rows have no name
 static const struct ComfortRow sComfortRows[PAGE_COUNT][COMFORT_ROWS_MAX] =
@@ -159,6 +164,10 @@ static const struct ComfortRow sComfortRows[PAGE_COUNT][COMFORT_ROWS_MAX] =
         {COMFORT_REUSE_TMS,    sText_ReuseTms,    sText_ReuseTmsDesc},
         {COMFORT_MOVE_EFFECT,  sText_MoveEffect,  sText_MoveEffectDesc},
         {COMFORT_FAST_BATTLES, sText_FastBattles, sText_FastBattlesDesc},
+    },
+    [PAGE_COMFORT_3] =
+    {
+        {COMFORT_QUICK_BALL,   sText_QuickBall,   sText_QuickBallDesc},
     },
 };
 

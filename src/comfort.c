@@ -5,6 +5,7 @@
 #include "data.h"
 #include "event_data.h"
 #include "item.h"
+#include "nuzlocke.h"
 #include "party_menu.h"
 #include "pokedex.h"
 #include "pokemon.h"
@@ -146,6 +147,42 @@ u32 Comfort_GetBattleWait(u32 frames)
 u32 Comfort_GetBattleBarSteps(s32 maxValue)
 {
     return AreBattlesFast() ? 3 + maxValue / 32 : 1;
+}
+
+void Comfort_SetLastBall(u16 itemId)
+{
+    gSaveBlock1Ptr->comfortItems.lastBall = itemId;
+}
+
+#define NO_QUICK_BALL_BATTLES (BATTLE_TYPE_DOUBLE | BATTLE_TYPE_LINK | BATTLE_TYPE_TRAINER       \
+                             | BATTLE_TYPE_FIRST_BATTLE | BATTLE_TYPE_SAFARI                     \
+                             | BATTLE_TYPE_WALLY_TUTORIAL | BATTLE_TYPE_EREADER_TRAINER          \
+                             | BATTLE_TYPE_FRONTIER | BATTLE_TYPE_RECORDED | BATTLE_TYPE_RECORDED_LINK)
+
+// The ball that can be thrown without opening the Bag, or ITEM_NONE. It's the last one that was
+// thrown or, if there are none left, the first one in the Bag. Never the Master Ball
+u16 Comfort_GetQuickBall(void)
+{
+    u16 lastBall = gSaveBlock1Ptr->comfortItems.lastBall;
+    u32 i;
+
+    if (!Comfort_IsOn(COMFORT_QUICK_BALL)
+     || gBattleTypeFlags & NO_QUICK_BALL_BATTLES
+     || Nuzlocke_IsCatchForbidden()
+     || IsPlayerPartyAndPokemonStorageFull())
+        return ITEM_NONE;
+
+    if (lastBall != ITEM_NONE && lastBall != ITEM_MASTER_BALL && CheckBagHasItem(lastBall, 1))
+        return lastBall;
+
+    for (i = 0; i < gBagPockets[BALLS_POCKET].capacity; i++)
+    {
+        u16 itemId = gBagPockets[BALLS_POCKET].itemSlots[i].itemId;
+
+        if (itemId != ITEM_NONE && itemId != ITEM_MASTER_BALL)
+            return itemId;
+    }
+    return ITEM_NONE;
 }
 
 void Comfort_SetLastRepel(u16 itemId)

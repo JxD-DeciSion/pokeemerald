@@ -38,6 +38,8 @@
 #include "constants/trainers.h"
 #include "constants/rgb.h"
 
+static EWRAM_DATA bool8 sIsThrowingQuickBall = FALSE;
+
 static void PlayerHandleGetMonData(void);
 static void PlayerHandleSetMonData(void);
 static void PlayerHandleSetRawMonData(void);
@@ -328,6 +330,13 @@ static void HandleInputChooseAction(void)
     else if (JOY_NEW(START_BUTTON))
     {
         SwapHpBarsWithHpText();
+    }
+    else if (JOY_NEW(SELECT_BUTTON) && Comfort_GetQuickBall() != ITEM_NONE)
+    {
+        PlaySE(SE_SELECT);
+        sIsThrowingQuickBall = TRUE;
+        BtlController_EmitTwoReturnValues(B_COMM_TO_ENGINE, B_ACTION_USE_ITEM, 0);
+        PlayerBufferExecCompleted();
     }
 }
 
@@ -2616,6 +2625,19 @@ static void HandleChooseActionAfterDma3(void)
     }
 }
 
+// Takes the place of "What will X do?"
+static void BufferQuickBallText(u16 itemId)
+{
+    static const u8 sText_SelectThrows[] = _("SELECT throws\n");
+    static const u8 sText_Times[] = _(" ×");
+    u8 *txtPtr;
+
+    txtPtr = StringCopy(gDisplayedStringBattle, sText_SelectThrows);
+    txtPtr = StringCopy(txtPtr, GetItemName(itemId));
+    txtPtr = StringCopy(txtPtr, sText_Times);
+    ConvertIntToDecimalStringN(txtPtr, CountTotalItemQuantityInBag(itemId), STR_CONV_MODE_LEFT_ALIGN, 3);
+}
+
 static void PlayerHandleChooseAction(void)
 {
     s32 i;
@@ -2628,7 +2650,10 @@ static void PlayerHandleChooseAction(void)
         ActionSelectionDestroyCursorAt(i);
 
     ActionSelectionCreateCursorAt(gActionSelectionCursor[gActiveBattler], 0);
-    BattleStringExpandPlaceholdersToDisplayedString(gText_WhatWillPkmnDo);
+    if (Comfort_GetQuickBall() != ITEM_NONE)
+        BufferQuickBallText(Comfort_GetQuickBall());
+    else
+        BattleStringExpandPlaceholdersToDisplayedString(gText_WhatWillPkmnDo);
     BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_ACTION_PROMPT);
 }
 
@@ -2697,6 +2722,18 @@ void InitMoveSelectionsVarsAndStrings(void)
 static void PlayerHandleChooseItem(void)
 {
     s32 i;
+
+    if (sIsThrowingQuickBall)
+    {
+        // Like choosing it in the Bag
+        sIsThrowingQuickBall = FALSE;
+        gSpecialVar_ItemId = Comfort_GetQuickBall();
+        RemoveBagItem(gSpecialVar_ItemId, 1);
+        Comfort_SetLastBall(gSpecialVar_ItemId);
+        BtlController_EmitOneReturnValue(B_COMM_TO_ENGINE, gSpecialVar_ItemId);
+        PlayerBufferExecCompleted();
+        return;
+    }
 
     BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 0x10, RGB_BLACK);
     gBattlerControllerFuncs[gActiveBattler] = OpenBagAndChooseItem;
