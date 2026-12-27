@@ -129,6 +129,25 @@ const u8 *Comfort_GetMoveEffectText(u16 move, u8 target)
     }
 }
 
+// The other player has to wait just as long
+static bool32 AreBattlesFast(void)
+{
+    return Comfort_IsOn(COMFORT_FAST_BATTLES)
+        && !(gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_RECORDED | BATTLE_TYPE_RECORDED_LINK));
+}
+
+// How long battle scripts wait after messages and between events
+u32 Comfort_GetBattleWait(u32 frames)
+{
+    return AreBattlesFast() ? frames / 2 : frames;
+}
+
+// How many steps the HP and Exp. bars move in a frame. Usually, long bars take several seconds
+u32 Comfort_GetBattleBarSteps(s32 maxValue)
+{
+    return AreBattlesFast() ? 3 + maxValue / 32 : 1;
+}
+
 void Comfort_SetLastRepel(u16 itemId)
 {
     gSaveBlock2Ptr->comfort.lastRepel = itemId;
