@@ -14,7 +14,6 @@
 #include "palette.h"
 #include "pokemon_summary_screen.h"
 #include "random.h"
-#include "rng_call.h"
 #include "rng_hud.h"
 #include "rng_id.h"
 #include "rng_log.h"
@@ -128,7 +127,6 @@ static const u8 sText_Listed[] = _("ADDED TO THE TARGET LIST");
 static const u8 sText_ListFull[] = _("THE TARGET LIST IS FULL");
 static const u8 sText_NotListed[] = _("NOT POSSIBLE FOR LAID EGGS");
 static const u8 sText_None[] = _("-");
-static const u8 sText_Unknown[] = _("-----");
 static const u8 sText_ChooseMon[] = _("CHOOSE FROM THIS MAP");
 static const u8 sText_NoMonsHere[] = _("NO WILD ONES HERE");
 static const u8 sText_NothingFound[] = _("NOTHING FOUND");
@@ -139,11 +137,9 @@ static const u8 sText_NoShift[] = _("   ");
 static const u8 sText_Shift[] = _("SHIFT");
 static const u8 sText_FrameEditHelp[] = _("CONTROL PAD:CHANGE  A:OK  B:CANCEL");
 static const u8 sText_NoFrame[] = _("SEARCH FOR EGGS INSTEAD");
-static const u8 sText_NoId[] = _("ENTER YOUR SID TO FIND SHINY ONES");
 static const u8 sText_Now[] = _("NOW");
 static const u8 sText_Reset[] = _("NEXT RESET");
 static const u8 sText_FilterHelp[] = _("A:SEARCH  START:MORE  B:EXIT");
-static const u8 sText_NormalHelp[] = _("A:SEARCH START:MORE SELECT:CALLS B:EXIT");
 static const u8 sText_ResultHelp[] = _("A:TARGET SELECT:LIST R:MORE");
 static const u8 sText_Searching[] = _("SEARCHING");
 static const u8 sText_SearchedTo[] = _("SEARCHED");
@@ -207,7 +203,6 @@ static const u8 *const sStatusTexts[] =
     [RNG_SEARCH_NO_FEEBAS] = sText_NoFeebas,
     [RNG_SEARCH_NO_EGG_POSSIBLE] = sText_NoEggPossible,
     [RNG_SEARCH_NO_EGG_WAITING] = sText_NoEggWaiting,
-    [RNG_SEARCH_NO_ID] = sText_NoId,
     [STATUS_NO_FRAME] = sText_NoFrame,
     [RNG_SEARCH_HAS_STARTER] = sText_HasStarter,
     [RNG_SEARCH_EGG_WAITING] = sText_EggWaiting,
@@ -308,33 +303,19 @@ void RngMenu_CopyRows(u32 row, u32 count)
     CopyWindowRectToVram(0, COPYWIN_GFX, 0, row, SCREEN_COLUMNS, count);
 }
 
-static u8 *AddSid(u8 *dest)
-{
-    if (!RngId_IsKnown())
-        return RngText_AddString(dest, sText_Unknown);
-    return RngText_AddDecimal(dest, HIHALF(RngId_GetKnown()), 5);
-}
-
 static void DrawTitle(void)
 {
     u8 text[RNG_TEXT_COLUMNS + 1];
     u8 *end;
-    u8 *sid;
 
     end = RngText_AddString(text, sText_Title);
     *end++ = CHAR_SPACE;
     end = RngText_AddString(end, sText_Tid);
     end = RngText_AddDecimal(end, RngId_GetTid(), 5);
-    sid = end;
     end = RngText_AddString(end, sText_Sid);
-    end = AddSid(end);
+    end = RngText_AddDecimal(end, RngId_GetSid(), 5);
     end[-1] = EOS;
     RngMenu_DrawRow(RNG_MENU_ROW_TITLE, text, RNG_MENU_COLOR_TEXT);
-    // Highlight one that the player found out, like in the main menu
-    if (RngId_IsSidConfirmed())
-        RngMenu_DrawTextAt(RNG_MENU_ROW_TITLE, sid - text, sid, RNG_MENU_COLOR_BG, RNG_MENU_COLOR_SELECTED);
-    else if (!RngId_IsEasyMode())
-        RngMenu_DrawTextAt(RNG_MENU_ROW_TITLE, sid - text, sid, RngId_IsKnown() ? RNG_MENU_COLOR_NATURE_ATK : RNG_MENU_COLOR_DISABLED, RNG_MENU_COLOR_BG);
 }
 
 void RngMenu_ClearPage(void)
@@ -664,7 +645,7 @@ static void DrawFilters(void)
     for (i = 0; i < ITEM_COUNT; i++)
         DrawItem(i);
     DrawInfo();
-    RngMenu_DrawRow(RNG_MENU_ROW_HELP, RngId_IsEasyMode() ? sText_FilterHelp : sText_NormalHelp, RNG_MENU_COLOR_DISABLED);
+    RngMenu_DrawRow(RNG_MENU_ROW_HELP, sText_FilterHelp, RNG_MENU_COLOR_DISABLED);
     CopyWindowToVram(0, COPYWIN_GFX);
 }
 
@@ -987,7 +968,6 @@ static void CB2_InitRngMenu(void)
 {
     sStatus = RNG_SEARCH_OK;
     LoadSettings();
-    RngId_LoadSid();
     ResetTypeOnNewMap();
     StoreSettings();
     RngMenu_InitScreen(DrawFilters, Task_Filters);
@@ -1270,12 +1250,6 @@ static void Task_Filters(u8 taskId)
         RngHud_ClearTarget();
         RngList_StopAutomatic();
         DrawFilters();
-    }
-    else if (JOY_NEW(SELECT_BUTTON) && !RngId_IsEasyMode())
-    {
-        PlaySE(SE_SELECT);
-        sStatus = RNG_SEARCH_OK;
-        RngCall_OpenPage(taskId);
     }
     else if (JOY_NEW(A_BUTTON))
     {

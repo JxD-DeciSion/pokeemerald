@@ -44,6 +44,14 @@
 #define SEARCH_END_LINE   125
 #define SEARCH_LAST_LINE  159
 
+// What decides an Egg besides the RNG
+struct RngEggParents
+{
+    u8 chance;
+    u8 nature;                             // For Everstone, or NUM_NATURES
+    u8 ivs[DAYCARE_MON_COUNT][NUM_STATS];  // In the order used by the game
+};
+
 struct RngSearch
 {
     struct RngFilter filter;
@@ -73,7 +81,6 @@ struct RngSearch
     u16 eggSpecies[2];                  // Without and with the bit for a male one
     u32 pokeblockMult;                  // To go back by POKEBLOCK_STEPS
     u32 pokeblockAdd;
-    bool8 isIdKnown;
     u16 shinyId;
     u32 state;                          // RNG state after 'advances' advances
     u32 advances;
@@ -390,7 +397,7 @@ static u32 PrepareWild(void)
     return RNG_SEARCH_OK;
 }
 
-void RngSearch_GetEggParents(struct RngEggParents *parents)
+static void GetEggParents(struct RngEggParents *parents)
 {
     s32 nature = GetDaycareEverstoneNature();
     u32 i, j;
@@ -409,7 +416,7 @@ static u32 PrepareEgg(void)
     if (gSaveBlock1Ptr->daycare.offspringPersonality != 0)
         return RNG_SEARCH_EGG_WAITING;
 
-    RngSearch_GetEggParents(&sSearch.parents);
+    GetEggParents(&sSearch.parents);
     if (sSearch.parents.chance == 0)
         return RNG_SEARCH_NO_EGG_POSSIBLE;
 
@@ -424,7 +431,7 @@ static u32 PrepareEggIvs(void)
     if (gSaveBlock1Ptr->daycare.offspringPersonality == 0)
         return RNG_SEARCH_NO_EGG_WAITING;
 
-    RngSearch_GetEggParents(&sSearch.parents);
+    GetEggParents(&sSearch.parents);
     return RNG_SEARCH_OK;
 }
 
@@ -444,10 +451,7 @@ u32 RngSearch_Start(const struct RngFilter *filter, const struct RngFilterExtra 
     sSearch.foundHere = 0;
     sSearch.shownHere = 0;
     sSearch.isPageFull = FALSE;
-    sSearch.isIdKnown = RngId_IsKnown();
-    sSearch.shinyId = HIHALF(RngId_GetKnown()) ^ LOHALF(RngId_GetKnown());
-    if (filter->special == RNG_SPECIAL_SHINY && !sSearch.isIdKnown && RngSearch_TypeHasPersonality(filter->type))
-        return RNG_SEARCH_NO_ID;
+    sSearch.shinyId = RngId_GetTid() ^ RngId_GetSid();
 
     if (filter->type == RNG_TYPE_STARTER)
     {
@@ -624,7 +628,7 @@ static struct RngResult *AddResult(u32 advances, u32 personality)
     memset(result, 0, sizeof(*result));
     result->advances = advances;
     result->personality = personality;
-    result->isShiny = sSearch.isIdKnown && RngSearch_TypeHasPersonality(sSearch.filter.type)
+    result->isShiny = RngSearch_TypeHasPersonality(sSearch.filter.type)
                    && (HIHALF(personality) ^ LOHALF(personality) ^ sSearch.shinyId) < SHINY_ODDS;
     return result;
 }
@@ -887,11 +891,6 @@ static inline u32 RollEgg(const struct RngEggParents *parents, u32 *rngState, u3
     return low | (high << 16);
 }
 
-u32 RngSearch_GetEggPersonality(const struct RngEggParents *parents, u32 *state, u32 vblankCounter)
-{
-    return RollEgg(parents, state, vblankCounter, 0);
-}
-
 static void SearchEgg(void)
 {
     u32 state = sSearch.state;
@@ -912,7 +911,7 @@ static void SearchEgg(void)
 }
 
 // See CreateBoxMon and InheritIVs
-void RngSearch_GetEggIvs(const struct RngEggParents *parents, u32 *rngState, u8 *ivs)
+static void GetEggIvs(const struct RngEggParents *parents, u32 *rngState, u8 *ivs)
 {
     // The stats that can still be picked for each inherited IV, including the original's
     // mistake of always removing HP and then Defense instead of the stat that was picked
@@ -947,7 +946,7 @@ static void SearchEggIvs(void)
     u32 state = sSearch.state;
     u8 ivs[NUM_STATS];
 
-    RngSearch_GetEggIvs(&sSearch.parents, &state, ivs);
+    GetEggIvs(&sSearch.parents, &state, ivs);
     if (AreIvsWanted(ivs))
     {
         struct RngResult *result = AddResult(sSearch.advances, gSaveBlock1Ptr->daycare.offspringPersonality);

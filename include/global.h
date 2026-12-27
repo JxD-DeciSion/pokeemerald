@@ -853,18 +853,6 @@ struct RngTargetList
     bool8 isAutomatic;      // Whether the next one becomes the target when the last one is over
 };
 
-#define RNG_SID_RULED_OUT_MAX 96
-
-// What the player knows about the SID in RNG_MODE_NORMAL
-struct RngSidSearch
-{
-    u32 time;        // From confirming the name to closing the last text of the speech, in hundredths of a second
-    u32 shinyPid;    // The last personality that turned out to be shiny
-    bool8 hasShinyPid;
-    u8 ruledOutCount;
-    u16 ruledOut[RNG_SID_RULED_OUT_MAX];
-};
-
 // The RNG advance that the player is aiming for, and everything else about RNG manipulation.
 // New fields have to go last to stay compatible with existing save files.
 struct RngTarget
@@ -875,16 +863,13 @@ struct RngTarget
     bool8 active;
     u8 type;
     u16 delays[RNG_TYPE_STARTER]; // Advances from the button press to the Pokémon, for each type before that
-    u8 mode;                    // Whether the player has to find out the Trainer ID, see RNG_MODE
+    u8 mode;                    // See RNG_MODE
     bool8 hideDisplay;
-    bool8 unused1;              // Were for entering the TID, which is always shown now
-    bool8 hasEnteredSid;
-    u16 unused2;
-    u16 enteredSid;             // Only for RNG_MODE_NORMAL
+    u8 unused1[6];              // Were for entering the TID and SID, which are always shown now
     struct RngReaction reaction;
     struct RngSettings settings;
     struct RngSignals signals;
-    struct RngSidSearch sidSearch;
+    u32 unused2[51];            // Was for finding out the SID
     struct RngFilterExtra filterExtra;
     struct RngTargetList list;
 };

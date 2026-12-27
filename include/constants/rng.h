@@ -22,9 +22,8 @@
 
 // Chosen when starting a new game
 #define RNG_MODE_EASY   0 // The TID and SID are shown and used for searches
-#define RNG_MODE_NORMAL 1 // The player has to find them out and enter them
+                        // 1 was a mode in which the player had to find them out. It's the same as 0 now
 #define RNG_MODE_CLOCK  2 // Like easy, but the RNG is seeded from the clock when continuing the game
-#define RNG_MODE_COUNT  3
 
 // What a personality is wanted for
 #define RNG_SPECIAL_ANY    0

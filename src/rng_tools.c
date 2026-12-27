@@ -23,7 +23,6 @@
 #define SKIP_REST 1200
 
 enum {
-    ITEM_SID,
     ITEM_DISPLAY,
     ITEM_REACTION,
     ITEM_LIST,
@@ -46,14 +45,10 @@ static void Task_EditFrame(u8 taskId);
 
 static const u8 sText_Title[] = _("MORE");
 static const u8 sText_Adv[] = _("ADV");
-static const u8 sText_Automatic[] = _("AUTOMATIC");
-static const u8 sText_Change[] = _("A:CHANGE");
-static const u8 sText_Find[] = _("A:FIND IT");
 static const u8 sText_Shown[] = _("SHOWN");
 static const u8 sText_Hidden[] = _("HIDDEN");
 static const u8 sText_Show[] = _("A:SHOW");
 static const u8 sText_NotHere[] = _("ONLY ON ROUTE 119");
-static const u8 sText_NotInNormal[] = _("NOT IN NORMAL MODE");
 static const u8 sText_AnyItem[] = _("ANY ITEM");
 static const u8 sText_Choose[] = _("A:CHOOSE A FRAME");
 static const u8 sText_SeedZero[] = _("0000");
@@ -63,7 +58,6 @@ static const u8 sText_EditHelp[] = _("CONTROL PAD:CHANGE  A:SKIP  B:CANCEL");
 
 static const u8 sItemNames[ITEM_COUNT][13] =
 {
-    [ITEM_SID] = _("YOUR SID"),
     [ITEM_DISPLAY] = _("DISPLAY"),
     [ITEM_REACTION] = _("REACTION"),
     [ITEM_LIST] = _("TARGET LIST"),
@@ -100,15 +94,10 @@ static bool32 IsItemEnabled(u32 item)
 {
     switch (item)
     {
-    case ITEM_SID:
-        return !RngId_IsEasyMode();
     case ITEM_FEEBAS:
         return IsOnRoute119();
     case ITEM_PICKUP:
         return RngBattle_GetTool() == RNG_BATTLE_PICKUP;
-    case ITEM_SKIP:
-    case ITEM_SEED:
-        return RngId_IsEasyMode();
     default:
         return TRUE;
     }
@@ -126,10 +115,6 @@ static u8 *AddItemValue(u8 *dest, u32 item)
 
     switch (item)
     {
-    case ITEM_SID:
-        if (!IsItemEnabled(item))
-            return RngText_AddString(dest, sText_Automatic);
-        return RngText_AddString(dest, RngId_IsKnown() ? sText_Change : sText_Find);
     case ITEM_DISPLAY:
         return RngText_AddString(dest, gSaveBlock1Ptr->rngTarget.hideDisplay ? sText_Hidden : sText_Shown);
     case ITEM_REACTION:
@@ -146,14 +131,10 @@ static u8 *AddItemValue(u8 *dest, u32 item)
         pickupItem = RngBattle_GetPickupItem();
         return RngText_AddString(dest, (pickupItem == ITEM_NONE) ? sText_AnyItem : GetItemName(pickupItem));
     case ITEM_SKIP:
-        if (!IsItemEnabled(item))
-            return RngText_AddString(dest, sText_NotInNormal);
         if (sIsEditing)
             return RngText_AddDecimal(dest, sFrame, RNG_FRAME_DIGITS);
         return RngText_AddString(dest, sText_Choose);
     default:
-        if (!IsItemEnabled(item))
-            return RngText_AddString(dest, sText_NotInNormal);
         return RngText_AddString(dest, RngId_IsClockMode() ? sText_SeedClock : sText_SeedZero);
     }
 }
@@ -327,9 +308,6 @@ static void OpenItem(u8 taskId)
     PlaySE(SE_SELECT);
     switch (sCursor)
     {
-    case ITEM_SID:
-        RngSidMenu_Open(taskId);
-        break;
     case ITEM_LIST:
         RngList_OpenPage(taskId);
         break;
