@@ -35,6 +35,7 @@
 #include "pokedex.h"
 #include "pokemon.h"
 #include "random.h"
+#include "rng_battle.h"
 #include "rng_hud.h"
 #include "recorded_battle.h"
 #include "roamer.h"
@@ -5220,7 +5221,9 @@ static void ReturnFromBattleToOverworld(void)
 {
     if (!(gBattleTypeFlags & BATTLE_TYPE_LINK))
     {
+        RngBattle_BeginHit(RNG_BATTLE_KIND_POKERUS);
         RandomlyGivePartyPokerus(gPlayerParty);
+        RngBattle_EndHit();
         PartySpreadPokerus(gPlayerParty);
     }
 

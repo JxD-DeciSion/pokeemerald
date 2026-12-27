@@ -58,7 +58,7 @@ static const u8 sText_Shiny[] = _("SHINY");
 static const u8 sText_ChooseId[] = _("CHOOSE A TID SID OR SHINY PID FIRST");
 static const u8 sText_TidInfo[] = _("TID: PRESS A ON OK FOR YOUR NAME");
 static const u8 sText_SidInfo[] = _("SID: PRESS A ON THE LAST TEXT OF BIRCH");
-static const u8 sText_EasyInfo[] = _("ONLY FOR NEW GAMES IN EASY MODE");
+static const u8 sText_NewGameInfo[] = _("THIS ONLY WORKS FOR NEW GAMES");
 static const u8 sText_FilterHelp[] = _("A:CHANGE  SELECT:ANY  B:EXIT");
 static const u8 sText_NoTarget[] = _("NONE");
 static const u8 sText_FrameHelp[] = _("A:ENTER  LEFT/RIGHT:SHIFT  SELECT:NONE");
@@ -184,7 +184,7 @@ static void DrawHelp(void)
 
 static void DrawInfo(void)
 {
-    static const u8 *const sNewGameInfo[] = {sText_EasyInfo, sText_TidInfo, sText_SidInfo};
+    static const u8 *const sNewGameInfo[] = {sText_NewGameInfo, sText_TidInfo, sText_SidInfo};
     static const u8 sText_Empty[] = _("");
     u32 i;
 

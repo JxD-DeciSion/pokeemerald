@@ -3,6 +3,8 @@
 
 #include "constants/wild_encounter.h"
 
+#define NUM_FEEBAS_SPOTS 6
+
 struct WildPokemon
 {
     u8 minLevel;
@@ -27,6 +29,7 @@ struct WildPokemonHeader
 };
 
 extern const struct WildPokemonHeader gWildMonHeaders[];
+extern const struct WildPokemon gWildFeebas;
 
 void DisableWildEncounters(bool8 disabled);
 bool8 StandardWildEncounter(u16 curMetatileBehavior, u16 prevMetatileBehavior);
@@ -39,6 +42,10 @@ bool8 UpdateRepelCounter(void);
 
 const struct WildPokemon *GetCurrentMapWildMons(u32 rngType);
 void GetWildMonSlots(u32 rngType, u32 *first, u32 *count);
-void GetWildMonFromRolls(const struct WildPokemon *wildMons, u32 rngType, u16 slotRandom, u16 levelRandom, u16 *species, u8 *level);
+u32 GetWildMonIndexFromRoll(u32 rngType, u16 random);
+u32 GetWildMonSlotsForAbility(const struct WildPokemon *wildMons, u32 rngType, u32 ability, u8 *indexes);
+bool32 IsOnRoute119(void);
+bool32 IsFacingFeebasSpot(void);
+void GetFeebasSpotCoords(struct Coords16 *coords); // Of NUM_FEEBAS_SPOTS
 
 #endif // GUARD_WILD_ENCOUNTER_H

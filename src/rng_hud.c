@@ -5,9 +5,10 @@
 #include "pokemon.h"
 #include "pokemon_summary_screen.h"
 #include "random.h"
-#include "rng_call.h"
+#include "rng_battle.h"
 #include "rng_hud.h"
 #include "rng_id.h"
+#include "rng_log.h"
 #include "rng_search.h"
 #include "rng_text.h"
 #include "rng_timer.h"
@@ -40,6 +41,8 @@
 // Anything longer isn't a reaction to the last button press
 #define MAX_DELAY         1800
 
+#define MAX_LOG_OFFSET    30000
+
 // From confirming the choice
 #define STARTER_DELAY     1
 
@@ -67,9 +70,9 @@ struct RngHit
 static EWRAM_DATA struct RngHit sHit = {0};
 static EWRAM_DATA u8 sPendingType = 0;
 static EWRAM_DATA u32 sPendingAdvances = 0;
-static EWRAM_DATA u32 sPendingEggDifference = 0;
 static EWRAM_DATA u32 sPressAdvances = 0;     // At the last press of A
 static EWRAM_DATA u32 sStepAdvances = 0;      // At the last press of the D-Pad
+static EWRAM_DATA bool8 sIsHitByStep = FALSE;
 static EWRAM_DATA bool8 sFindingEgg = FALSE;
 static EWRAM_DATA u32 sFindingEggDifference = 0;
 static EWRAM_DATA bool8 sIsNewGame = FALSE;   // Before the game starts, there is another target
@@ -94,8 +97,6 @@ static const u8 sText_Sum[] = _("SUM");
 static const u8 sText_Shiny[] = _("SHINY");
 static const u8 sText_Ivs[] = _("IV");
 static const u8 sText_Off[] = _("OFF");
-static const u8 sText_HiddenHit[] = _("EGG  R+START SELECT:POKENAV CALL");
-static const u8 sText_HiddenNoTarget[] = _("EGG  NO TARGET WAS SET");
 static const u8 sText_NoEgg[] = _("NO EGG");
 static const u8 sText_Now[] = _("NOW");
 static const u8 sText_Passed[] = _("PASSED");
@@ -166,6 +167,28 @@ u32 RngHud_GetEggDifference(void)
     return difference;
 }
 
+u32 RngHud_GetPressAdvances(void)
+{
+    return sPressAdvances;
+}
+
+void RngHud_SetPressAdvances(u32 advances)
+{
+    sPressAdvances = advances;
+}
+
+void RngHud_SkipTo(u32 advances)
+{
+    u16 savedIme = REG_IME;
+
+    // VBlank changes both
+    REG_IME = 0;
+    // An Egg depends on this counter too, so the target for one stays the same
+    gMain.vblankCounter2 += advances - RngHud_GetAdvances();
+    gRngValue = RngHud_AdvancesToState(gRngSeed, advances);
+    REG_IME = savedIme;
+}
+
 void RngHud_SetTarget(u32 type, u32 advances, bool32 fromReset)
 {
     struct RngTarget *target = &gSaveBlock1Ptr->rngTarget;
@@ -195,26 +218,27 @@ u32 RngHud_GetDelay(u32 type)
         return STARTER_DELAY;
     if (RngId_GetKept()->delays[type] != 0)
         return RngId_GetKept()->delays[type];
+    if (gSaveBlock1Ptr->rngTarget.delays[type] == 0 && (type == RNG_TYPE_GRASS || type == RNG_TYPE_SURF))
+        return SWEET_SCENT_DELAY;
     return gSaveBlock1Ptr->rngTarget.delays[type];
 }
 
 void RngHud_BeginHit(u32 type)
 {
-    sPendingEggDifference = RngHud_GetEggDifference();
     LockRngFromVBlank();
     sPendingType = type;
     sPendingAdvances = RngHud_GetAdvances();
+    sIsHitByStep = FALSE;
+}
+
+void RngHud_SetHitByStep(void)
+{
+    sIsHitByStep = TRUE;
 }
 
 void RngHud_CancelHit(void)
 {
     UnlockRngFromVBlank();
-}
-
-// In normal mode, the player finds out which Egg it was from the calls on the PokéNav
-static bool32 IsHitHidden(void)
-{
-    return (sHit.type == RNG_TYPE_EGG || sHit.type == RNG_TYPE_EGG_IVS) && !RngId_IsEasyMode();
 }
 
 static void LearnReaction(u32 bestPress)
@@ -231,7 +255,6 @@ static void FinishHit(u32 personality)
 {
     struct RngTarget *target = &gSaveBlock1Ptr->rngTarget;
     u32 delay;
-    u32 endAdvances = RngHud_GetAdvances();
 
     if (sPendingType != RNG_TYPE_EGG)
         UnlockRngFromVBlank();
@@ -244,8 +267,9 @@ static void FinishHit(u32 personality)
     sHit.offset = sPendingAdvances - target->advances;
     sHit.hasOldTarget = FALSE;
 
-    if (sHit.hasTarget && IsHitHidden())
-        RngCall_SetHit(sPendingType, target->advances, sPendingEggDifference, endAdvances);
+    // The last press of A had nothing to do with it
+    if (sIsHitByStep)
+        return;
 
     // Eggs are about when to start walking, which isn't a reaction
     if (sHit.hasTarget && sPendingType != RNG_TYPE_EGG)
@@ -263,23 +287,38 @@ static void FinishHit(u32 personality)
     }
 }
 
+static void AddToLog(u32 species)
+{
+    struct RngLogEntry entry;
+
+    entry.advances = sHit.advances;
+    entry.offset = min(max(sHit.offset, -MAX_LOG_OFFSET), MAX_LOG_OFFSET);
+    entry.species = species;
+    entry.type = sHit.type;
+    entry.nature = GetNatureFromPersonality(sHit.personality);
+    entry.isShiny = sHit.isShiny;
+    entry.hasTarget = sHit.hasTarget;
+    RngLog_Add(&entry);
+}
+
 void RngHud_EndHit(struct Pokemon *mon)
 {
     u32 i;
 
     FinishHit(GetMonData(mon, MON_DATA_PERSONALITY));
-    // An Egg doesn't show it yet
-    if (sPendingType != RNG_TYPE_EGG_IVS)
-        RngId_SeeShiny(sHit.personality);
-    sHit.isShiny = RngId_IsKnownShiny(sHit.personality);
+    sHit.isShiny = RngId_IsShiny(sHit.personality);
     for (i = 0; i < NUM_STATS; i++)
         sHit.ivs[i] = GetMonData(mon, gRngIvOrder[i]);
+    AddToLog(GetMonData(mon, MON_DATA_SPECIES));
+    RngList_HandleHit(sHit.type, sHit.advances);
 }
 
 void RngHud_EndEggHit(u32 personality)
 {
     FinishHit(personality);
-    sHit.isShiny = personality != 0 && RngId_IsKnownShiny(personality);
+    sHit.isShiny = personality != 0 && RngId_IsShiny(personality);
+    if (personality != 0)
+        AddToLog(GetDaycareEggSpecies(personality));
 
     // There can't be another Egg until this one is picked up
     if (personality != 0 && gSaveBlock1Ptr->rngTarget.type == RNG_TYPE_EGG)
@@ -293,7 +332,7 @@ void RngHud_EndIdHit(u32 trainerId)
 
     UnlockRngFromVBlank();
 
-    sHit.exists = RngId_IsEasyMode();
+    sHit.exists = TRUE;
     sHit.type = sPendingType;
     sHit.advances = sPendingAdvances;
     sHit.personality = trainerId;
@@ -339,6 +378,8 @@ static bool32 GetRemaining(u32 advances, s32 *remaining)
         return TRUE;
     }
 
+    if (RngBattle_IsShown())
+        return RngBattle_GetRemaining(advances, remaining);
     if (!IsTargetValid())
         return FALSE;
     *remaining = GetAdvancesToPress(advances) - RngTimer_GetLead();
@@ -372,6 +413,8 @@ void RngHud_Update(void)
         gMain.newAndRepeatedKeys &= ~TOGGLE_PRESS;
     }
 
+    if (gMain.inBattle)
+        RngBattle_Update(advances);
     if (!RngTimer_IsTraining() && gSaveBlock1Ptr != NULL)
     {
         hasTarget = GetRemaining(advances, &remaining);
@@ -542,6 +585,14 @@ static void DrawTargetRow(u32 advances)
     DrawRow(ROW_TARGET, text);
 }
 
+static void DrawBattleRow(u32 advances)
+{
+    u8 text[RNG_TEXT_COLUMNS * 2];
+
+    *RngBattle_AddText(text, advances) = EOS;
+    DrawRow(ROW_TARGET, text);
+}
+
 static u8 *AddOffset(u8 *dest)
 {
     if (!sHit.hasTarget)
@@ -587,13 +638,6 @@ static void DrawHitRows(void)
     u8 *end;
 
     end = RngText_AddString(text, sText_Hit);
-    if (IsHitHidden())
-    {
-        end = RngText_AddString(end, sHit.hasTarget ? sText_HiddenHit : sText_HiddenNoTarget);
-        *end = EOS;
-        DrawRow(ROW_HIT, text);
-        return;
-    }
     end = RngText_AddDecimal(end, sHit.advances, 8);
     if (sHit.type == RNG_TYPE_EGG && sHit.personality == 0)
     {
@@ -655,7 +699,7 @@ static u32 FindFreePalette(void)
 // Until the next hit or target
 static bool32 WasTargetHit(void)
 {
-    return sHit.exists && !IsHitHidden() && sHit.hasTarget && !sHit.hasOldTarget && sHit.offset == 0;
+    return sHit.exists && sHit.hasTarget && !sHit.hasOldTarget && sHit.offset == 0;
 }
 
 static u16 GetBgColor(void)
@@ -733,7 +777,10 @@ static void Draw(void)
     if (sIsNewGame)
         RngId_UpdateTarget(RngHud_GetAdvances());
     else if (!gMain.inBattle)
+    {
         UpdateEggTarget(RngHud_GetAdvances());
+        RngList_Update(RngHud_GetAdvances());
+    }
 
     paletteNum = FindFreePalette();
     if (gSaveBlock1Ptr->rngTarget.hideDisplay || paletteNum == PALETTE_NONE || !AreTilesFree())
@@ -756,7 +803,13 @@ static void Draw(void)
         else if (!sIsNewGame && gSaveBlock1Ptr->rngTarget.active)
             DrawTargetRow(advances);
     }
-    if (sHit.exists && sHit.type >= RNG_TYPE_COUNT)
+    else if (RngBattle_IsShown())
+    {
+        DrawBattleRow(RngHud_GetAdvances());
+    }
+    if (gMain.inBattle && !RngBattle_IsInBattleScreen())
+        ; // It would cover the first items in the bag
+    else if (sHit.exists && sHit.type >= RNG_TYPE_COUNT)
         DrawIdHitRow();
     else if (sHit.exists)
         DrawHitRows();

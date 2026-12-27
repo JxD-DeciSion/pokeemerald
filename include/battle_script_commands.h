@@ -24,4 +24,11 @@ bool8 UproarWakeUpCheck(u8 battler);
 extern void (*const gBattleScriptingCommandsTable[])(void);
 extern const u8 gBattlePalaceNatureToMoveGroupLikelihood[NUM_NATURES][4];
 
+// Also for the countdowns in battle, see rng_battle.c
+u32 GetCatchOdds(u16 ball, u8 target);
+u32 GetShakeOdds(u32 odds);
+bool32 CanMonPickUpItem(struct Pokemon *mon);
+u16 GetPickupItemFromRoll(u32 rand, u32 level);
+u16 GetPickupItemByIndex(u32 index);
+
 #endif // GUARD_BATTLE_SCRIPT_COMMANDS_H

@@ -5,6 +5,7 @@
 #include "rng_id.h"
 #include "rng_search.h"
 #include "rng_timer.h"
+#include "rtc.h"
 
 // Tells the target from whatever is in EWRAM after turning on the game
 #define TARGET_MAGIC 0x44494E52
@@ -12,11 +13,6 @@
 // Advances from confirming the name or closing the last text until the Random() call for the ID
 #define TID_DELAY 24
 #define SID_DELAY 74
-
-// The same as the player sees it: from the press on OK until the display starts to count from the TID,
-// and from what it shows when closing the last text until the SID
-#define SEED_DELAY      25
-#define SHOWN_SID_DELAY 75
 
 // Advances that it takes at least to get from the main menu to confirming the name,
 // and from there to the last text of the speech
@@ -79,7 +75,7 @@ static EWRAM_DATA ALIGNED(4) struct RngIdTarget sTarget = {0};
 static EWRAM_DATA struct IdSearch sSearch = {0};
 static EWRAM_DATA struct SidSearch sNextSid = {0}; // For the TID that the player got
 static EWRAM_DATA u8 sStage = STAGE_TID;
-static EWRAM_DATA u8 sChosenMode = 0; // RNG_MODE + 1 until the save file has it, or 0
+static EWRAM_DATA u8 sChosenMode = RNG_MODE_EASY; // Until the save file has it
 
 static u32 Advance(u32 state, u32 advances);
 
@@ -95,112 +91,56 @@ void RngId_ResetEwram(void)
     sTarget.magic = TARGET_MAGIC;
 }
 
-bool32 RngId_IsEasyMode(void)
+bool32 RngId_IsClockMode(void)
 {
-    if (sChosenMode != 0)
-        return sChosenMode == RNG_MODE_EASY + 1;
-    return gSaveBlock1Ptr->rngTarget.mode == RNG_MODE_EASY;
+    return gSaveBlock1Ptr->rngTarget.mode == RNG_MODE_CLOCK;
 }
 
-bool32 RngId_IsKnown(void)
+void RngId_SetClockMode(bool32 enabled)
 {
-    return RngId_IsEasyMode()
-        || gSaveBlock1Ptr->rngTarget.hasEnteredSid;
+    gSaveBlock1Ptr->rngTarget.mode = enabled ? RNG_MODE_CLOCK : RNG_MODE_EASY;
 }
 
-u32 RngId_GetKnown(void)
+void RngId_SeedFromClock(void)
 {
-    if (RngId_IsEasyMode())
-        return T1_READ_32(gSaveBlock2Ptr->playerTrainerId);
-    return RngId_GetTid() | (gSaveBlock1Ptr->rngTarget.enteredSid << 16);
-}
+    struct SiiRtcInfo rtc;
+    u32 seconds;
 
-bool32 RngId_IsKnownShiny(u32 personality)
-{
-    return RngId_IsKnown() && GET_SHINY_VALUE(RngId_GetKnown(), personality) < SHINY_ODDS;
-}
-
-u32 RngId_GetTid(void)
-{
-    return T1_READ_16(gSaveBlock2Ptr->playerTrainerId);
-}
-
-void RngId_LoadSid(void)
-{
-    struct RngKept *kept = &sTarget.kept;
-    struct RngTarget *target = &gSaveBlock1Ptr->rngTarget;
-    u32 trainerId = T1_READ_32(gSaveBlock2Ptr->playerTrainerId);
-
-    if (kept->sidOwner == trainerId)
-    {
-        target->sidSearch = kept->sidSearch;
-        target->enteredSid = kept->enteredSid;
-        target->hasEnteredSid = kept->hasEnteredSid;
-    }
-    else
-    {
-        RngId_StoreSid();
-    }
-}
-
-void RngId_StoreSid(void)
-{
-    struct RngKept *kept = &sTarget.kept;
-    const struct RngTarget *target = &gSaveBlock1Ptr->rngTarget;
-
-    kept->sidOwner = T1_READ_32(gSaveBlock2Ptr->playerTrainerId);
-    kept->sidSearch = target->sidSearch;
-    kept->enteredSid = target->enteredSid;
-    kept->hasEnteredSid = target->hasEnteredSid;
-}
-
-void RngId_SeeShiny(u32 personality)
-{
-    struct RngSidSearch *search = &gSaveBlock1Ptr->rngTarget.sidSearch;
-
-    if (RngId_IsEasyMode() || !IsShinyOtIdPersonality(T1_READ_32(gSaveBlock2Ptr->playerTrainerId), personality))
+    if (!RngId_IsClockMode())
         return;
 
-    search->shinyPid = personality;
-    search->hasShinyPid = TRUE;
-    RngId_StoreSid();
+    RtcGetInfo(&rtc);
+    seconds = RtcGetDayCount(&rtc) * HOURS_PER_DAY;
+    seconds = (seconds + ConvertBcdToBinary(rtc.hour)) * MINUTES_PER_HOUR;
+    seconds = (seconds + ConvertBcdToBinary(rtc.minute)) * SECONDS_PER_MINUTE;
+    seconds += ConvertBcdToBinary(rtc.second);
+    // The seed has 16 bits like in the original, so that other RNG tools can be used with it
+    SeedRng(HIHALF(seconds) ^ LOHALF(seconds));
 }
 
-bool32 RngId_IsSidConfirmed(void)
+u32 RngId_GetTrainerId(void)
 {
-    const struct RngSidSearch *search = &gSaveBlock1Ptr->rngTarget.sidSearch;
-
-    return !RngId_IsEasyMode() && search->hasShinyPid && RngId_IsKnownShiny(search->shinyPid);
+    return T1_READ_32(gSaveBlock2Ptr->playerTrainerId);
 }
 
-u32 RngId_TimeToAdvances(u32 time)
+bool32 RngId_IsShiny(u32 personality)
 {
-    // The GBA draws 59.73 frames per second. Split up, because the product would be too large.
-    u32 frames = time / 10000 * 5973 + (time % 10000 * 5973 + 5000) / 10000;
-
-    return (frames > SEED_DELAY) ? frames - SEED_DELAY : 0;
+    return IsShinyOtIdPersonality(RngId_GetTrainerId(), personality);
 }
 
-u32 RngId_AdvancesToTime(u32 advances)
+u16 RngId_GetTid(void)
 {
-    u32 frames = advances + SEED_DELAY;
-
-    return frames / 5973 * 10000 + (frames % 5973 * 10000 + 5973 / 2) / 5973;
+    return LOHALF(RngId_GetTrainerId());
 }
 
-u32 RngId_GetCandidateAdvances(void)
+u16 RngId_GetSid(void)
 {
-    return RngId_TimeToAdvances(gSaveBlock1Ptr->rngTarget.sidSearch.time) + SHOWN_SID_DELAY;
-}
-
-u16 RngId_GetSidAt(u32 advances)
-{
-    return NEXT(Advance(RngId_GetTid(), advances)) >> 16;
+    return HIHALF(RngId_GetTrainerId());
 }
 
 void RngId_ChooseMode(u32 mode)
 {
-    sChosenMode = mode + 1;
+    sChosenMode = mode;
 }
 
 struct RngKept *RngId_GetKept(void)
@@ -417,8 +357,7 @@ void RngId_ClearTarget(void)
 
 bool32 RngId_IsTargetSet(void)
 {
-    // The target would tell the player the ID, so there is none in normal mode
-    return sTarget.active && sChosenMode != RNG_MODE_NORMAL + 1;
+    return sTarget.active;
 }
 
 // There is nothing left to aim for once the TID is decided, if any SID will do
@@ -444,11 +383,14 @@ void RngId_StartSpeech(u16 tid)
 void RngId_FinishNewGame(void)
 {
     sStage = STAGE_DONE;
-    gSaveBlock1Ptr->rngTarget.mode = RngId_IsEasyMode() ? RNG_MODE_EASY : RNG_MODE_NORMAL;
-    sChosenMode = 0;
+    gSaveBlock1Ptr->rngTarget.mode = sChosenMode;
+    sChosenMode = RNG_MODE_EASY;
     RngTimer_CopyToSave();
     if (sTarget.kept.hasSettings)
+    {
         gSaveBlock1Ptr->rngTarget.settings = sTarget.kept.settings;
+        gSaveBlock1Ptr->rngTarget.filterExtra = sTarget.kept.filterExtra;
+    }
 }
 
 bool32 RngId_IsAimingForSid(void)

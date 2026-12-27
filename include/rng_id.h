@@ -28,6 +28,20 @@ struct RngIdResult
 // Resets EWRAM without the filter and the target, so that they are still there for the next attempt
 void RngId_ResetEwram(void);
 
+// One of the last hits
+struct RngLogEntry
+{
+    u32 advances;
+    s16 offset;        // From the target
+    u16 species;       // Or SPECIES_NONE
+    u8 type;           // RNG_TYPE or RNG_HIT
+    u8 nature;
+    bool8 isShiny;
+    bool8 hasTarget;
+};
+
+#define RNG_LOG_SIZE 8
+
 // What was learned from earlier attempts is kept too, because the save file might not have it yet
 struct RngKept
 {
@@ -37,10 +51,15 @@ struct RngKept
     bool8 hasReaction; // And the signals
     bool8 hasSettings;
     struct RngSettings settings;
-    u32 sidOwner;      // Trainer ID of the save file that the rest belongs to
-    struct RngSidSearch sidSearch;
-    u16 enteredSid;
-    bool8 hasEnteredSid;
+    struct RngFilterExtra filterExtra;
+    u32 listOwner;     // Trainer ID of the save file that the list belongs to
+    struct RngTargetList list;
+    struct RngLogEntry log[RNG_LOG_SIZE]; // The latest first
+    u8 logCount;
+    u8 battleTool;     // RNG_BATTLE
+    u16 ball;
+    u16 pickupItem;    // Or ITEM_NONE for any
+    u16 battleDelays[RNG_BATTLE_DELAY_COUNT];
 };
 
 struct RngKept *RngId_GetKept(void);
@@ -64,22 +83,13 @@ void RngId_ClearTarget(void);
 bool32 RngId_IsTargetSet(void);
 bool32 RngId_IsTargetVisible(void);
 
-// The Trainer ID (SID in the upper half) as far as the player is meant to know it
-bool32 RngId_IsEasyMode(void);
-bool32 RngId_IsKnown(void);
-u32 RngId_GetKnown(void);
-bool32 RngId_IsKnownShiny(u32 personality);
-u32 RngId_GetTid(void);
-
-// What the player found out about the SID in normal mode. It survives a reset without saving.
-void RngId_LoadSid(void);  // After loading the save file
-void RngId_StoreSid(void); // After changing any of it
-void RngId_SeeShiny(u32 personality); // Does nothing if it isn't
-bool32 RngId_IsSidConfirmed(void);    // Whether the SID that was entered explains the shiny Pokémon that was seen
-
-// The SIDs around the time that the player measured
-u32 RngId_GetCandidateAdvances(void); // From when the TID was decided
-u16 RngId_GetSidAt(u32 advances);
+bool32 RngId_IsClockMode(void);
+void RngId_SetClockMode(bool32 enabled);
+void RngId_SeedFromClock(void);          // In clock mode, when continuing the game
+u32 RngId_GetTrainerId(void); // With the SID in the upper half
+bool32 RngId_IsShiny(u32 personality);
+u16 RngId_GetTid(void);
+u16 RngId_GetSid(void);
 
 // While starting a new game
 void RngId_ChooseMode(u32 mode);
@@ -89,8 +99,6 @@ void RngId_FinishNewGame(void);
 bool32 RngId_IsAimingForSid(void);
 void RngId_UpdateTarget(u32 advances);       // Looks for the next chance to get the SID
 bool32 RngId_GetTarget(u32 *advances, u16 *id); // FALSE if there is nothing to aim for right now
-u32 RngId_TimeToAdvances(u32 time);          // From confirming the name to what is shown when closing the last text
-u32 RngId_AdvancesToTime(u32 advances);
 u32 RngId_GetDelay(void);                    // From the button press until the ID is decided
 
 #endif // GUARD_RNG_ID_H

@@ -34,6 +34,7 @@
 #include "player_pc.h"
 #include "pokemon.h"
 #include "pokemon_summary_screen.h"
+#include "rng_hud.h"
 #include "scanline_effect.h"
 #include "script.h"
 #include "shop.h"
@@ -647,6 +648,8 @@ void CB2_BagMenuRun(void)
     BuildOamBuffer();
     DoScheduledBgTilemapCopiesToVram();
     UpdatePaletteFade();
+    if (gMain.inBattle)
+        RngHud_Draw();
 }
 
 void VBlankCB_BagMenuRun(void)

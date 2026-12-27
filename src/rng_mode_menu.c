@@ -10,12 +10,12 @@
 #include "constants/rgb.h"
 #include "constants/songs.h"
 
-// Choice between the two modes at the start of a new game
+// Choice between the modes at the start of a new game
 
 #define ROW_FIRST_MODE 5
 #define ROWS_PER_MODE  5
 
-static EWRAM_DATA u8 sMode = RNG_MODE_EASY;
+static EWRAM_DATA u8 sCursor = 0;
 static EWRAM_DATA bool8 sIsChosen = FALSE;
 
 static void Task_ChooseMode(u8 taskId);
@@ -24,17 +24,18 @@ static const u8 sText_Title[] = _("NEW GAME");
 static const u8 sText_Question[] = _("CHOOSE HOW TO PLAY");
 static const u8 sText_Help[] = _("A:START  B:BACK");
 
+static const u8 sModes[] = {RNG_MODE_EASY, RNG_MODE_CLOCK};
+
+// In the order of sModes
 static const u8 sModeTexts[][2][3][40] =
 {
-    [RNG_MODE_EASY] =
     {
         {_(" EASY"), _("  YOUR TID AND SID ARE SHOWN"), _("  AND USED FOR RNG SEARCHES")},
         {_(">EASY"), _("  YOUR TID AND SID ARE SHOWN"), _("  AND USED FOR RNG SEARCHES")},
     },
-    [RNG_MODE_NORMAL] =
     {
-        {_(" NORMAL"), _("  THE CLASSIC EXPERIENCE. FIND OUT"), _("  YOUR SID YOURSELF")},
-        {_(">NORMAL"), _("  THE CLASSIC EXPERIENCE. FIND OUT"), _("  YOUR SID YOURSELF")},
+        {_(" EASY WITH CLOCK"), _("  LIKE EASY. THERE IS A NEW SEED"), _("  EACH TIME YOU CONTINUE")},
+        {_(">EASY WITH CLOCK"), _("  LIKE EASY. THERE IS A NEW SEED"), _("  EACH TIME YOU CONTINUE")},
     },
 };
 
@@ -50,8 +51,8 @@ static void DrawPage(void)
         for (line = 0; line < ARRAY_COUNT(sModeTexts[mode][0]); line++)
         {
             RngMenu_DrawRow(ROW_FIRST_MODE + mode * ROWS_PER_MODE + line,
-                            sModeTexts[mode][mode == sMode][line],
-                            (mode == sMode) ? RNG_MENU_COLOR_SELECTED : RNG_MENU_COLOR_TEXT);
+                            sModeTexts[mode][mode == sCursor][line],
+                            (mode == sCursor) ? RNG_MENU_COLOR_SELECTED : RNG_MENU_COLOR_TEXT);
         }
     }
     RngMenu_DrawRow(RNG_MENU_ROW_HELP, sText_Help, RNG_MENU_COLOR_DISABLED);
@@ -60,7 +61,7 @@ static void DrawPage(void)
 
 void CB2_InitRngModeMenu(void)
 {
-    sMode = RNG_MODE_EASY;
+    sCursor = 0;
     RngMenu_InitScreen(DrawPage, Task_ChooseMode);
 }
 
@@ -84,14 +85,14 @@ static void Task_ChooseMode(u8 taskId)
         PlaySE(SE_SELECT);
         sIsChosen = JOY_NEW(A_BUTTON) != 0;
         if (sIsChosen)
-            RngId_ChooseMode(sMode);
+            RngId_ChooseMode(sModes[sCursor]);
         BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
         gTasks[taskId].func = Task_Exit;
     }
     else if (JOY_NEW(DPAD_UP | DPAD_DOWN))
     {
         PlaySE(SE_SELECT);
-        sMode ^= 1;
+        sCursor = RngMenu_Cycle(sCursor, ARRAY_COUNT(sModes), JOY_NEW(DPAD_UP) ? -1 : 1);
         DrawPage();
     }
 }

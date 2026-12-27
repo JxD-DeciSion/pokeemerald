@@ -96,6 +96,10 @@ void ListMenuLoadStdPalAt(u8 palOffset, u8 palId);
 u8 Menu_MoveCursor(s8 cursorDelta);
 u8 Menu_MoveCursorNoWrapAround(s8 cursorDelta);
 void DrawStdWindowFrame(u8 windowId, bool8 copyToVram);
+// A start menu with more actions stays at this height
+#define START_MENU_MAX_NORMAL_LINES 8
+#define START_MENU_MAX_HEIGHT (START_MENU_MAX_NORMAL_LINES * 2 + 2) // In tiles
+
 u8 AddStartMenuWindow(u8 numActions);
 u8 InitMenuNormal(u8 windowId, u8 fontId, u8 left, u8 top, u8 cursorHeight, u8 numChoices, u8 initialCursorPos);
 void LoadMessageBoxAndFrameGfx(u8 windowId, bool8 copyToVram);

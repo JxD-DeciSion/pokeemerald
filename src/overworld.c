@@ -42,6 +42,7 @@
 #include "pokedex.h"
 #include "random.h"
 #include "rng_hud.h"
+#include "rng_id.h"
 #include "roamer.h"
 #include "rotating_gate.h"
 #include "safari_zone.h"
@@ -1712,6 +1713,7 @@ void CB2_ContinueSavedGame(void)
     FieldClearVBlankHBlankCallbacks();
     StopMapMusic();
     ResetSafariZoneFlag_();
+    RngId_SeedFromClock();
     RegisterAllShinyMons();
     if (gSaveFileStatus == SAVE_STATUS_ERROR)
         ResetWinStreaks();
