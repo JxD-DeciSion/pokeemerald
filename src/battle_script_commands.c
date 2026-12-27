@@ -9,6 +9,7 @@
 #include "pokemon.h"
 #include "random.h"
 #include "battle_controllers.h"
+#include "comfort.h"
 #include "battle_interface.h"
 #include "text.h"
 #include "sound.h"
@@ -2166,7 +2167,7 @@ static void Cmd_waitmessage(void)
         }
         else
         {
-            u16 toWait = T2_READ_16(gBattlescriptCurrInstr + 1);
+            u16 toWait = Comfort_GetBattleWait(T2_READ_16(gBattlescriptCurrInstr + 1));
             if (++gPauseCounterBattle >= toWait)
             {
                 gPauseCounterBattle = 0;
@@ -3915,7 +3916,7 @@ static void Cmd_pause(void)
 {
     if (gBattleControllerExecFlags == 0)
     {
-        u16 value = T2_READ_16(gBattlescriptCurrInstr + 1);
+        u16 value = Comfort_GetBattleWait(T2_READ_16(gBattlescriptCurrInstr + 1));
         if (++gPauseCounterBattle >= value)
         {
             gPauseCounterBattle = 0;

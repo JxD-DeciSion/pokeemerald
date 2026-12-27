@@ -138,6 +138,8 @@ static const u8 sText_ReuseTms[] = _("REUSE TMS");
 static const u8 sText_ReuseTmsDesc[] = _("TMs aren't used up.");
 static const u8 sText_MoveEffect[] = _("MOVE EFFECT");
 static const u8 sText_MoveEffectDesc[] = _("Shown against {PKMN} you've caught.");
+static const u8 sText_FastBattles[] = _("FAST BATTLES");
+static const u8 sText_FastBattlesDesc[] = _("Shorter pauses and faster HP bars.");
 
 // Unused rows have no name
 static const struct ComfortRow sComfortRows[PAGE_COUNT][COMFORT_ROWS_MAX] =
@@ -156,6 +158,7 @@ static const struct ComfortRow sComfortRows[PAGE_COUNT][COMFORT_ROWS_MAX] =
         {COMFORT_FIELD_HMS,    sText_FieldHms,    sText_FieldHmsDesc},
         {COMFORT_REUSE_TMS,    sText_ReuseTms,    sText_ReuseTmsDesc},
         {COMFORT_MOVE_EFFECT,  sText_MoveEffect,  sText_MoveEffectDesc},
+        {COMFORT_FAST_BATTLES, sText_FastBattles, sText_FastBattlesDesc},
     },
 };
 
