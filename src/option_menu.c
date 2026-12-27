@@ -9,6 +9,7 @@
 #include "palette.h"
 #include "scanline_effect.h"
 #include "sprite.h"
+#include "string_util.h"
 #include "strings.h"
 #include "task.h"
 #include "text.h"
@@ -147,6 +148,8 @@ static const u8 sText_QuickBall[] = _("QUICK BALL");
 static const u8 sText_QuickBallDesc[] = _("SELECT in battle throws the last BALL.");
 static const u8 sText_MultiSelect[] = _("MULTI SELECT");
 static const u8 sText_MultiSelectDesc[] = _("Register up to four items for SELECT.");
+static const u8 sText_LevelCap[] = _("LEVEL CAP");
+static const u8 sText_LevelCapDesc[] = _("Until the next GYM LEADER: {LV}{STR_VAR_1}");
 
 // Unused rows have no name
 static const struct ComfortRow sComfortRows[PAGE_COUNT][COMFORT_ROWS_MAX] =
@@ -171,6 +174,7 @@ static const struct ComfortRow sComfortRows[PAGE_COUNT][COMFORT_ROWS_MAX] =
     {
         {COMFORT_QUICK_BALL,   sText_QuickBall,   sText_QuickBallDesc},
         {COMFORT_MULTI_SELECT, sText_MultiSelect, sText_MultiSelectDesc},
+        {COMFORT_LEVEL_CAP,    sText_LevelCap,    sText_LevelCapDesc},
     },
 };
 
@@ -776,7 +780,11 @@ static void DrawComfortDescription(u8 taskId)
 
     FillWindowPixelRect(WIN_OPTIONS, PIXEL_FILL(1), 0, (MENUITEM_COUNT - 1) * 16, 26 * 8, 16);
     if (row < CountComfortRows(page))
-        AddTextPrinterParameterized(WIN_OPTIONS, FONT_NARROW, sComfortRows[page][row].description, 8, (MENUITEM_COUNT - 1) * 16 + 1, TEXT_SKIP_DRAW, NULL);
+    {
+        ConvertIntToDecimalStringN(gStringVar1, Comfort_GetNextLevelCap(), STR_CONV_MODE_LEFT_ALIGN, 3);
+        StringExpandPlaceholders(gStringVar4, sComfortRows[page][row].description);
+        AddTextPrinterParameterized(WIN_OPTIONS, FONT_NARROW, gStringVar4, 8, (MENUITEM_COUNT - 1) * 16 + 1, TEXT_SKIP_DRAW, NULL);
+    }
     CopyWindowToVram(WIN_OPTIONS, COPYWIN_GFX);
 }
 
