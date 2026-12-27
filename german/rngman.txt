@@ -702,3 +702,8 @@ DE "TID $"
 
 EN "SID $"
 DE "SID $"
+
+# src/start_menu.c, the menu has no room for more
+
+EN "S. SCENT$"
+DE "LOCKDUFT$"
