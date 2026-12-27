@@ -152,6 +152,8 @@ static const u8 sText_LevelCap[] = _("LEVEL CAP");
 static const u8 sText_LevelCapDesc[] = _("Until the next GYM LEADER: {LV}{STR_VAR_1}");
 static const u8 sText_EditPokemon[] = _("EDIT {PKMN}");
 static const u8 sText_EditPokemonDesc[] = _("SELECT on summary: name and moves.");
+static const u8 sText_EvYield[] = _("EV DISPLAY");
+static const u8 sText_EvYieldDesc[] = _("In battle: EVs for beating the enemy.");
 
 // Unused rows have no name
 static const struct ComfortRow sComfortRows[PAGE_COUNT][COMFORT_ROWS_MAX] =
@@ -178,6 +180,7 @@ static const struct ComfortRow sComfortRows[PAGE_COUNT][COMFORT_ROWS_MAX] =
         {COMFORT_MULTI_SELECT, sText_MultiSelect, sText_MultiSelectDesc},
         {COMFORT_LEVEL_CAP,    sText_LevelCap,    sText_LevelCapDesc},
         {COMFORT_EDIT_POKEMON, sText_EditPokemon, sText_EditPokemonDesc},
+        {COMFORT_EV_YIELD,     sText_EvYield,     sText_EvYieldDesc},
     },
 };
 

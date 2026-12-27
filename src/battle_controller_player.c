@@ -16,6 +16,7 @@
 #include "item_menu.h"
 #include "link.h"
 #include "main.h"
+#include "menu.h"
 #include "m4a.h"
 #include "palette.h"
 #include "party_menu.h"
@@ -2638,12 +2639,40 @@ static void BufferQuickBallText(u16 itemId)
     ConvertIntToDecimalStringN(txtPtr, CountTotalItemQuantityInBag(itemId), STR_CONV_MODE_LEFT_ALIGN, 3);
 }
 
+// At the top of the screen. That part of the background is only visible with the action menu
+#define EV_WINDOW_WIDTH (28 * 8)
+#define EV_TEXT_MARGIN  4
+static void ShowEvYields(void)
+{
+    static const u8 sColors[] = {15, 1, 6}; // Like in the text box
+    u32 count = Comfort_BufferEvYields(gDisplayedStringBattle);
+    u32 x = 0;
+    u32 width;
+
+    if (count == 0)
+        return;
+
+    width = GetStringWidth(FONT_NARROW, gDisplayedStringBattle, 0) + EV_TEXT_MARGIN * 2;
+    if (width > EV_WINDOW_WIDTH) // Only for two opponents that both give EVs for several stats
+        return;
+    if (count > 1) // The healthboxes are higher up
+        x = EV_WINDOW_WIDTH - width;
+    FillWindowPixelBuffer(B_WIN_EV_YIELD, PIXEL_FILL(0));
+    FillWindowPixelRect(B_WIN_EV_YIELD, PIXEL_FILL(15), x, 0, width, 16);
+    AddTextPrinterParameterized3(B_WIN_EV_YIELD, FONT_NARROW, x + EV_TEXT_MARGIN, 0, sColors, TEXT_SKIP_DRAW, gDisplayedStringBattle);
+    PutWindowTilemap(B_WIN_EV_YIELD);
+    CopyWindowToVram(B_WIN_EV_YIELD, COPYWIN_FULL);
+}
+#undef EV_WINDOW_WIDTH
+#undef EV_TEXT_MARGIN
+
 static void PlayerHandleChooseAction(void)
 {
     s32 i;
 
     gBattlerControllerFuncs[gActiveBattler] = HandleChooseActionAfterDma3;
     BattleTv_ClearExplosionFaintCause();
+    ShowEvYields();
     BattlePutTextOnWindow(gText_BattleMenu, B_WIN_ACTION_MENU);
 
     for (i = 0; i < 4; i++)
