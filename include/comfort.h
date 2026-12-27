@@ -19,6 +19,7 @@ enum ComfortOption
     COMFORT_MULTI_SELECT,
     COMFORT_LEVEL_CAP,
     COMFORT_EDIT_POKEMON,
+    COMFORT_EV_YIELD,
     COMFORT_OPTIONS_COUNT
 };
 
@@ -32,6 +33,7 @@ u16 Comfort_GetQuickBall(void);
 u32 Comfort_GetNextLevelCap(void);
 bool32 Comfort_IsAtLevelCap(struct Pokemon *mon);
 u32 Comfort_LimitExpGain(struct BoxPokemon *mon, u32 exp);
+u32 Comfort_BufferEvYields(u8 *dest);
 void Comfort_SetLastRepel(u16 itemId);
 void Comfort_FindNextRepel(void);
 void Comfort_UseNextRepel(void);

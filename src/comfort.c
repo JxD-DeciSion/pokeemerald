@@ -1,5 +1,6 @@
 #include "global.h"
 #include "battle.h"
+#include "battle_anim.h"
 #include "battle_main.h"
 #include "comfort.h"
 #include "data.h"
@@ -9,8 +10,11 @@
 #include "party_menu.h"
 #include "pokedex.h"
 #include "pokemon.h"
+#include "string_util.h"
+#include "util.h"
 #include "constants/abilities.h"
 #include "constants/battle_move_effects.h"
+#include "constants/characters.h"
 #include "constants/items.h"
 #include "constants/moves.h"
 #include "constants/opponents.h"
@@ -266,6 +270,60 @@ u32 Comfort_LimitExpGain(struct BoxPokemon *mon, u32 exp)
     if (currentExp >= maxExp)
         return 0;
     return min(exp, maxExp - currentExp);
+}
+
+#define NO_EV_BATTLES (BATTLE_TYPE_LINK | BATTLE_TYPE_RECORDED | BATTLE_TYPE_RECORDED_LINK \
+                     | BATTLE_TYPE_SAFARI | BATTLE_TYPE_WALLY_TUTORIAL                    \
+                     | BATTLE_TYPE_FRONTIER | BATTLE_TYPE_TRAINER_HILL                    \
+                     | BATTLE_TYPE_EREADER_TRAINER)
+
+static u8 *AddEvYield(u8 *dest, u32 amount, const u8 *stat)
+{
+    static const u8 sText_Plus[] = _(" +");
+
+    if (amount == 0)
+        return dest;
+    dest = StringCopy(dest, sText_Plus);
+    dest = ConvertIntToDecimalStringN(dest, amount, STR_CONV_MODE_LEFT_ALIGN, 1);
+    *(dest++) = CHAR_SPACE;
+    return StringCopy(dest, stat);
+}
+
+// The EVs for defeating each opponent, before Macho Brace and Pokérus. Returns
+// the number of opponents, or 0 if there is nothing to show
+u32 Comfort_BufferEvYields(u8 *dest)
+{
+    static const u8 sText_Ev[] = _("EV");
+    static const u8 sText_NextOpponent[] = _(" /");
+    static const u8 sText_EvHp[] = _("HP");
+    static const u8 sText_EvAttack[] = _("ATK");
+    static const u8 sText_EvDefense[] = _("DEF");
+    static const u8 sText_EvSpeed[] = _("SPEED");
+    static const u8 sText_EvSpAttack[] = _("SP.ATK");
+    static const u8 sText_EvSpDefense[] = _("SP.DEF");
+    u32 count = 0;
+    u32 i;
+
+    if (!Comfort_IsOn(COMFORT_EV_YIELD) || gBattleTypeFlags & NO_EV_BATTLES)
+        return 0;
+
+    dest = StringCopy(dest, sText_Ev);
+    for (i = 0; i < gBattlersCount; i++)
+    {
+        const struct SpeciesInfo *info = &gSpeciesInfo[gBattleMons[i].species];
+
+        if (GetBattlerSide(i) != B_SIDE_OPPONENT || gAbsentBattlerFlags & gBitTable[i])
+            continue;
+        if (count++ != 0)
+            dest = StringCopy(dest, sText_NextOpponent);
+        dest = AddEvYield(dest, info->evYield_HP, sText_EvHp);
+        dest = AddEvYield(dest, info->evYield_Attack, sText_EvAttack);
+        dest = AddEvYield(dest, info->evYield_Defense, sText_EvDefense);
+        dest = AddEvYield(dest, info->evYield_Speed, sText_EvSpeed);
+        dest = AddEvYield(dest, info->evYield_SpAttack, sText_EvSpAttack);
+        dest = AddEvYield(dest, info->evYield_SpDefense, sText_EvSpDefense);
+    }
+    return count;
 }
 
 void Comfort_SetLastRepel(u16 itemId)

@@ -378,6 +378,15 @@ static const struct WindowTemplate sStandardBattleWindowTemplates[] =
         .paletteNum = 0,
         .baseBlock = 0x00b0,
     },
+    [B_WIN_EV_YIELD] = {
+        .bg = 0,
+        .tilemapLeft = 1,
+        .tilemapTop = 20,
+        .width = 28,
+        .height = 2,
+        .paletteNum = 0,
+        .baseBlock = 0x0120,
+    },
     DUMMY_WIN_TEMPLATE
 };
 
