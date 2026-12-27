@@ -16,6 +16,7 @@
 #include "item_menu.h"
 #include "link.h"
 #include "main.h"
+#include "menu.h"
 #include "m4a.h"
 #include "palette.h"
 #include "party_menu.h"
@@ -37,6 +38,8 @@
 #include "constants/songs.h"
 #include "constants/trainers.h"
 #include "constants/rgb.h"
+
+static EWRAM_DATA bool8 sIsThrowingQuickBall = FALSE;
 
 static void PlayerHandleGetMonData(void);
 static void PlayerHandleSetMonData(void);
@@ -328,6 +331,13 @@ static void HandleInputChooseAction(void)
     else if (JOY_NEW(START_BUTTON))
     {
         SwapHpBarsWithHpText();
+    }
+    else if (JOY_NEW(SELECT_BUTTON) && Comfort_GetQuickBall() != ITEM_NONE)
+    {
+        PlaySE(SE_SELECT);
+        sIsThrowingQuickBall = TRUE;
+        BtlController_EmitTwoReturnValues(B_COMM_TO_ENGINE, B_ACTION_USE_ITEM, 0);
+        PlayerBufferExecCompleted();
     }
 }
 
@@ -2616,19 +2626,63 @@ static void HandleChooseActionAfterDma3(void)
     }
 }
 
+// Takes the place of "What will X do?"
+static void BufferQuickBallText(u16 itemId)
+{
+    static const u8 sText_SelectThrows[] = _("SELECT throws\n");
+    static const u8 sText_Times[] = _(" ×");
+    u8 *txtPtr;
+
+    txtPtr = StringCopy(gDisplayedStringBattle, sText_SelectThrows);
+    txtPtr = StringCopy(txtPtr, GetItemName(itemId));
+    txtPtr = StringCopy(txtPtr, sText_Times);
+    ConvertIntToDecimalStringN(txtPtr, CountTotalItemQuantityInBag(itemId), STR_CONV_MODE_LEFT_ALIGN, 3);
+}
+
+// At the top of the screen. That part of the background is only visible with the action menu
+#define EV_WINDOW_WIDTH (28 * 8)
+#define EV_TEXT_MARGIN  4
+static void ShowEvYields(void)
+{
+    static const u8 sColors[] = {15, 1, 6}; // Like in the text box
+    u32 count = Comfort_BufferEvYields(gDisplayedStringBattle);
+    u32 x = 0;
+    u32 width;
+
+    if (count == 0)
+        return;
+
+    width = GetStringWidth(FONT_NARROW, gDisplayedStringBattle, 0) + EV_TEXT_MARGIN * 2;
+    if (width > EV_WINDOW_WIDTH) // Only for two opponents that both give EVs for several stats
+        return;
+    if (count > 1) // The healthboxes are higher up
+        x = EV_WINDOW_WIDTH - width;
+    FillWindowPixelBuffer(B_WIN_EV_YIELD, PIXEL_FILL(0));
+    FillWindowPixelRect(B_WIN_EV_YIELD, PIXEL_FILL(15), x, 0, width, 16);
+    AddTextPrinterParameterized3(B_WIN_EV_YIELD, FONT_NARROW, x + EV_TEXT_MARGIN, 0, sColors, TEXT_SKIP_DRAW, gDisplayedStringBattle);
+    PutWindowTilemap(B_WIN_EV_YIELD);
+    CopyWindowToVram(B_WIN_EV_YIELD, COPYWIN_FULL);
+}
+#undef EV_WINDOW_WIDTH
+#undef EV_TEXT_MARGIN
+
 static void PlayerHandleChooseAction(void)
 {
     s32 i;
 
     gBattlerControllerFuncs[gActiveBattler] = HandleChooseActionAfterDma3;
     BattleTv_ClearExplosionFaintCause();
+    ShowEvYields();
     BattlePutTextOnWindow(gText_BattleMenu, B_WIN_ACTION_MENU);
 
     for (i = 0; i < 4; i++)
         ActionSelectionDestroyCursorAt(i);
 
     ActionSelectionCreateCursorAt(gActionSelectionCursor[gActiveBattler], 0);
-    BattleStringExpandPlaceholdersToDisplayedString(gText_WhatWillPkmnDo);
+    if (Comfort_GetQuickBall() != ITEM_NONE)
+        BufferQuickBallText(Comfort_GetQuickBall());
+    else
+        BattleStringExpandPlaceholdersToDisplayedString(gText_WhatWillPkmnDo);
     BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_ACTION_PROMPT);
 }
 
@@ -2697,6 +2751,18 @@ void InitMoveSelectionsVarsAndStrings(void)
 static void PlayerHandleChooseItem(void)
 {
     s32 i;
+
+    if (sIsThrowingQuickBall)
+    {
+        // Like choosing it in the Bag
+        sIsThrowingQuickBall = FALSE;
+        gSpecialVar_ItemId = Comfort_GetQuickBall();
+        RemoveBagItem(gSpecialVar_ItemId, 1);
+        Comfort_SetLastBall(gSpecialVar_ItemId);
+        BtlController_EmitOneReturnValue(B_COMM_TO_ENGINE, gSpecialVar_ItemId);
+        PlayerBufferExecCompleted();
+        return;
+    }
 
     BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 0x10, RGB_BLACK);
     gBattlerControllerFuncs[gActiveBattler] = OpenBagAndChooseItem;

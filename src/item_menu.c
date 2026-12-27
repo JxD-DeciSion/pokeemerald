@@ -34,6 +34,7 @@
 #include "player_pc.h"
 #include "pokemon.h"
 #include "pokemon_summary_screen.h"
+#include "registered_items.h"
 #include "scanline_effect.h"
 #include "script.h"
 #include "shop.h"
@@ -88,6 +89,9 @@ enum {
     ACTION_SHOW,
     ACTION_GIVE_FAVOR_LADY,
     ACTION_CONFIRM_QUIZ_LADY,
+    ACTION_SORT_NAME,
+    ACTION_SORT_KIND,
+    ACTION_SORT_AMOUNT,
     ACTION_DUMMY,
 };
 
@@ -151,6 +155,7 @@ static u8 GetSwitchBagPocketDirection(void);
 static void SwitchBagPocket(u8, s16, bool16);
 static bool8 CanSwapItems(void);
 static void StartItemSwap(u8 taskId);
+static void OpenSortMenu(u8 taskId);
 static void Task_SwitchBagPocket(u8);
 static void Task_HandleSwappingItemsInput(u8);
 static void DoItemSwap(u8);
@@ -200,6 +205,9 @@ static void ItemMenu_CheckTag(u8);
 static void ItemMenu_Show(u8);
 static void ItemMenu_GiveFavorLady(u8);
 static void ItemMenu_ConfirmQuizLady(u8);
+static void ItemMenu_SortByName(u8);
+static void ItemMenu_SortByKind(u8);
+static void ItemMenu_SortByAmount(u8);
 static void Task_ItemContext_Normal(u8);
 static void Task_ItemContext_GiveToParty(u8);
 static void Task_ItemContext_Sell(u8);
@@ -263,6 +271,12 @@ static const struct ListMenuTemplate sItemListMenu =
     .cursorKind = CURSOR_BLACK_ARROW
 };
 
+static const u8 sText_CantRegisterMore[] = _("You can't register any more items.");
+static const u8 sText_SortHow[] = _("Sort this\nPOCKET by\nwhat?");
+static const u8 sText_SortName[] = _("NAME");
+static const u8 sText_SortKind[] = _("KIND");
+static const u8 sText_SortAmount[] = _("AMOUNT");
+
 static const struct MenuAction sItemMenuActions[] = {
     [ACTION_USE]               = {gMenuText_Use,      {ItemMenu_UseOutOfBattle}},
     [ACTION_TOSS]              = {gMenuText_Toss,     {ItemMenu_Toss}},
@@ -278,6 +292,9 @@ static const struct MenuAction sItemMenuActions[] = {
     [ACTION_SHOW]              = {gMenuText_Show,     {ItemMenu_Show}},
     [ACTION_GIVE_FAVOR_LADY]   = {gMenuText_Give2,    {ItemMenu_GiveFavorLady}},
     [ACTION_CONFIRM_QUIZ_LADY] = {gMenuText_Confirm,  {ItemMenu_ConfirmQuizLady}},
+    [ACTION_SORT_NAME]         = {sText_SortName,     {ItemMenu_SortByName}},
+    [ACTION_SORT_KIND]         = {sText_SortKind,     {ItemMenu_SortByKind}},
+    [ACTION_SORT_AMOUNT]       = {sText_SortAmount,   {ItemMenu_SortByAmount}},
     [ACTION_DUMMY]             = {gText_EmptyString2, {NULL}}
 };
 
@@ -336,6 +353,11 @@ static const u8 sContextMenuItems_FavorLady[] = {
 
 static const u8 sContextMenuItems_QuizLady[] = {
     ACTION_CONFIRM_QUIZ_LADY, ACTION_CANCEL
+};
+
+static const u8 sContextMenuItems_Sort[] = {
+    ACTION_SORT_NAME,   ACTION_SORT_KIND,
+    ACTION_SORT_AMOUNT, ACTION_CANCEL
 };
 
 static const TaskFunc sContextMenuFuncs[] = {
@@ -986,7 +1008,7 @@ static void BagMenu_ItemPrintCallback(u8 windowId, u32 itemIndex, u8 y)
         else
         {
             // Print registered icon
-            if (gSaveBlock1Ptr->registeredItem != ITEM_NONE && gSaveBlock1Ptr->registeredItem == itemId)
+            if (IsItemRegistered(itemId))
                 BlitBitmapToWindow(windowId, sRegisteredSelect_Gfx, 96, y - 1, 24, 16);
         }
     }
@@ -1235,6 +1257,16 @@ static void Task_BagMenu_HandleInput(u8 taskId)
                         PlaySE(SE_SELECT);
                         StartItemSwap(taskId);
                     }
+                }
+                return;
+            }
+            if (JOY_NEW(START_BUTTON))
+            {
+                // More than one item and CLOSE BAG
+                if (CanSwapItems() == TRUE && gBagMenu->numItemStacks[gBagPosition.pocket] > 2)
+                {
+                    PlaySE(SE_SELECT);
+                    OpenSortMenu(taskId);
                 }
                 return;
             }
@@ -1526,6 +1558,59 @@ static void CancelItemSwap(u8 taskId)
     gTasks[taskId].func = Task_BagMenu_HandleInput;
 }
 
+static void OpenSortMenu(u8 taskId)
+{
+    s16 *data = gTasks[taskId].data;
+    u16 *scrollPos = &gBagPosition.scrollPosition[gBagPosition.pocket];
+    u16 *cursorPos = &gBagPosition.cursorPosition[gBagPosition.pocket];
+
+    ListMenuGetScrollAndRow(tListTaskId, scrollPos, cursorPos);
+    tListPosition = *scrollPos + *cursorPos;
+    if (tListPosition == gBagMenu->numItemStacks[gBagPosition.pocket] - 1)
+        tListPosition = LIST_CANCEL;
+
+    BagDestroyPocketScrollArrowPair();
+    DestroyPocketSwitchArrowPair();
+    BagMenu_PrintCursor(tListTaskId, COLORID_GRAY_CURSOR);
+    FillWindowPixelBuffer(WIN_DESCRIPTION, PIXEL_FILL(0));
+    BagMenu_Print(WIN_DESCRIPTION, FONT_NORMAL, sText_SortHow, 3, 1, 0, 0, 0, COLORID_NORMAL);
+    gBagMenu->contextMenuItemsPtr = sContextMenuItems_Sort;
+    gBagMenu->contextMenuNumItems = ARRAY_COUNT(sContextMenuItems_Sort);
+    PrintContextMenuItemGrid(BagMenu_AddWindow(ITEMWIN_2x2), 2, 2);
+    gTasks[taskId].func = Task_ItemContext_MultipleRows;
+}
+
+static void SortPocket(u8 taskId, enum BagSortOrder order)
+{
+    s16 *data = gTasks[taskId].data;
+    u16 *scrollPos = &gBagPosition.scrollPosition[gBagPosition.pocket];
+    u16 *cursorPos = &gBagPosition.cursorPosition[gBagPosition.pocket];
+
+    SortBagPocket(&gBagPockets[gBagPosition.pocket], order);
+    DestroyListMenuTask(tListTaskId, scrollPos, cursorPos);
+    *scrollPos = 0;
+    *cursorPos = 0;
+    LoadBagItemListBuffers(gBagPosition.pocket);
+    tListTaskId = ListMenuInit(&gMultiuseListMenuTemplate, *scrollPos, *cursorPos);
+    tListPosition = 0;
+    ItemMenu_Cancel(taskId);
+}
+
+static void ItemMenu_SortByName(u8 taskId)
+{
+    SortPocket(taskId, BAG_SORT_NAME);
+}
+
+static void ItemMenu_SortByKind(u8 taskId)
+{
+    SortPocket(taskId, BAG_SORT_KIND);
+}
+
+static void ItemMenu_SortByAmount(u8 taskId)
+{
+    SortPocket(taskId, BAG_SORT_AMOUNT);
+}
+
 static void OpenContextMenu(u8 taskId)
 {
     switch (gBagPosition.location)
@@ -1616,7 +1701,7 @@ static void OpenContextMenu(u8 taskId)
                 gBagMenu->contextMenuItemsPtr = gBagMenu->contextMenuItemsBuffer;
                 gBagMenu->contextMenuNumItems = ARRAY_COUNT(sContextMenuItems_KeyItemsPocket);
                 memcpy(&gBagMenu->contextMenuItemsBuffer, &sContextMenuItems_KeyItemsPocket, sizeof(sContextMenuItems_KeyItemsPocket));
-                if (gSaveBlock1Ptr->registeredItem == gSpecialVar_ItemId)
+                if (IsItemRegistered(gSpecialVar_ItemId))
                     gBagMenu->contextMenuItemsBuffer[1] = ACTION_DESELECT;
                 if (gSpecialVar_ItemId == ITEM_MACH_BIKE || gSpecialVar_ItemId == ITEM_ACRO_BIKE)
                 {
@@ -1907,10 +1992,12 @@ static void ItemMenu_Register(u8 taskId)
     u16 *scrollPos = &gBagPosition.scrollPosition[gBagPosition.pocket];
     u16 *cursorPos = &gBagPosition.cursorPosition[gBagPosition.pocket];
 
-    if (gSaveBlock1Ptr->registeredItem == gSpecialVar_ItemId)
-        gSaveBlock1Ptr->registeredItem = ITEM_NONE;
-    else
-        gSaveBlock1Ptr->registeredItem = gSpecialVar_ItemId;
+    if (!ToggleRegisteredItem(gSpecialVar_ItemId))
+    {
+        RemoveContextWindow();
+        DisplayItemMessage(taskId, FONT_NORMAL, sText_CantRegisterMore, HandleErrorMessage);
+        return;
+    }
     DestroyListMenuTask(tListTaskId, scrollPos, cursorPos);
     LoadBagItemListBuffers(gBagPosition.pocket);
     tListTaskId = ListMenuInit(&gMultiuseListMenuTemplate, *scrollPos, *cursorPos);
@@ -2039,6 +2126,16 @@ bool8 UseRegisteredKeyItemOnField(void)
         return FALSE;
     HideMapNamePopUpWindow();
     ChangeBgY_ScreenOff(0, 0, BG_COORD_SET);
+    if (UpdateRegisteredItems() > 1)
+    {
+        LockPlayerFieldControls();
+        FreezeObjectEvents();
+        PlayerFreeze();
+        StopPlayerAvatar();
+        PlaySE(SE_WIN_OPEN);
+        ShowRegisteredItemsMenu();
+        return TRUE;
+    }
     if (gSaveBlock1Ptr->registeredItem != ITEM_NONE)
     {
         if (CheckBagHasItem(gSaveBlock1Ptr->registeredItem, 1) == TRUE)

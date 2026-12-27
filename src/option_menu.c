@@ -9,6 +9,7 @@
 #include "palette.h"
 #include "scanline_effect.h"
 #include "sprite.h"
+#include "string_util.h"
 #include "strings.h"
 #include "task.h"
 #include "text.h"
@@ -50,6 +51,7 @@ enum
     PAGE_ORIGINAL,
     PAGE_COMFORT_1,
     PAGE_COMFORT_2,
+    PAGE_COMFORT_3,
     PAGE_COUNT
 };
 
@@ -110,14 +112,16 @@ static const u8 *const sOptionMenuItemsNames[MENUITEM_COUNT] =
     [MENUITEM_CANCEL]      = gText_OptionMenuCancel,
 };
 
-static const u8 sText_PageOriginal[] = _("L/R  PAGE 1/3");
-static const u8 sText_PageComfort1[] = _("L/R  PAGE 2/3");
-static const u8 sText_PageComfort2[] = _("L/R  PAGE 3/3");
+static const u8 sText_PageOriginal[] = _("L/R  PAGE 1/4");
+static const u8 sText_PageComfort1[] = _("L/R  PAGE 2/4");
+static const u8 sText_PageComfort2[] = _("L/R  PAGE 3/4");
+static const u8 sText_PageComfort3[] = _("L/R  PAGE 4/4");
 static const u8 *const sPageTexts[PAGE_COUNT] =
 {
     [PAGE_ORIGINAL]  = sText_PageOriginal,
     [PAGE_COMFORT_1] = sText_PageComfort1,
     [PAGE_COMFORT_2] = sText_PageComfort2,
+    [PAGE_COMFORT_3] = sText_PageComfort3,
 };
 
 static const u8 sText_RunIndoors[] = _("RUN INDOORS");
@@ -138,6 +142,18 @@ static const u8 sText_ReuseTms[] = _("REUSE TMS");
 static const u8 sText_ReuseTmsDesc[] = _("TMs aren't used up.");
 static const u8 sText_MoveEffect[] = _("MOVE EFFECT");
 static const u8 sText_MoveEffectDesc[] = _("Shown against {PKMN} you've caught.");
+static const u8 sText_FastBattles[] = _("FAST BATTLES");
+static const u8 sText_FastBattlesDesc[] = _("Shorter pauses and faster HP bars.");
+static const u8 sText_QuickBall[] = _("QUICK BALL");
+static const u8 sText_QuickBallDesc[] = _("SELECT in battle throws the last BALL.");
+static const u8 sText_MultiSelect[] = _("MULTI SELECT");
+static const u8 sText_MultiSelectDesc[] = _("Register up to four items for SELECT.");
+static const u8 sText_LevelCap[] = _("LEVEL CAP");
+static const u8 sText_LevelCapDesc[] = _("Until the next GYM LEADER: {LV}{STR_VAR_1}");
+static const u8 sText_EditPokemon[] = _("EDIT {PKMN}");
+static const u8 sText_EditPokemonDesc[] = _("SELECT on summary: name and moves.");
+static const u8 sText_EvYield[] = _("EV DISPLAY");
+static const u8 sText_EvYieldDesc[] = _("In battle: EVs for beating the enemy.");
 
 // Unused rows have no name
 static const struct ComfortRow sComfortRows[PAGE_COUNT][COMFORT_ROWS_MAX] =
@@ -156,6 +172,15 @@ static const struct ComfortRow sComfortRows[PAGE_COUNT][COMFORT_ROWS_MAX] =
         {COMFORT_FIELD_HMS,    sText_FieldHms,    sText_FieldHmsDesc},
         {COMFORT_REUSE_TMS,    sText_ReuseTms,    sText_ReuseTmsDesc},
         {COMFORT_MOVE_EFFECT,  sText_MoveEffect,  sText_MoveEffectDesc},
+        {COMFORT_FAST_BATTLES, sText_FastBattles, sText_FastBattlesDesc},
+    },
+    [PAGE_COMFORT_3] =
+    {
+        {COMFORT_QUICK_BALL,   sText_QuickBall,   sText_QuickBallDesc},
+        {COMFORT_MULTI_SELECT, sText_MultiSelect, sText_MultiSelectDesc},
+        {COMFORT_LEVEL_CAP,    sText_LevelCap,    sText_LevelCapDesc},
+        {COMFORT_EDIT_POKEMON, sText_EditPokemon, sText_EditPokemonDesc},
+        {COMFORT_EV_YIELD,     sText_EvYield,     sText_EvYieldDesc},
     },
 };
 
@@ -761,7 +786,11 @@ static void DrawComfortDescription(u8 taskId)
 
     FillWindowPixelRect(WIN_OPTIONS, PIXEL_FILL(1), 0, (MENUITEM_COUNT - 1) * 16, 26 * 8, 16);
     if (row < CountComfortRows(page))
-        AddTextPrinterParameterized(WIN_OPTIONS, FONT_NARROW, sComfortRows[page][row].description, 8, (MENUITEM_COUNT - 1) * 16 + 1, TEXT_SKIP_DRAW, NULL);
+    {
+        ConvertIntToDecimalStringN(gStringVar1, Comfort_GetNextLevelCap(), STR_CONV_MODE_LEFT_ALIGN, 3);
+        StringExpandPlaceholders(gStringVar4, sComfortRows[page][row].description);
+        AddTextPrinterParameterized(WIN_OPTIONS, FONT_NARROW, gStringVar4, 8, (MENUITEM_COUNT - 1) * 16 + 1, TEXT_SKIP_DRAW, NULL);
+    }
     CopyWindowToVram(WIN_OPTIONS, COPYWIN_GFX);
 }
 

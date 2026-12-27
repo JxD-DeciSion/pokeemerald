@@ -346,6 +346,8 @@ static const struct BgTemplate sMoveRelearnerMenuBackgroundTemplates[] =
     },
 };
 
+static EWRAM_DATA MainCallback sExitCallback = NULL;
+
 static void DoMoveRelearnerMain(void);
 static void CreateLearnableMovesList(void);
 static void CreateUISprites(void);
@@ -369,9 +371,19 @@ static void VBlankCB_MoveRelearner(void)
     TransferPlttBuffer();
 }
 
+// For other screens. The screen has to be black already. In the callback,
+// VAR_0x8004 is TRUE if the Pokémon has learned a move
+void ShowMoveRelearner(u8 partyId, MainCallback callback)
+{
+    sExitCallback = callback;
+    gSpecialVar_0x8004 = partyId;
+    SetMainCallback2(CB2_InitLearnMove);
+}
+
 // Script arguments: The Pokémon to teach is in VAR_0x8004
 void TeachMoveRelearnerMove(void)
 {
+    sExitCallback = CB2_ReturnToField;
     LockPlayerFieldControls();
     CreateTask(Task_WaitForFadeOut, 10);
     // Fade to black
@@ -679,7 +691,7 @@ static void DoMoveRelearnerMain(void)
         if (!gPaletteFade.active)
         {
             FreeMoveRelearnerResources();
-            SetMainCallback2(CB2_ReturnToField);
+            SetMainCallback2(sExitCallback);
         }
         break;
     case MENU_STATE_FADE_FROM_SUMMARY_SCREEN:

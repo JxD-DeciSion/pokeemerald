@@ -9,6 +9,7 @@
 #include "pokemon.h"
 #include "random.h"
 #include "battle_controllers.h"
+#include "comfort.h"
 #include "battle_interface.h"
 #include "text.h"
 #include "sound.h"
@@ -2166,7 +2167,7 @@ static void Cmd_waitmessage(void)
         }
         else
         {
-            u16 toWait = T2_READ_16(gBattlescriptCurrInstr + 1);
+            u16 toWait = Comfort_GetBattleWait(T2_READ_16(gBattlescriptCurrInstr + 1));
             if (++gPauseCounterBattle >= toWait)
             {
                 gPauseCounterBattle = 0;
@@ -3348,8 +3349,12 @@ static void Cmd_getexp(void)
                 gBattleScripting.getexpState = 5;
                 gBattleMoveDamage = 0; // used for exp
             }
-            else if (GetMonData(&gPlayerParty[gBattleStruct->expGetterMonId], MON_DATA_LEVEL) == MAX_LEVEL)
+            else if (Comfort_IsAtLevelCap(&gPlayerParty[gBattleStruct->expGetterMonId]))
             {
+                // Unlike at the highest level, the EVs still matter
+                if (GetMonData(&gPlayerParty[gBattleStruct->expGetterMonId], MON_DATA_LEVEL) != MAX_LEVEL
+                 && GetMonData(&gPlayerParty[gBattleStruct->expGetterMonId], MON_DATA_HP))
+                    MonGainEVs(&gPlayerParty[gBattleStruct->expGetterMonId], gBattleMons[gBattlerFainted].species);
                 *(&gBattleStruct->sentInPokes) >>= 1;
                 gBattleScripting.getexpState = 5;
                 gBattleMoveDamage = 0; // used for exp
@@ -3395,6 +3400,8 @@ static void Cmd_getexp(void)
                     {
                         i = STRINGID_EMPTYSTRING4;
                     }
+
+                    gBattleMoveDamage = Comfort_LimitExpGain(&gPlayerParty[gBattleStruct->expGetterMonId].box, gBattleMoveDamage);
 
                     // get exp getter battler
                     if (gBattleTypeFlags & BATTLE_TYPE_DOUBLE)
@@ -3915,7 +3922,7 @@ static void Cmd_pause(void)
 {
     if (gBattleControllerExecFlags == 0)
     {
-        u16 value = T2_READ_16(gBattlescriptCurrInstr + 1);
+        u16 value = Comfort_GetBattleWait(T2_READ_16(gBattlescriptCurrInstr + 1));
         if (++gPauseCounterBattle >= value)
         {
             gPauseCounterBattle = 0;
