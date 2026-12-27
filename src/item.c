@@ -632,6 +632,66 @@ void SortBerriesOrTMHMs(struct BagPocket *bagPocket)
     }
 }
 
+// Umlauts are at the end of the character set
+static u8 GetSortedChar(u8 c)
+{
+    switch (c)
+    {
+    case CHAR_A_DIAERESIS:
+        return CHAR_A;
+    case CHAR_O_DIAERESIS:
+        return CHAR_O;
+    case CHAR_U_DIAERESIS:
+        return CHAR_U;
+    case EOS:
+        return 0; // Shorter names first
+    default:
+        return c;
+    }
+}
+
+static s32 CompareItemNames(u16 a, u16 b)
+{
+    const u8 *nameA = GetItemName(a);
+    const u8 *nameB = GetItemName(b);
+
+    while (GetSortedChar(*nameA) == GetSortedChar(*nameB))
+    {
+        if (*nameA == EOS)
+            return 0;
+        nameA++;
+        nameB++;
+    }
+    return GetSortedChar(*nameA) - GetSortedChar(*nameB);
+}
+
+static bool32 IsSortedAfter(struct ItemSlot *a, struct ItemSlot *b, enum BagSortOrder order)
+{
+    s32 difference = 0;
+
+    if (order == BAG_SORT_NAME)
+        difference = CompareItemNames(a->itemId, b->itemId);
+    else if (order == BAG_SORT_AMOUNT)
+        difference = GetBagItemQuantity(&b->quantity) - GetBagItemQuantity(&a->quantity);
+
+    // The items are numbered by kind
+    if (difference == 0)
+        difference = a->itemId - b->itemId;
+    return difference > 0;
+}
+
+// The empty slots have to be at the end
+void SortBagPocket(struct BagPocket *bagPocket, enum BagSortOrder order)
+{
+    s32 i, j;
+
+    for (i = 1; i < bagPocket->capacity && bagPocket->itemSlots[i].itemId != ITEM_NONE; i++)
+    {
+        for (j = i; j > 0 && IsSortedAfter(&bagPocket->itemSlots[j - 1], &bagPocket->itemSlots[j], order); j--)
+            SwapItemSlots(&bagPocket->itemSlots[j - 1], &bagPocket->itemSlots[j]);
+    }
+}
+
 void MoveItemSlotInList(struct ItemSlot *itemSlots, u32 from, u32 to)
 {
     struct ItemSlot firstSlot;

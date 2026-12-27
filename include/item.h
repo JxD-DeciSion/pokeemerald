@@ -31,6 +31,13 @@ struct BagPocket
     u8 capacity;
 };
 
+enum BagSortOrder
+{
+    BAG_SORT_NAME,
+    BAG_SORT_KIND,
+    BAG_SORT_AMOUNT,
+};
+
 extern const struct Item gItems[];
 extern struct BagPocket gBagPockets[];
 
@@ -58,6 +65,7 @@ u16 BagGetItemIdByPocketPosition(u8 pocketId, u16 pocketPos);
 u16 BagGetQuantityByPocketPosition(u8 pocketId, u16 pocketPos);
 void CompactItemsInBagPocket(struct BagPocket *bagPocket);
 void SortBerriesOrTMHMs(struct BagPocket *bagPocket);
+void SortBagPocket(struct BagPocket *bagPocket, enum BagSortOrder order);
 void MoveItemSlotInList(struct ItemSlot *itemSlots, u32 from, u32 to);
 void ClearBag(void);
 u16 CountTotalItemQuantityInBag(u16 itemId);
