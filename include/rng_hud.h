@@ -61,5 +61,6 @@ void RngHud_Update(void); // Once per main loop iteration, after reading the key
 void RngHud_Draw(void);   // At the end of each main callback that should show the display
 void RngHud_DrawNewGame(bool32 atBottom); // Same, but before the game starts. Shows the target for the Trainer ID
 void RngHud_VBlank(void);
+bool32 RngHud_IsVisible(void); // In the last frame
 
 #endif // GUARD_RNG_HUD_H

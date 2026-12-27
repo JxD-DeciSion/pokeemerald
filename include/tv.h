@@ -62,4 +62,6 @@ u8 CheckForPlayersHouseNews(void);
 bool8 IsGabbyAndTyShowOnTheAir(void);
 void TryPutTrainerFanClubOnAir(void);
 
+void IsMonOTIDNotPlayers(void);
+
 #endif //GUARD_TV_H

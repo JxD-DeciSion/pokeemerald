@@ -3,6 +3,7 @@
 #include "pokemon.h"
 #include "battle_controllers.h"
 #include "battle_interface.h"
+#include "comfort.h"
 #include "graphics.h"
 #include "sprite.h"
 #include "window.h"
@@ -2235,32 +2236,47 @@ void UpdateHealthboxAttribute(u8 healthboxSpriteId, struct Pokemon *mon, u8 elem
 #define B_EXPBAR_PIXELS 64
 #define B_HEALTHBAR_PIXELS 48
 
-s32 MoveBattleBar(u8 battler, u8 healthboxSpriteId, u8 whichBar, u8 unused)
+static s32 CalcNextBarValue(u8 battler, u8 whichBar)
 {
-    s32 currentBarValue;
+    u16 expFraction;
 
     if (whichBar == HEALTH_BAR) // health bar
     {
-        currentBarValue = CalcNewBarValue(gBattleSpritesDataPtr->battleBars[battler].maxValue,
+        return CalcNewBarValue(gBattleSpritesDataPtr->battleBars[battler].maxValue,
                     gBattleSpritesDataPtr->battleBars[battler].oldValue,
                     gBattleSpritesDataPtr->battleBars[battler].receivedValue,
                     &gBattleSpritesDataPtr->battleBars[battler].currValue,
                     B_HEALTHBAR_PIXELS / 8, 1);
     }
-    else // exp bar
-    {
-        u16 expFraction = GetScaledExpFraction(gBattleSpritesDataPtr->battleBars[battler].oldValue,
-                    gBattleSpritesDataPtr->battleBars[battler].receivedValue,
-                    gBattleSpritesDataPtr->battleBars[battler].maxValue, 8);
-        if (expFraction == 0)
-            expFraction = 1;
-        expFraction = abs(gBattleSpritesDataPtr->battleBars[battler].receivedValue / expFraction);
 
-        currentBarValue = CalcNewBarValue(gBattleSpritesDataPtr->battleBars[battler].maxValue,
-                    gBattleSpritesDataPtr->battleBars[battler].oldValue,
-                    gBattleSpritesDataPtr->battleBars[battler].receivedValue,
-                    &gBattleSpritesDataPtr->battleBars[battler].currValue,
-                    B_EXPBAR_PIXELS / 8, expFraction);
+    // exp bar
+    expFraction = GetScaledExpFraction(gBattleSpritesDataPtr->battleBars[battler].oldValue,
+                gBattleSpritesDataPtr->battleBars[battler].receivedValue,
+                gBattleSpritesDataPtr->battleBars[battler].maxValue, 8);
+    if (expFraction == 0)
+        expFraction = 1;
+    expFraction = abs(gBattleSpritesDataPtr->battleBars[battler].receivedValue / expFraction);
+
+    return CalcNewBarValue(gBattleSpritesDataPtr->battleBars[battler].maxValue,
+                gBattleSpritesDataPtr->battleBars[battler].oldValue,
+                gBattleSpritesDataPtr->battleBars[battler].receivedValue,
+                &gBattleSpritesDataPtr->battleBars[battler].currValue,
+                B_EXPBAR_PIXELS / 8, expFraction);
+}
+
+s32 MoveBattleBar(u8 battler, u8 healthboxSpriteId, u8 whichBar, u8 unused)
+{
+    s32 currentBarValue, nextBarValue;
+    u32 steps = Comfort_GetBattleBarSteps(whichBar == HEALTH_BAR ? gBattleSpritesDataPtr->battleBars[battler].maxValue : 0);
+
+    currentBarValue = CalcNextBarValue(battler, whichBar);
+    while (--steps != 0 && currentBarValue != -1)
+    {
+        // The end of the bar has to be drawn before returning -1
+        nextBarValue = CalcNextBarValue(battler, whichBar);
+        if (nextBarValue == -1)
+            break;
+        currentBarValue = nextBarValue;
     }
 
     if (whichBar == EXP_BAR || (whichBar == HEALTH_BAR && !gBattleSpritesDataPtr->battlerData[battler].hpNumbersNoBars))

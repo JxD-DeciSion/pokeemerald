@@ -9,11 +9,14 @@
 #include "battle_setup.h"
 #include "battle_tv.h"
 #include "bg.h"
+#include "comfort.h"
 #include "data.h"
+#include "international_string_util.h"
 #include "item.h"
 #include "item_menu.h"
 #include "link.h"
 #include "main.h"
+#include "menu.h"
 #include "m4a.h"
 #include "palette.h"
 #include "party_menu.h"
@@ -22,6 +25,8 @@
 #include "random.h"
 #include "recorded_battle.h"
 #include "reshow_battle_screen.h"
+#include "rng_battle.h"
+#include "rng_hud.h"
 #include "sound.h"
 #include "string_util.h"
 #include "task.h"
@@ -36,6 +41,10 @@
 #include "constants/trainers.h"
 #include "constants/rgb.h"
 
+static EWRAM_DATA bool8 sIsThrowingQuickBall = FALSE;
+static EWRAM_DATA bool8 sIsEvWindowBelowHud = FALSE;
+
+static void ShowEvYields(void);
 static void PlayerHandleGetMonData(void);
 static void PlayerHandleSetMonData(void);
 static void PlayerHandleSetRawMonData(void);
@@ -237,6 +246,9 @@ static void HandleInputChooseAction(void)
     DoBounceEffect(gActiveBattler, BOUNCE_HEALTHBOX, 7, 1);
     DoBounceEffect(gActiveBattler, BOUNCE_MON, 7, 1);
 
+    if (sIsEvWindowBelowHud != RngHud_IsVisible())
+        ShowEvYields();
+
     if (JOY_REPEAT(DPAD_ANY) && gSaveBlock2Ptr->optionsButtonMode == OPTIONS_BUTTON_MODE_L_EQUALS_A)
         gPlayerDpadHoldFrames++;
     else
@@ -327,6 +339,14 @@ static void HandleInputChooseAction(void)
     {
         SwapHpBarsWithHpText();
     }
+    else if (JOY_NEW(SELECT_BUTTON) && Comfort_GetQuickBall() != ITEM_NONE)
+    {
+        PlaySE(SE_SELECT);
+        sIsThrowingQuickBall = TRUE;
+        RngBattle_UseQuickBall();
+        BtlController_EmitTwoReturnValues(B_COMM_TO_ENGINE, B_ACTION_USE_ITEM, 0);
+        PlayerBufferExecCompleted();
+    }
 }
 
 static void UNUSED UnusedEndBounceEffect(void)
@@ -377,6 +397,7 @@ static void HandleInputChooseTarget(void)
         DoBounceEffect(gActiveBattler, BOUNCE_HEALTHBOX, 7, 1);
         DoBounceEffect(gActiveBattler, BOUNCE_MON, 7, 1);
         EndBounceEffect(gMultiUsePlayerCursor, BOUNCE_HEALTHBOX);
+        MoveSelectionDisplayMoveType();
     }
     else if (JOY_NEW(DPAD_LEFT | DPAD_UP))
     {
@@ -423,6 +444,7 @@ static void HandleInputChooseTarget(void)
                 i = 0;
         } while (i == 0);
         gSprites[gBattlerSpriteIds[gMultiUsePlayerCursor]].callback = SpriteCB_ShowAsMoveTarget;
+        MoveSelectionDisplayMoveType();
     }
     else if (JOY_NEW(DPAD_RIGHT | DPAD_DOWN))
     {
@@ -465,6 +487,7 @@ static void HandleInputChooseTarget(void)
                 i = 0;
         } while (i == 0);
         gSprites[gBattlerSpriteIds[gMultiUsePlayerCursor]].callback = SpriteCB_ShowAsMoveTarget;
+        MoveSelectionDisplayMoveType();
     }
 }
 
@@ -538,6 +561,7 @@ static void HandleInputChooseMove(void)
                 gMultiUsePlayerCursor = GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT);
 
             gSprites[gBattlerSpriteIds[gMultiUsePlayerCursor]].callback = SpriteCB_ShowAsMoveTarget;
+            MoveSelectionDisplayMoveType();
         }
     }
     else if (JOY_NEW(B_BUTTON) || gPlayerDpadHoldFrames > 59)
@@ -1493,10 +1517,48 @@ static void MoveSelectionDisplayPPNumber(void)
     BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_PP_REMAINING);
 }
 
+// How effective the selected move is, or NULL if the player can't know or if it depends on the target
+static const u8 *GetSelectedMoveEffectText(u16 move)
+{
+    const u8 *text = NULL;
+    u32 i;
+
+    // While choosing the target
+    if (gBattlerControllerFuncs[gActiveBattler] == HandleInputChooseTarget)
+        return Comfort_GetMoveEffectText(move, gMultiUsePlayerCursor);
+
+    for (i = 0; i < gBattlersCount; i++)
+    {
+        const u8 *targetText;
+
+        if (GET_BATTLER_SIDE(i) == GET_BATTLER_SIDE(gActiveBattler) || gAbsentBattlerFlags & gBitTable[i])
+            continue;
+        targetText = Comfort_GetMoveEffectText(move, i);
+        if (targetText == NULL || (text != NULL && text != targetText))
+            return NULL;
+        text = targetText;
+    }
+    return text;
+}
+
 static void MoveSelectionDisplayMoveType(void)
 {
     u8 *txtPtr;
     struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleBufferA[gActiveBattler][4]);
+    u16 move = moveInfo->moves[gMoveSelectionCursor[gActiveBattler]];
+    const u8 *effectText = GetSelectedMoveEffectText(move);
+
+    if (effectText != NULL)
+    {
+        // In place of "TYPE/"
+        txtPtr = StringCopy(gDisplayedStringBattle, gTypeNames[gBattleMoves[move].type]);
+        *(txtPtr)++ = EXT_CTRL_CODE_BEGIN;
+        *(txtPtr)++ = EXT_CTRL_CODE_CLEAR_TO;
+        *(txtPtr)++ = GetStringRightAlignXOffset(FONT_NARROW, effectText, 64);
+        StringCopy(txtPtr, effectText);
+        BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_MOVE_TYPE);
+        return;
+    }
 
     txtPtr = StringCopy(gDisplayedStringBattle, gText_MoveInterfaceType);
     *(txtPtr)++ = EXT_CTRL_CODE_BEGIN;
@@ -2572,19 +2634,73 @@ static void HandleChooseActionAfterDma3(void)
     }
 }
 
+// Takes the place of "What will X do?"
+static void BufferQuickBallText(u16 itemId)
+{
+    static const u8 sText_SelectThrows[] = _("SELECT throws\n");
+    static const u8 sText_Times[] = _(" ×");
+    u8 *txtPtr;
+
+    txtPtr = StringCopy(gDisplayedStringBattle, sText_SelectThrows);
+    txtPtr = StringCopy(txtPtr, GetItemName(itemId));
+    txtPtr = StringCopy(txtPtr, sText_Times);
+    ConvertIntToDecimalStringN(txtPtr, CountTotalItemQuantityInBag(itemId), STR_CONV_MODE_LEFT_ALIGN, 3);
+}
+
+// At the top of the screen. That part of the background is only visible with the action menu
+#define EV_WINDOW_WIDTH (28 * 8)
+#define EV_TEXT_MARGIN  4
+#define EV_WINDOW_TOP           20
+#define EV_WINDOW_TOP_BELOW_HUD 26 // The RNG display covers up to three rows at the top
+static void ShowEvYields(void)
+{
+    static const u8 sColors[] = {15, 1, 6}; // Like in the text box
+    u32 top = EV_WINDOW_TOP;
+    u32 count = Comfort_BufferEvYields(gDisplayedStringBattle);
+    u32 x = 0;
+    u32 width;
+
+    sIsEvWindowBelowHud = RngHud_IsVisible();
+    if (count == 0)
+        return;
+    if (sIsEvWindowBelowHud)
+        top = EV_WINDOW_TOP_BELOW_HUD;
+    ClearWindowTilemap(B_WIN_EV_YIELD);
+    SetWindowAttribute(B_WIN_EV_YIELD, WINDOW_TILEMAP_TOP, top);
+
+    width = GetStringWidth(FONT_NARROW, gDisplayedStringBattle, 0) + EV_TEXT_MARGIN * 2;
+    if (width > EV_WINDOW_WIDTH) // Only for two opponents that both give EVs for several stats
+        return;
+    if (count > 1) // The healthboxes are higher up
+        x = EV_WINDOW_WIDTH - width;
+    FillWindowPixelBuffer(B_WIN_EV_YIELD, PIXEL_FILL(0));
+    FillWindowPixelRect(B_WIN_EV_YIELD, PIXEL_FILL(15), x, 0, width, 16);
+    AddTextPrinterParameterized3(B_WIN_EV_YIELD, FONT_NARROW, x + EV_TEXT_MARGIN, 0, sColors, TEXT_SKIP_DRAW, gDisplayedStringBattle);
+    PutWindowTilemap(B_WIN_EV_YIELD);
+    CopyWindowToVram(B_WIN_EV_YIELD, COPYWIN_FULL);
+}
+#undef EV_WINDOW_WIDTH
+#undef EV_TEXT_MARGIN
+#undef EV_WINDOW_TOP
+#undef EV_WINDOW_TOP_BELOW_HUD
+
 static void PlayerHandleChooseAction(void)
 {
     s32 i;
 
     gBattlerControllerFuncs[gActiveBattler] = HandleChooseActionAfterDma3;
     BattleTv_ClearExplosionFaintCause();
+    ShowEvYields();
     BattlePutTextOnWindow(gText_BattleMenu, B_WIN_ACTION_MENU);
 
     for (i = 0; i < 4; i++)
         ActionSelectionDestroyCursorAt(i);
 
     ActionSelectionCreateCursorAt(gActionSelectionCursor[gActiveBattler], 0);
-    BattleStringExpandPlaceholdersToDisplayedString(gText_WhatWillPkmnDo);
+    if (Comfort_GetQuickBall() != ITEM_NONE)
+        BufferQuickBallText(Comfort_GetQuickBall());
+    else
+        BattleStringExpandPlaceholdersToDisplayedString(gText_WhatWillPkmnDo);
     BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_ACTION_PROMPT);
 }
 
@@ -2653,6 +2769,18 @@ void InitMoveSelectionsVarsAndStrings(void)
 static void PlayerHandleChooseItem(void)
 {
     s32 i;
+
+    if (sIsThrowingQuickBall)
+    {
+        // Like choosing it in the Bag
+        sIsThrowingQuickBall = FALSE;
+        gSpecialVar_ItemId = Comfort_GetQuickBall();
+        RemoveBagItem(gSpecialVar_ItemId, 1);
+        Comfort_SetLastBall(gSpecialVar_ItemId);
+        BtlController_EmitOneReturnValue(B_COMM_TO_ENGINE, gSpecialVar_ItemId);
+        PlayerBufferExecCompleted();
+        return;
+    }
 
     BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 0x10, RGB_BLACK);
     gBattlerControllerFuncs[gActiveBattler] = OpenBagAndChooseItem;

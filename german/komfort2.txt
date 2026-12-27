@@ -1,0 +1,124 @@
+# Own texts for the second round of conveniences, that Prime and RNGman share.
+# See README.md for the format.
+
+# src/option_menu.c
+
+EN "L/R  PAGE 1/4$"
+DE "L/R  SEITE 1/4$"
+
+EN "L/R  PAGE 2/4$"
+DE "L/R  SEITE 2/4$"
+
+EN "L/R  PAGE 3/4$"
+DE "L/R  SEITE 3/4$"
+
+EN "L/R  PAGE 4/4$"
+DE "L/R  SEITE 4/4$"
+
+EN "FAST BATTLES$"
+DE "KAMPFTEMPO$"
+
+EN "Shorter pauses and faster HP bars.$"
+DE "Kürzere Pausen, schnellere KP-Balken.$"
+
+EN "QUICK BALL$"
+DE "SCHNELLWURF$"
+
+EN "SELECT in battle throws the last BALL.$"
+DE "SELECT im Kampf wirft den letzten BALL.$"
+
+EN "MULTI SELECT$"
+DE "SELECT-MENÜ$"
+
+EN "Register up to four items for SELECT.$"
+DE "Bis zu vier Items auf SELECT legen.$"
+
+EN "LEVEL CAP$"
+DE "LEVEL-GRENZE$"
+
+EN "Until the next GYM LEADER: {LV}{STR_VAR_1}$"
+DE "Bis zum nächsten ARENALEITER: {LV}{STR_VAR_1}$"
+
+EN "EDIT {PKMN}$"
+DE "{PKMN} ÄNDERN$"
+
+EN "SELECT on summary: name and moves.$"
+DE "SELECT im Bericht: Name und Attacken.$"
+
+# src/battle_controller_player.c
+
+EN "SELECT throws\n$"
+DE "SELECT wirft\n$"
+
+# src/item_menu.c
+
+EN "You can't register any more items.$"
+DE "Mehr als vier Items gehen nicht.$"
+
+EN "Sort this\nPOCKET by\nwhat?$"
+DE "Wonach soll\nsortiert\nwerden?$"
+
+AT sText_SortName#0
+EN "NAME$"
+DE "NAME$"
+
+AT sText_SortKind#0
+EN "KIND$"
+DE "ART$"
+
+AT sText_SortAmount#0
+EN "AMOUNT$"
+DE "ANZAHL$"
+
+# src/pokemon_summary_screen.c
+
+AT sText_Rename#0
+EN "NAME$"
+DE "NAME$"
+
+AT sText_Remember#0
+EN "LEARN$"
+DE "LERNEN$"
+
+AT sText_Forget#0
+EN "FORGET$"
+DE "LÖSCHE$"
+
+EN "Forget {STR_VAR_1}?\nSELECT: YES   B: NO$"
+DE "{STR_VAR_1} verlernen?\nSELECT: JA   B: NEIN$"
+
+# src/summary_edit.c
+
+EN "There are no moves to remember.$"
+DE "Keine Attacke zum Erinnern.$"
+
+EN "This takes a HEART SCALE.$"
+DE "Zum Erinnern fehlt dir eine\nHERZSCHUPPE.$"
+
+EN "This is its only move.$"
+DE "Das ist die einzige Attacke.$"
+
+EN "Nobody else knows SURF.$"
+DE "Sonst kann niemand SURFER.$"
+
+# src/option_menu.c and src/comfort.c
+
+EN "EV DISPLAY$"
+DE "EV-ANZEIGE$"
+
+EN "In battle: EVs for beating the enemy.$"
+DE "Zeigt im Kampf, welche EV es gibt.$"
+
+AT sText_EvAttack#0
+EN "ATK$"
+DE "ANGR.$"
+
+AT sText_EvDefense#0
+EN "DEF$"
+DE "VERT.$"
+
+EN "SP.ATK$"
+DE "SP.ANG.$"
+
+EN "SP.DEF$"
+DE "SP.VER.$"

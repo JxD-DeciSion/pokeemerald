@@ -9,6 +9,7 @@
 #include "item_menu.h"
 #include "strings.h"
 #include "load_save.h"
+#include "registered_items.h"
 #include "item_use.h"
 #include "battle_pyramid.h"
 #include "battle_pyramid_bag.h"
@@ -571,15 +572,7 @@ void CompactPCItems(void)
 
 void SwapRegisteredBike(void)
 {
-    switch (gSaveBlock1Ptr->registeredItem)
-    {
-    case ITEM_MACH_BIKE:
-        gSaveBlock1Ptr->registeredItem = ITEM_ACRO_BIKE;
-        break;
-    case ITEM_ACRO_BIKE:
-        gSaveBlock1Ptr->registeredItem = ITEM_MACH_BIKE;
-        break;
-    }
+    SwapRegisteredBikes();
 }
 
 u16 BagGetItemIdByPocketPosition(u8 pocketId, u16 pocketPos)
@@ -629,6 +622,66 @@ void SortBerriesOrTMHMs(struct BagPocket *bagPocket)
             }
             SwapItemSlots(&bagPocket->itemSlots[i], &bagPocket->itemSlots[j]);
         }
+    }
+}
+
+// Umlauts are at the end of the character set
+static u8 GetSortedChar(u8 c)
+{
+    switch (c)
+    {
+    case CHAR_A_DIAERESIS:
+        return CHAR_A;
+    case CHAR_O_DIAERESIS:
+        return CHAR_O;
+    case CHAR_U_DIAERESIS:
+        return CHAR_U;
+    case EOS:
+        return 0; // Shorter names first
+    default:
+        return c;
+    }
+}
+
+static s32 CompareItemNames(u16 a, u16 b)
+{
+    const u8 *nameA = GetItemName(a);
+    const u8 *nameB = GetItemName(b);
+
+    while (GetSortedChar(*nameA) == GetSortedChar(*nameB))
+    {
+        if (*nameA == EOS)
+            return 0;
+        nameA++;
+        nameB++;
+    }
+    return GetSortedChar(*nameA) - GetSortedChar(*nameB);
+}
+
+static bool32 IsSortedAfter(struct ItemSlot *a, struct ItemSlot *b, enum BagSortOrder order)
+{
+    s32 difference = 0;
+
+    if (order == BAG_SORT_NAME)
+        difference = CompareItemNames(a->itemId, b->itemId);
+    else if (order == BAG_SORT_AMOUNT)
+        difference = GetBagItemQuantity(&b->quantity) - GetBagItemQuantity(&a->quantity);
+
+    // The items are numbered by kind
+    if (difference == 0)
+        difference = a->itemId - b->itemId;
+    return difference > 0;
+}
+
+// The empty slots have to be at the end
+void SortBagPocket(struct BagPocket *bagPocket, enum BagSortOrder order)
+{
+    s32 i, j;
+
+    for (i = 1; i < bagPocket->capacity && bagPocket->itemSlots[i].itemId != ITEM_NONE; i++)
+    {
+        for (j = i; j > 0 && IsSortedAfter(&bagPocket->itemSlots[j - 1], &bagPocket->itemSlots[j], order); j--)
+            SwapItemSlots(&bagPocket->itemSlots[j - 1], &bagPocket->itemSlots[j]);
     }
 }
 

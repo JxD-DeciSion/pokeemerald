@@ -35,6 +35,7 @@
 #include "fldeff_misc.h"
 #include "field_control_avatar.h"
 #include "mirage_tower.h"
+#include "nuzlocke.h"
 #include "field_screen_effect.h"
 #include "data.h"
 #include "constants/battle_frontier.h"
@@ -388,6 +389,7 @@ static void CreateBattleStartTask(u8 transition, u16 song)
 
 void BattleSetup_StartWildBattle(void)
 {
+    Nuzlocke_OnWildBattle();
     if (GetSafariZoneFlag())
         DoSafariBattle();
     else

@@ -48,6 +48,7 @@
 #define RNG_BATTLE_DELAY_SAFARI_BALL 1
 #define RNG_BATTLE_DELAY_PICKUP      2
 #define RNG_BATTLE_DELAY_POKERUS     3
-#define RNG_BATTLE_DELAY_COUNT       4
+#define RNG_BATTLE_DELAY_QUICK_BALL  4 // From the action menu
+#define RNG_BATTLE_DELAY_COUNT       5
 
 #endif // GUARD_CONSTANTS_RNG_H
