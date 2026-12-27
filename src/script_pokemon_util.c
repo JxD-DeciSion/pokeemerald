@@ -11,6 +11,7 @@
 #include "link_rfu.h"
 #include "main.h"
 #include "menu.h"
+#include "nuzlocke.h"
 #include "overworld.h"
 #include "palette.h"
 #include "party_menu.h"
@@ -38,6 +39,10 @@ void HealPlayerParty(void)
     for(i = 0; i < gPlayerPartyCount; i++)
     {
         u16 maxHP = GetMonData(&gPlayerParty[i], MON_DATA_MAX_HP);
+
+        if (Nuzlocke_IsDead(&gPlayerParty[i]))
+            continue;
+
         arg[0] = maxHP;
         arg[1] = maxHP >> 8;
         SetMonData(&gPlayerParty[i], MON_DATA_HP, arg);

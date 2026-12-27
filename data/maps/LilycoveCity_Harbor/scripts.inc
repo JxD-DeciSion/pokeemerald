@@ -426,6 +426,83 @@ LilycoveCity_Harbor_EventScript_SailorFerryAvailable::
 	release
 	end
 
+@ Gives the tickets to the event islands, which were only available from distributions
+LilycoveCity_Harbor_EventScript_TicketCollector::
+	lock
+	faceplayer
+	goto_if_unset FLAG_SYS_GAME_CLEAR, LilycoveCity_Harbor_EventScript_TicketCollectorNotChampion
+	call LilycoveCity_Harbor_EventScript_CountCollectorTickets
+	goto_if_eq VAR_TEMP_1, 0, LilycoveCity_Harbor_EventScript_TicketCollectorDone
+	msgbox LilycoveCity_Harbor_Text_CollectorTakeTheseTickets, MSGBOX_DEFAULT
+	call_if_unset FLAG_ENABLE_SHIP_SOUTHERN_ISLAND, LilycoveCity_Harbor_EventScript_GiveEonTicket
+	call_if_unset FLAG_ENABLE_SHIP_NAVEL_ROCK, LilycoveCity_Harbor_EventScript_GiveMysticTicket
+	call_if_unset FLAG_ENABLE_SHIP_BIRTH_ISLAND, LilycoveCity_Harbor_EventScript_GiveAuroraTicket
+	call_if_unset FLAG_ENABLE_SHIP_FARAWAY_ISLAND, LilycoveCity_Harbor_EventScript_GiveOldSeaMap
+	call LilycoveCity_Harbor_EventScript_CountCollectorTickets
+	goto_if_ne VAR_TEMP_1, 0, LilycoveCity_Harbor_EventScript_TicketCollectorBagFull
+	msgbox LilycoveCity_Harbor_Text_CollectorShowTickets, MSGBOX_DEFAULT
+	release
+	end
+
+@ How many tickets the player hasn't received yet
+LilycoveCity_Harbor_EventScript_CountCollectorTickets::
+	setvar VAR_TEMP_1, 0
+	call_if_unset FLAG_ENABLE_SHIP_SOUTHERN_ISLAND, LilycoveCity_Harbor_EventScript_CountCollectorTicket
+	call_if_unset FLAG_ENABLE_SHIP_NAVEL_ROCK, LilycoveCity_Harbor_EventScript_CountCollectorTicket
+	call_if_unset FLAG_ENABLE_SHIP_BIRTH_ISLAND, LilycoveCity_Harbor_EventScript_CountCollectorTicket
+	call_if_unset FLAG_ENABLE_SHIP_FARAWAY_ISLAND, LilycoveCity_Harbor_EventScript_CountCollectorTicket
+	return
+
+LilycoveCity_Harbor_EventScript_CountCollectorTicket::
+	addvar VAR_TEMP_1, 1
+	return
+
+LilycoveCity_Harbor_EventScript_GiveEonTicket::
+	checkitemspace ITEM_EON_TICKET
+	goto_if_eq VAR_RESULT, FALSE, Common_EventScript_NopReturn
+	giveitem ITEM_EON_TICKET
+	setflag FLAG_ENABLE_SHIP_SOUTHERN_ISLAND
+	return
+
+LilycoveCity_Harbor_EventScript_GiveMysticTicket::
+	checkitemspace ITEM_MYSTIC_TICKET
+	goto_if_eq VAR_RESULT, FALSE, Common_EventScript_NopReturn
+	giveitem ITEM_MYSTIC_TICKET
+	setflag FLAG_ENABLE_SHIP_NAVEL_ROCK
+	setflag FLAG_RECEIVED_MYSTIC_TICKET
+	return
+
+LilycoveCity_Harbor_EventScript_GiveAuroraTicket::
+	checkitemspace ITEM_AURORA_TICKET
+	goto_if_eq VAR_RESULT, FALSE, Common_EventScript_NopReturn
+	giveitem ITEM_AURORA_TICKET
+	setflag FLAG_ENABLE_SHIP_BIRTH_ISLAND
+	setflag FLAG_RECEIVED_AURORA_TICKET
+	return
+
+LilycoveCity_Harbor_EventScript_GiveOldSeaMap::
+	checkitemspace ITEM_OLD_SEA_MAP
+	goto_if_eq VAR_RESULT, FALSE, Common_EventScript_NopReturn
+	giveitem ITEM_OLD_SEA_MAP
+	setflag FLAG_ENABLE_SHIP_FARAWAY_ISLAND
+	setflag FLAG_RECEIVED_OLD_SEA_MAP
+	return
+
+LilycoveCity_Harbor_EventScript_TicketCollectorNotChampion::
+	msgbox LilycoveCity_Harbor_Text_CollectorNotChampion, MSGBOX_DEFAULT
+	release
+	end
+
+LilycoveCity_Harbor_EventScript_TicketCollectorDone::
+	msgbox LilycoveCity_Harbor_Text_CollectorShowTickets, MSGBOX_DEFAULT
+	release
+	end
+
+LilycoveCity_Harbor_EventScript_TicketCollectorBagFull::
+	msgbox LilycoveCity_Harbor_Text_CollectorBagFull, MSGBOX_DEFAULT
+	release
+	end
+
 LilycoveCity_Harbor_EventScript_MoveSailorOutOfWayNorth::
 	applywaitmovement LOCALID_LILYCOVE_HARBOR_FERRY_SAILOR, LilycoveCity_Harbor_Movement_SailorOutOfWayNorth
 	return
@@ -566,3 +643,26 @@ LilycoveCity_Harbor_Text_SailorFerryAvailable:
 	.string "The folks at the SHIPYARD in SLATEPORT\n"
 	.string "must've worked extra hard.\p"
 	.string "Well, it's my turn to get busy now!$"
+
+LilycoveCity_Harbor_Text_CollectorNotChampion:
+	.string "I collect tickets to faraway islands.\p"
+	.string "If only a CHAMPION would come along…\n"
+	.string "I'd trust one with my collection.$"
+
+LilycoveCity_Harbor_Text_CollectorTakeTheseTickets:
+	.string "Oh! You're the new CHAMPION!\p"
+	.string "I've collected tickets to islands that\n"
+	.string "hardly anyone has ever seen.\p"
+	.string "I'm too old for such voyages myself.\n"
+	.string "Please, take them!$"
+
+LilycoveCity_Harbor_Text_CollectorShowTickets:
+	.string "Show those tickets to the attendant\n"
+	.string "over there, and off you go!\p"
+	.string "They say that very rare POKéMON live\n"
+	.string "on those islands.$"
+
+LilycoveCity_Harbor_Text_CollectorBagFull:
+	.string "Your BAG's KEY ITEMS POCKET is full.\p"
+	.string "Please store something in your PC,\n"
+	.string "then come back for the rest.$"

@@ -9,7 +9,9 @@
 #include "battle_setup.h"
 #include "battle_tv.h"
 #include "bg.h"
+#include "comfort.h"
 #include "data.h"
+#include "international_string_util.h"
 #include "item.h"
 #include "item_menu.h"
 #include "link.h"
@@ -377,6 +379,7 @@ static void HandleInputChooseTarget(void)
         DoBounceEffect(gActiveBattler, BOUNCE_HEALTHBOX, 7, 1);
         DoBounceEffect(gActiveBattler, BOUNCE_MON, 7, 1);
         EndBounceEffect(gMultiUsePlayerCursor, BOUNCE_HEALTHBOX);
+        MoveSelectionDisplayMoveType();
     }
     else if (JOY_NEW(DPAD_LEFT | DPAD_UP))
     {
@@ -423,6 +426,7 @@ static void HandleInputChooseTarget(void)
                 i = 0;
         } while (i == 0);
         gSprites[gBattlerSpriteIds[gMultiUsePlayerCursor]].callback = SpriteCB_ShowAsMoveTarget;
+        MoveSelectionDisplayMoveType();
     }
     else if (JOY_NEW(DPAD_RIGHT | DPAD_DOWN))
     {
@@ -465,6 +469,7 @@ static void HandleInputChooseTarget(void)
                 i = 0;
         } while (i == 0);
         gSprites[gBattlerSpriteIds[gMultiUsePlayerCursor]].callback = SpriteCB_ShowAsMoveTarget;
+        MoveSelectionDisplayMoveType();
     }
 }
 
@@ -538,6 +543,7 @@ static void HandleInputChooseMove(void)
                 gMultiUsePlayerCursor = GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT);
 
             gSprites[gBattlerSpriteIds[gMultiUsePlayerCursor]].callback = SpriteCB_ShowAsMoveTarget;
+            MoveSelectionDisplayMoveType();
         }
     }
     else if (JOY_NEW(B_BUTTON) || gPlayerDpadHoldFrames > 59)
@@ -1493,10 +1499,48 @@ static void MoveSelectionDisplayPPNumber(void)
     BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_PP_REMAINING);
 }
 
+// How effective the selected move is, or NULL if the player can't know or if it depends on the target
+static const u8 *GetSelectedMoveEffectText(u16 move)
+{
+    const u8 *text = NULL;
+    u32 i;
+
+    // While choosing the target
+    if (gBattlerControllerFuncs[gActiveBattler] == HandleInputChooseTarget)
+        return Comfort_GetMoveEffectText(move, gMultiUsePlayerCursor);
+
+    for (i = 0; i < gBattlersCount; i++)
+    {
+        const u8 *targetText;
+
+        if (GET_BATTLER_SIDE(i) == GET_BATTLER_SIDE(gActiveBattler) || gAbsentBattlerFlags & gBitTable[i])
+            continue;
+        targetText = Comfort_GetMoveEffectText(move, i);
+        if (targetText == NULL || (text != NULL && text != targetText))
+            return NULL;
+        text = targetText;
+    }
+    return text;
+}
+
 static void MoveSelectionDisplayMoveType(void)
 {
     u8 *txtPtr;
     struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleBufferA[gActiveBattler][4]);
+    u16 move = moveInfo->moves[gMoveSelectionCursor[gActiveBattler]];
+    const u8 *effectText = GetSelectedMoveEffectText(move);
+
+    if (effectText != NULL)
+    {
+        // In place of "TYPE/"
+        txtPtr = StringCopy(gDisplayedStringBattle, gTypeNames[gBattleMoves[move].type]);
+        *(txtPtr)++ = EXT_CTRL_CODE_BEGIN;
+        *(txtPtr)++ = EXT_CTRL_CODE_CLEAR_TO;
+        *(txtPtr)++ = GetStringRightAlignXOffset(FONT_NARROW, effectText, 64);
+        StringCopy(txtPtr, effectText);
+        BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_MOVE_TYPE);
+        return;
+    }
 
     txtPtr = StringCopy(gDisplayedStringBattle, gText_MoveInterfaceType);
     *(txtPtr)++ = EXT_CTRL_CODE_BEGIN;

@@ -9,6 +9,7 @@
 #include "battle_pyramid.h"
 #include "battle_setup.h"
 #include "battle_tower.h"
+#include "comfort.h"
 #include "data.h"
 #include "event_data.h"
 #include "evolution_scene.h"
@@ -18,6 +19,7 @@
 #include "main.h"
 #include "overworld.h"
 #include "m4a.h"
+#include "nuzlocke.h"
 #include "party_menu.h"
 #include "pokedex.h"
 #include "pokeblock.h"
@@ -2895,6 +2897,8 @@ void CalculateMonStats(struct Pokemon *mon)
         }
     }
 
+    if (Nuzlocke_IsDead(mon))
+        currentHP = 0;
     SetMonData(mon, MON_DATA_HP, &currentHP);
 }
 
@@ -5035,7 +5039,7 @@ bool8 PokemonUseItemEffects(struct Pokemon *mon, u16 item, u8 partyIndex, u8 mov
                         // If Revive, update number of times revive has been used
                         if (effectFlags & (ITEM4_REVIVE >> 2))
                         {
-                            if (GetMonData(mon, MON_DATA_HP, NULL) != 0)
+                            if (GetMonData(mon, MON_DATA_HP, NULL) != 0 || !Nuzlocke_CanRevive(mon))
                             {
                                 itemEffectParam++;
                                 break;
@@ -6581,9 +6585,14 @@ const struct CompressedSpritePalette *GetMonSpritePalStructFromOtIdPersonality(u
         return &gMonPaletteTable[species];
 }
 
+// Whether the move can't be forgotten
 bool32 IsHMMove2(u16 move)
 {
     int i = 0;
+
+    if (Comfort_IsOn(COMFORT_FORGET_HMS))
+        return FALSE;
+
     while (sHMMoves[i] != HM_MOVES_END)
     {
         if (sHMMoves[i++] == move)

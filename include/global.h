@@ -506,6 +506,14 @@ struct RankingHall2P
     //u8 padding;
 };
 
+struct ComfortSettings
+{
+    u16 options; // A bit for each COMFORT_ option
+    u8 lastRepel; // Item ID of the last used Repel, all of which fit in a byte
+    u8 nuzlocke; // NUZLOCKE_ON etc.
+    u8 nuzlockeAreas[28]; // A bit for each MAPSEC_ where the first wild Pokémon has appeared
+};
+
 struct SaveBlock2
 {
     /*0x00*/ u8 playerName[PLAYER_NAME_LENGTH + 1];
@@ -541,7 +549,8 @@ struct SaveBlock2
     /*0x624*/ u16 contestLinkResults[CONTEST_CATEGORIES_COUNT][CONTESTANT_COUNT];
     /*0x64C*/ struct BattleFrontier frontier;
     /*0xF2C*/ u8 shinyDex[NUM_DEX_FLAG_BYTES]; // Species the player has owned as shiny. Was unused space, so it is empty in older saves
-}; // sizeof=0xF60
+    /*0xF60*/ struct ComfortSettings comfort; // Also was unused space
+}; // sizeof=0xF80. This is as large as it can get
 
 extern struct SaveBlock2 *gSaveBlock2Ptr;
 
