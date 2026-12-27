@@ -145,6 +145,8 @@ static const u8 sText_FastBattles[] = _("FAST BATTLES");
 static const u8 sText_FastBattlesDesc[] = _("Shorter pauses and faster HP bars.");
 static const u8 sText_QuickBall[] = _("QUICK BALL");
 static const u8 sText_QuickBallDesc[] = _("SELECT in battle throws the last BALL.");
+static const u8 sText_MultiSelect[] = _("MULTI SELECT");
+static const u8 sText_MultiSelectDesc[] = _("Register up to four items for SELECT.");
 
 // Unused rows have no name
 static const struct ComfortRow sComfortRows[PAGE_COUNT][COMFORT_ROWS_MAX] =
@@ -168,6 +170,7 @@ static const struct ComfortRow sComfortRows[PAGE_COUNT][COMFORT_ROWS_MAX] =
     [PAGE_COMFORT_3] =
     {
         {COMFORT_QUICK_BALL,   sText_QuickBall,   sText_QuickBallDesc},
+        {COMFORT_MULTI_SELECT, sText_MultiSelect, sText_MultiSelectDesc},
     },
 };
 

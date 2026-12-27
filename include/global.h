@@ -1081,7 +1081,8 @@ struct ExternalEventFlags
 struct ComfortItems
 {
     u8 lastBall; // Item ID of the last thrown Poké Ball, all of which fit in a byte
-    u8 unused[7];
+    u8 unused;
+    u16 registeredItems[3]; // For the SELECT button, in addition to registeredItem
 };
 
 struct SaveBlock1
