@@ -838,6 +838,11 @@ void RngHud_DrawNewGame(bool32 atBottom)
     Draw();
 }
 
+bool32 RngHud_IsVisible(void)
+{
+    return sVisible;
+}
+
 void RngHud_VBlank(void)
 {
     u32 row;

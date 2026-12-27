@@ -22,6 +22,7 @@ u8 *RngBattle_AddText(u8 *dest, u32 advances);
 bool32 RngBattle_GetRemaining(u32 advances, s32 *remaining); // Until the final signal, in frames. FALSE without one
 
 void RngBattle_UseBall(void);          // When choosing it in the bag
+void RngBattle_UseQuickBall(void);     // When throwing it from the action menu
 void RngBattle_BeginHit(u32 kind);     // Right before the first random number for it
 void RngBattle_EndHit(void);
 

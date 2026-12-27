@@ -4,6 +4,7 @@
 #include "battle_controllers.h"
 #include "battle_main.h"
 #include "battle_script_commands.h"
+#include "comfort.h"
 #include "item.h"
 #include "item_menu.h"
 #include "main.h"
@@ -48,6 +49,9 @@
 
 #define POKERUS_LOOP_LIMIT 64
 
+// For a message of any length with COMFORT_INSTANT_TEXT
+#define INSTANT_MESSAGE_DELAY 4
+
 enum {
     STATE_NONE,       // Not in this battle
     STATE_SEARCHING,
@@ -87,7 +91,9 @@ struct RngBattle
 static EWRAM_DATA struct RngBattle sBattle = {0};
 static EWRAM_DATA u8 sCheckTimer = 0;
 static EWRAM_DATA bool8 sHasUsedBall = FALSE;
-static EWRAM_DATA u32 sBallAdvances = 0;     // When it was chosen in the bag
+static EWRAM_DATA bool8 sIsQuickBall = FALSE; // It was thrown from the action menu
+static EWRAM_DATA u32 sFrameAdvances = 0;    // When the buttons were read
+static EWRAM_DATA u32 sBallAdvances = 0;     // When it was chosen
 static EWRAM_DATA u32 sPendingAdvances = 0;
 static EWRAM_DATA u8 sPendingKind = 0;
 
@@ -98,6 +104,7 @@ static const u16 sDefaultDelays[RNG_BATTLE_DELAY_COUNT] =
     [RNG_BATTLE_DELAY_SAFARI_BALL] = 20,
     [RNG_BATTLE_DELAY_PICKUP] = 96,
     [RNG_BATTLE_DELAY_POKERUS] = 178,
+    [RNG_BATTLE_DELAY_QUICK_BALL] = 20,
 };
 
 static const u8 sText_Searching[] = _("SEARCHING");
@@ -173,8 +180,10 @@ static u32 GetMessageDelay(u32 type, u32 ball)
 {
     static const u8 sText_Used[] = _(" used\n!");
 
-    if (type != RNG_BATTLE_DELAY_BALL && type != RNG_BATTLE_DELAY_SAFARI_BALL)
+    if (type != RNG_BATTLE_DELAY_BALL && type != RNG_BATTLE_DELAY_SAFARI_BALL && type != RNG_BATTLE_DELAY_QUICK_BALL)
         return 0;
+    if (Comfort_IsOn(COMFORT_INSTANT_TEXT))
+        return INSTANT_MESSAGE_DELAY;
     return (StringLength(gSaveBlock2Ptr->playerName) + StringLength(sText_Used) + StringLength(GetItemName(ball)))
          * GetPlayerTextSpeedDelay() * 2;
 }
@@ -204,6 +213,11 @@ static bool32 GetBallConditions(struct Conditions *conditions)
     {
         conditions->item = ITEM_SAFARI_BALL;
         conditions->delayType = RNG_BATTLE_DELAY_SAFARI_BALL;
+    }
+    else if (RngBattle_IsInBattleScreen() && Comfort_GetQuickBall() != ITEM_NONE)
+    {
+        conditions->item = Comfort_GetQuickBall();
+        conditions->delayType = RNG_BATTLE_DELAY_QUICK_BALL;
     }
     else
     {
@@ -450,14 +464,19 @@ static bool32 IsTargetOver(u32 advances)
     s32 late = advances + GetDelay(&sBattle.conditions) - sBattle.target;
 
     // While the ball is on its way, the target stays
+    if (sHasUsedBall)
+        return FALSE;
     if (sBattle.conditions.delayType == RNG_BATTLE_DELAY_BALL)
-        return !sHasUsedBall && late > PASSED_WAIT;
+        return late > PASSED_WAIT;
 
     // Something else took an odd number of advances
     if (sBattle.window == 1 && late < 0 && IsSkipped(advances))
         return TRUE;
 
-    // Unlike for a ball, there is no telling whether it was the last button press until it happens
+    if (sBattle.conditions.delayType == RNG_BATTLE_DELAY_QUICK_BALL)
+        return late > PASSED_WAIT;
+
+    // Unlike for those balls, there is no telling whether it was the last button press until it happens
     return (s32)(advances - sBattle.target) > PASSED_WAIT;
 }
 
@@ -465,13 +484,15 @@ void RngBattle_Update(u32 advances)
 {
     struct Conditions conditions;
 
+    sFrameAdvances = advances;
     if (RngBattle_GetTool() == RNG_BATTLE_OFF)
     {
         sBattle.state = STATE_NONE;
         return;
     }
 
-    if (sCheckTimer++ % CHECK_INTERVAL == 0)
+    // The conditions of a ball that is on its way stay, even if the next one would be another kind
+    if (sCheckTimer++ % CHECK_INTERVAL == 0 && !sHasUsedBall)
     {
         if (!GetConditions(&conditions))
         {
@@ -509,6 +530,9 @@ bool32 RngBattle_GetRemaining(u32 advances, s32 *remaining)
 
     // A ball is thrown from the bag, where the time goes by at another speed
     if (sBattle.conditions.delayType == RNG_BATTLE_DELAY_BALL && RngBattle_IsInBattleScreen())
+        return FALSE;
+    // And a quick ball can't be thrown from there
+    if (sBattle.conditions.delayType == RNG_BATTLE_DELAY_QUICK_BALL && !RngBattle_IsInBattleScreen())
         return FALSE;
     // There is nothing to pick up before winning
     if (sBattle.conditions.tool == RNG_BATTLE_PICKUP && gBattleMons[GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT)].hp != 0)
@@ -549,8 +573,19 @@ u8 *RngBattle_AddText(u8 *dest, u32 advances)
 
 void RngBattle_UseBall(void)
 {
+    // Trainers block it without a random number
+    if (gBattleTypeFlags & BATTLE_TYPE_TRAINER)
+        return;
     sHasUsedBall = TRUE;
+    sIsQuickBall = FALSE;
     sBallAdvances = RngHud_GetPressAdvances();
+}
+
+void RngBattle_UseQuickBall(void)
+{
+    sHasUsedBall = TRUE;
+    sIsQuickBall = TRUE;
+    sBallAdvances = sFrameAdvances;
 }
 
 void RngBattle_BeginHit(u32 kind)
@@ -581,8 +616,14 @@ void RngBattle_EndHit(void)
 
     UnlockRngFromVBlank();
     sHasUsedBall = FALSE;
-    if (sPendingKind == RNG_BATTLE_KIND_BALL && gBattleTypeFlags & BATTLE_TYPE_SAFARI)
-        delayType = RNG_BATTLE_DELAY_SAFARI_BALL;
+    if (sPendingKind == RNG_BATTLE_KIND_BALL)
+    {
+        if (gBattleTypeFlags & BATTLE_TYPE_SAFARI)
+            delayType = RNG_BATTLE_DELAY_SAFARI_BALL;
+        else if (sIsQuickBall)
+            delayType = RNG_BATTLE_DELAY_QUICK_BALL;
+        sIsQuickBall = FALSE;
+    }
 
     if (RngBattle_GetTool() == sTools[sPendingKind] && sBattle.state == STATE_FOUND && sBattle.seed == gRngSeed)
     {

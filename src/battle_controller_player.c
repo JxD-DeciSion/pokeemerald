@@ -25,6 +25,8 @@
 #include "random.h"
 #include "recorded_battle.h"
 #include "reshow_battle_screen.h"
+#include "rng_battle.h"
+#include "rng_hud.h"
 #include "sound.h"
 #include "string_util.h"
 #include "task.h"
@@ -40,7 +42,9 @@
 #include "constants/rgb.h"
 
 static EWRAM_DATA bool8 sIsThrowingQuickBall = FALSE;
+static EWRAM_DATA bool8 sIsEvWindowBelowHud = FALSE;
 
+static void ShowEvYields(void);
 static void PlayerHandleGetMonData(void);
 static void PlayerHandleSetMonData(void);
 static void PlayerHandleSetRawMonData(void);
@@ -242,6 +246,9 @@ static void HandleInputChooseAction(void)
     DoBounceEffect(gActiveBattler, BOUNCE_HEALTHBOX, 7, 1);
     DoBounceEffect(gActiveBattler, BOUNCE_MON, 7, 1);
 
+    if (sIsEvWindowBelowHud != RngHud_IsVisible())
+        ShowEvYields();
+
     if (JOY_REPEAT(DPAD_ANY) && gSaveBlock2Ptr->optionsButtonMode == OPTIONS_BUTTON_MODE_L_EQUALS_A)
         gPlayerDpadHoldFrames++;
     else
@@ -336,6 +343,7 @@ static void HandleInputChooseAction(void)
     {
         PlaySE(SE_SELECT);
         sIsThrowingQuickBall = TRUE;
+        RngBattle_UseQuickBall();
         BtlController_EmitTwoReturnValues(B_COMM_TO_ENGINE, B_ACTION_USE_ITEM, 0);
         PlayerBufferExecCompleted();
     }
@@ -2642,15 +2650,23 @@ static void BufferQuickBallText(u16 itemId)
 // At the top of the screen. That part of the background is only visible with the action menu
 #define EV_WINDOW_WIDTH (28 * 8)
 #define EV_TEXT_MARGIN  4
+#define EV_WINDOW_TOP           20
+#define EV_WINDOW_TOP_BELOW_HUD 26 // The RNG display covers up to three rows at the top
 static void ShowEvYields(void)
 {
     static const u8 sColors[] = {15, 1, 6}; // Like in the text box
+    u32 top = EV_WINDOW_TOP;
     u32 count = Comfort_BufferEvYields(gDisplayedStringBattle);
     u32 x = 0;
     u32 width;
 
+    sIsEvWindowBelowHud = RngHud_IsVisible();
     if (count == 0)
         return;
+    if (sIsEvWindowBelowHud)
+        top = EV_WINDOW_TOP_BELOW_HUD;
+    ClearWindowTilemap(B_WIN_EV_YIELD);
+    SetWindowAttribute(B_WIN_EV_YIELD, WINDOW_TILEMAP_TOP, top);
 
     width = GetStringWidth(FONT_NARROW, gDisplayedStringBattle, 0) + EV_TEXT_MARGIN * 2;
     if (width > EV_WINDOW_WIDTH) // Only for two opponents that both give EVs for several stats
@@ -2665,6 +2681,8 @@ static void ShowEvYields(void)
 }
 #undef EV_WINDOW_WIDTH
 #undef EV_TEXT_MARGIN
+#undef EV_WINDOW_TOP
+#undef EV_WINDOW_TOP_BELOW_HUD
 
 static void PlayerHandleChooseAction(void)
 {

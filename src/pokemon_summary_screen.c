@@ -723,6 +723,8 @@ static const struct WindowTemplate sPageMovesTemplate[] = // This is used for bo
         .baseBlock = 599,
     },
 };
+#define COLOR_ID_RAISED_STAT 13
+
 static const u8 sTextColors[][3] =
 {
     {0, 1, 2},
@@ -737,8 +739,12 @@ static const u8 sTextColors[][3] =
     {0, 1, 2},
     {0, 3, 4},
     {0, 5, 6},
-    {0, 7, 8}
+    {0, 7, 8},
+    {0, 15, 4} // COLOR_ID_RAISED_STAT
 };
+
+// Not used by the original palette of the skills page
+static const u16 sRaisedStatColor = RGB(14, 31, 14);
 
 static const u8 sButtons_Gfx[][4 * TILE_SIZE_4BPP] = {
     INCGFX_U8("graphics/summary_screen/a_button.png", ".4bpp"),
@@ -1387,6 +1393,7 @@ static bool8 DecompressGraphics(void)
     case 6:
         LoadCompressedPalette(gSummaryScreen_Pal, BG_PLTT_ID(0), 8 * PLTT_SIZE_4BPP);
         LoadPalette(&gPPTextPalette, BG_PLTT_ID(8) + 1, PLTT_SIZEOF(16 - 1));
+        LoadPalette(&sRaisedStatColor, BG_PLTT_ID(6) + 15, PLTT_SIZEOF(1));
         sMonSummaryScreen->switchCounter++;
         break;
     case 7:
@@ -3014,15 +3021,15 @@ static void PrintStatName(u8 windowId, const u8 *name, u8 left, u8 width, u8 y, 
 {
     u8 color = 1;
 
-    // The stats that the nature raises and lowers have the colors of the gender symbols
+    // The same colors as in the RNG search
     if (stat != STAT_HP && !sMonSummaryScreen->summary.isEgg)
     {
         s8 change = gNatureStatTable[sMonSummaryScreen->summary.nature][stat - 1];
 
         if (change > 0)
-            color = 4; // Red
+            color = COLOR_ID_RAISED_STAT; // Green
         else if (change < 0)
-            color = 3; // Blue
+            color = 4; // Red
     }
     PrintTextOnWindow(windowId, name, left + GetStringCenterAlignXOffset(FONT_NORMAL, name, width), y, 0, color);
 }
