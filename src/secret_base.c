@@ -179,9 +179,9 @@ static const struct WindowTemplate sRegistryWindowTemplates[] =
 {
     {
         .bg = 0,
-        .tilemapLeft = 18,
+        .tilemapLeft = BY_LANGUAGE(18, 17),
         .tilemapTop = 1,
-        .width = 11,
+        .width = BY_LANGUAGE(11, 12),
         .height = 18,
         .paletteNum = 15,
         .baseBlock = 0x01,
@@ -193,7 +193,7 @@ static const struct WindowTemplate sRegistryWindowTemplates[] =
         .width = 28,
         .height = 4,
         .paletteNum = 15,
-        .baseBlock = 0xc7,
+        .baseBlock = BY_LANGUAGE(0xc7, 0xd9),
     }
 };
 
@@ -727,9 +727,20 @@ void IsCurSecretBaseOwnedByAnotherPlayer(void)
 
 static u8 *GetSecretBaseName(u8 *dest, u8 secretBaseIdx)
 {
+#if GERMAN
+    u8 name[PLAYER_NAME_LENGTH + 6];
+
+#endif
     *StringCopyN(dest, gSaveBlock1Ptr->secretBases[secretBaseIdx].trainerName, GetNameLength(gSaveBlock1Ptr->secretBases[secretBaseIdx].trainerName)) = EOS;
     ConvertInternationalString(dest, gSaveBlock1Ptr->secretBases[secretBaseIdx].language);
+#if GERMAN
+    // The owner's name comes last: "BASIS v. NAME"
+    StringCopy(name, dest);
+    dest = StringCopy(dest, gText_ApostropheSBase);
+    return StringCopy(dest, name);
+#else
     return StringAppend(dest, gText_ApostropheSBase);
+#endif
 }
 
 u8 *GetSecretBaseMapName(u8 *dest)

@@ -48,7 +48,7 @@ const struct EasyChatWordInfo gEasyChatGroup_Lifestyle[] = {
     [EC_INDEX(EC_WORD_CHORES)] =
     {
         .text = gEasyChatWord_Chores,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_ALLOWANCE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_ALLOWANCE), EC_INDEX(EC_WORD_WORK)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_HOME)] =
@@ -60,49 +60,49 @@ const struct EasyChatWordInfo gEasyChatGroup_Lifestyle[] = {
     [EC_INDEX(EC_WORD_MONEY)] =
     {
         .text = gEasyChatWord_Money,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_CHORES),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_CHORES), EC_INDEX(EC_WORD_LETTER)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_ALLOWANCE)] =
     {
         .text = gEasyChatWord_Allowance,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_CLASS),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_CLASS), EC_INDEX(EC_WORD_DIGITAL)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_BATH)] =
     {
         .text = gEasyChatWord_Bath,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_COMMEMORATE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_COMMEMORATE), EC_INDEX(EC_WORD_TELEVISION)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_CONVERSATION)] =
     {
         .text = gEasyChatWord_Conversation,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_CONVERSATION),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_CONVERSATION), EC_INDEX(EC_WORD_COMMEMORATE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_SCHOOL)] =
     {
         .text = gEasyChatWord_School,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_DEPT_STORE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_DEPT_STORE), EC_INDEX(EC_WORD_MONEY)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_COMMEMORATE)] =
     {
         .text = gEasyChatWord_Commemorate,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_DIGITAL),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_DIGITAL), EC_INDEX(EC_WORD_EVENT)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_HABIT)] =
     {
         .text = gEasyChatWord_Habit,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_DREAM),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_DREAM), EC_INDEX(EC_WORD_CONVERSATION)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_GROUP)] =
     {
         .text = gEasyChatWord_Group,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_EVENT),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_EVENT), EC_INDEX(EC_WORD_HABIT)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_WORD)] =
@@ -114,25 +114,25 @@ const struct EasyChatWordInfo gEasyChatGroup_Lifestyle[] = {
     [EC_INDEX(EC_WORD_STORE)] =
     {
         .text = gEasyChatWord_Store,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_HABIT),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_HABIT), EC_INDEX(EC_WORD_HOME)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_SERVICE)] =
     {
         .text = gEasyChatWord_Service,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_HOME),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_HOME), EC_INDEX(EC_WORD_INFORMATION)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_WORK)] =
     {
         .text = gEasyChatWord_Work,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_INFORMATION),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_INFORMATION), EC_INDEX(EC_WORD_ITEM)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_SYSTEM)] =
     {
         .text = gEasyChatWord_System,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_ITEM),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_ITEM), EC_INDEX(EC_WORD_DEPT_STORE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_TRAIN)] =
@@ -144,97 +144,97 @@ const struct EasyChatWordInfo gEasyChatGroup_Lifestyle[] = {
     [EC_INDEX(EC_WORD_CLASS)] =
     {
         .text = gEasyChatWord_Class,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_LESSONS),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_LESSONS), EC_INDEX(EC_WORD_STORE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_LESSONS)] =
     {
         .text = gEasyChatWord_Lessons,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_LETTER),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_LETTER), EC_INDEX(EC_WORD_LIFE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_INFORMATION)] =
     {
         .text = gEasyChatWord_Information,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_LIFE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_LIFE), EC_INDEX(EC_WORD_LIVING)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_LIVING)] =
     {
         .text = gEasyChatWord_Living,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_LIVING),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_LIVING), EC_INDEX(EC_WORD_TEACHER)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_TEACHER)] =
     {
         .text = gEasyChatWord_Teacher,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_MACHINE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_MACHINE), EC_INDEX(EC_WORD_CLASS)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_TOURNAMENT)] =
     {
         .text = gEasyChatWord_Tournament,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_MAIL),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_MAIL), EC_INDEX(EC_WORD_STUDY)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_LETTER)] =
     {
         .text = gEasyChatWord_Letter,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_MESSAGE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_MESSAGE), EC_INDEX(EC_WORD_MACHINE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_EVENT)] =
     {
         .text = gEasyChatWord_Event,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_MONEY),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_MONEY), EC_INDEX(EC_WORD_RENTAL)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_DIGITAL)] =
     {
         .text = gEasyChatWord_Digital,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_NAME),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_NAME), EC_INDEX(EC_WORD_MESSAGE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_TEST)] =
     {
         .text = gEasyChatWord_Test,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_NEWS),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_NEWS), EC_INDEX(EC_WORD_NAME)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_DEPT_STORE)] =
     {
         .text = gEasyChatWord_DeptStore,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_PARTY),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_PARTY), EC_INDEX(EC_WORD_NEWS)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_TELEVISION)] =
     {
         .text = gEasyChatWord_Television,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_PHONE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_PHONE), EC_INDEX(EC_WORD_PARTY)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_PHONE)] =
     {
         .text = gEasyChatWord_Phone,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_POPULAR),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_POPULAR), EC_INDEX(EC_WORD_CHORES)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_ITEM)] =
     {
         .text = gEasyChatWord_Item,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_PROMISE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_PROMISE), EC_INDEX(EC_WORD_POPULAR)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_NAME)] =
     {
         .text = gEasyChatWord_Name,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_RADIO),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_RADIO), EC_INDEX(EC_WORD_MAIL)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_NEWS)] =
     {
         .text = gEasyChatWord_News,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_RENTAL),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_RENTAL), EC_INDEX(EC_WORD_RADIO)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_POPULAR)] =
@@ -252,37 +252,37 @@ const struct EasyChatWordInfo gEasyChatGroup_Lifestyle[] = {
     [EC_INDEX(EC_WORD_STUDY)] =
     {
         .text = gEasyChatWord_Study,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_STORE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_STORE), EC_INDEX(EC_WORD_SYSTEM)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_MACHINE)] =
     {
         .text = gEasyChatWord_Machine,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_STUDY),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_STUDY), EC_INDEX(EC_WORD_ALLOWANCE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_MAIL)] =
     {
         .text = gEasyChatWord_Mail,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_SYSTEM),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_SYSTEM), EC_INDEX(EC_WORD_PHONE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_MESSAGE)] =
     {
         .text = gEasyChatWord_Message,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_TEACHER),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_TEACHER), EC_INDEX(EC_WORD_TEST)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_PROMISE)] =
     {
         .text = gEasyChatWord_Promise,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_TELEVISION),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_TELEVISION), EC_INDEX(EC_WORD_TRAIN)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_DREAM)] =
     {
         .text = gEasyChatWord_Dream,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_TEST),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_TEST), EC_INDEX(EC_WORD_DREAM)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_KINDERGARTEN)] =
@@ -294,25 +294,25 @@ const struct EasyChatWordInfo gEasyChatGroup_Lifestyle[] = {
     [EC_INDEX(EC_WORD_LIFE)] =
     {
         .text = gEasyChatWord_Life,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_TRAIN),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_TRAIN), EC_INDEX(EC_WORD_LESSONS)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_RADIO)] =
     {
         .text = gEasyChatWord_Radio,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_WORD),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_WORD), EC_INDEX(EC_WORD_PROMISE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_RENTAL)] =
     {
         .text = gEasyChatWord_Rental,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_WORK),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_WORK), EC_INDEX(EC_WORD_WORLD)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_WORLD)] =
     {
         .text = gEasyChatWord_World,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_WORLD),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_WORLD), EC_INDEX(EC_WORD_WORD)),
         .enabled = TRUE,
     },
 };

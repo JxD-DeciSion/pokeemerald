@@ -1571,7 +1571,13 @@ u16 SetPacifidlogTMReceivedDay(void)
 
 bool8 MonOTNameNotPlayer(void)
 {
+#if GERMAN
+    // Pokémon from saves of the English version can still be renamed.
+    if (GetMonData(&gPlayerParty[gSpecialVar_0x8004], MON_DATA_LANGUAGE) != GAME_LANGUAGE
+     && GetMonData(&gPlayerParty[gSpecialVar_0x8004], MON_DATA_LANGUAGE) != LANGUAGE_ENGLISH)
+#else
     if (GetMonData(&gPlayerParty[gSpecialVar_0x8004], MON_DATA_LANGUAGE) != GAME_LANGUAGE)
+#endif
         return TRUE;
 
     GetMonData(&gPlayerParty[gSpecialVar_0x8004], MON_DATA_OT_NAME, gStringVar1);

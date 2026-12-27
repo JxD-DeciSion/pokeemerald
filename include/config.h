@@ -34,7 +34,22 @@
 #define LOG_HANDLER (LOG_HANDLER_MGBA_PRINT)
 #endif
 
+// GERMAN is set by the Makefile. It is 1 for pokesmaragd.gba, whose texts come
+// from the tables in german/, and 0 for the original English pokeemerald.gba.
+#ifndef GERMAN
+#define GERMAN 0
+#endif
+
+// Picks a value depending on the language of the ROM.
+#if GERMAN
+#define BY_LANGUAGE(english, german) (german)
+#else
+#define BY_LANGUAGE(english, german) (english)
+#endif
+
+#if !GERMAN
 #define ENGLISH
+#endif
 
 #ifdef ENGLISH
 #define UNITS_IMPERIAL

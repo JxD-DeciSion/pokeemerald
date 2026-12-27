@@ -66,13 +66,13 @@ const struct EasyChatWordInfo gEasyChatGroup_Battle[] = {
     [EC_INDEX(EC_WORD_MATCH_UP)] =
     {
         .text = gEasyChatWord_MatchUp,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_ACCEPT),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_ACCEPT), EC_INDEX(EC_WORD_REJECT)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_GO)] =
     {
         .text = gEasyChatWord_Go,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_AIM),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_AIM), EC_INDEX(EC_WORD_ACCEPT)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_NO_1)] =
@@ -84,49 +84,49 @@ const struct EasyChatWordInfo gEasyChatGroup_Battle[] = {
     [EC_INDEX(EC_WORD_DECIDE)] =
     {
         .text = gEasyChatWord_Decide,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_BATTLE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_BATTLE), EC_INDEX(EC_WORD_MOVE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_LET_ME_WIN)] =
     {
         .text = gEasyChatWord_LetMeWin,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_CAN_WIN),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_CAN_WIN), EC_INDEX(EC_WORD_GIVE_UP)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_WINS)] =
     {
         .text = gEasyChatWord_Wins,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_CAN_T_WIN),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_CAN_T_WIN), EC_INDEX(EC_WORD_RESUSCITATE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_WIN)] =
     {
         .text = gEasyChatWord_Win,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_CHALLENGE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_CHALLENGE), EC_INDEX(EC_WORD_DECIDE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_WON)] =
     {
         .text = gEasyChatWord_Won,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_COME_ON),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_COME_ON), EC_INDEX(EC_WORD_DECIDED)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_IF_I_WIN)] =
     {
         .text = gEasyChatWord_IfIWin,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_DECIDE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_DECIDE), EC_INDEX(EC_WORD_SURRENDER)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_WHEN_I_WIN)] =
     {
         .text = gEasyChatWord_WhenIWin,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_DECIDED),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_DECIDED), EC_INDEX(EC_WORD_RECEIVED)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_CAN_T_WIN)] =
     {
         .text = gEasyChatWord_CantWin,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_EASY),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_EASY), EC_INDEX(EC_WORD_SERIOUS)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_CAN_WIN)] =
@@ -138,133 +138,133 @@ const struct EasyChatWordInfo gEasyChatGroup_Battle[] = {
     [EC_INDEX(EC_WORD_NO_MATCH)] =
     {
         .text = gEasyChatWord_NoMatch,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_FIGHT),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_FIGHT), EC_INDEX(EC_WORD_VERSUS)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_SPIRIT)] =
     {
         .text = gEasyChatWord_Spirit,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_FIGHTS),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_FIGHTS), EC_INDEX(EC_WORD_FOE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_DECIDED)] =
     {
         .text = gEasyChatWord_Decided,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_FOE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_FOE), EC_INDEX(EC_WORD_GENIUS)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_TRUMP_CARD)] =
     {
         .text = gEasyChatWord_TrumpCard,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_GENIUS),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_GENIUS), EC_INDEX(EC_WORD_WIN)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_TAKE_THAT)] =
     {
         .text = gEasyChatWord_TakeThat,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_GIVE_UP),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_GIVE_UP), EC_INDEX(EC_WORD_IF_I_WIN)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_COME_ON)] =
     {
         .text = gEasyChatWord_ComeOn,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_GO),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_GO), EC_INDEX(EC_WORD_WINS)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_ATTACK)] =
     {
         .text = gEasyChatWord_Attack,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_GO_EASY),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_GO_EASY), EC_INDEX(EC_WORD_WON)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_SURRENDER)] =
     {
         .text = gEasyChatWord_Surrender,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_GUARD),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_GUARD), EC_INDEX(EC_WORD_MATCH_UP)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_GUTSY)] =
     {
         .text = gEasyChatWord_Gutsy,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_GUTSY),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_GUTSY), EC_INDEX(EC_WORD_CHALLENGE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_TALENT)] =
     {
         .text = gEasyChatWord_Talent,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_IF_I_LOSE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_IF_I_LOSE), EC_INDEX(EC_WORD_LET_ME_WIN)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_STRATEGY)] =
     {
         .text = gEasyChatWord_Strategy,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_IF_I_WIN),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_IF_I_WIN), EC_INDEX(EC_WORD_BATTLE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_SMITE)] =
     {
         .text = gEasyChatWord_Smite,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_INVINCIBLE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_INVINCIBLE), EC_INDEX(EC_WORD_FIGHT)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_MATCH)] =
     {
         .text = gEasyChatWord_Match,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_LEADER),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_LEADER), EC_INDEX(EC_WORD_CAN_WIN)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_VICTORY)] =
     {
         .text = gEasyChatWord_Victory,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_LEGEND),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_LEGEND), EC_INDEX(EC_WORD_COME_ON)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_OFFENSIVE)] =
     {
         .text = gEasyChatWord_Offensive,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_LET_ME_WIN),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_LET_ME_WIN), EC_INDEX(EC_WORD_POWER)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_SENSE)] =
     {
         .text = gEasyChatWord_Sense,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_LOSE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_LOSE), EC_INDEX(EC_WORD_PUSHOVER)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_VERSUS)] =
     {
         .text = gEasyChatWord_Versus,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_LOSS),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_LOSS), EC_INDEX(EC_WORD_LEGEND)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_FIGHTS)] =
     {
         .text = gEasyChatWord_Fights,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_LOST),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_LOST), EC_INDEX(EC_WORD_EASY)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_POWER)] =
     {
         .text = gEasyChatWord_Power,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_MATCH),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_MATCH), EC_INDEX(EC_WORD_LEADER)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_CHALLENGE)] =
     {
         .text = gEasyChatWord_Challenge,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_MATCH_UP),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_MATCH_UP), EC_INDEX(EC_WORD_GO)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_STRONG)] =
     {
         .text = gEasyChatWord_Strong,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_MOVE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_MOVE), EC_INDEX(EC_WORD_GUTSY)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_TOO_STRONG)] =
     {
         .text = gEasyChatWord_TooStrong,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_NO_MATCH),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_NO_MATCH), EC_INDEX(EC_WORD_TAKE_THAT)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_GO_EASY)] =
@@ -282,163 +282,163 @@ const struct EasyChatWordInfo gEasyChatGroup_Battle[] = {
     [EC_INDEX(EC_WORD_GENIUS)] =
     {
         .text = gEasyChatWord_Genius,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_PARTNER),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_PARTNER), EC_INDEX(EC_WORD_MATCH)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_LEGEND)] =
     {
         .text = gEasyChatWord_Legend,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_POINTS),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_POINTS), EC_INDEX(EC_WORD_PARTNER)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_ESCAPE)] =
     {
         .text = gEasyChatWord_Escape,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_POWER),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_POWER), EC_INDEX(EC_WORD_POINTS)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_AIM)] =
     {
         .text = gEasyChatWord_Aim,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_PUSHOVER),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_PUSHOVER), EC_INDEX(EC_WORD_RULE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_BATTLE)] =
     {
         .text = gEasyChatWord_Battle,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_RECEIVED),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_RECEIVED), EC_INDEX(EC_WORD_SMITE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_FIGHT)] =
     {
         .text = gEasyChatWord_Fight,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_REJECT),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_REJECT), EC_INDEX(EC_WORD_GO_EASY)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_RESUSCITATE)] =
     {
         .text = gEasyChatWord_Resuscitate,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_RESUSCITATE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_RESUSCITATE), EC_INDEX(EC_WORD_WEAK)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_POINTS)] =
     {
         .text = gEasyChatWord_Points,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_RULE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_RULE), EC_INDEX(EC_WORD_SPIRIT)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_SERIOUS)] =
     {
         .text = gEasyChatWord_Serious,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_SENSE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_SENSE), EC_INDEX(EC_WORD_VICTORY)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_GIVE_UP)] =
     {
         .text = gEasyChatWord_GiveUp,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_SERIOUS),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_SERIOUS), EC_INDEX(EC_WORD_CAN_T_WIN)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_LOSS)] =
     {
         .text = gEasyChatWord_Loss,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_SMITE),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_SMITE), EC_INDEX(EC_WORD_WHEN_I_WIN)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_IF_I_LOSE)] =
     {
         .text = gEasyChatWord_IfILose,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_SPIRIT),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_SPIRIT), EC_INDEX(EC_WORD_SENSE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_LOST)] =
     {
         .text = gEasyChatWord_Lost,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_STRATEGY),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_STRATEGY), EC_INDEX(EC_WORD_STRONG)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_LOSE)] =
     {
         .text = gEasyChatWord_Lose,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_STRONG),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_STRONG), EC_INDEX(EC_WORD_STRATEGY)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_GUARD)] =
     {
         .text = gEasyChatWord_Guard,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_SURRENDER),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_SURRENDER), EC_INDEX(EC_WORD_FIGHTS)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_PARTNER)] =
     {
         .text = gEasyChatWord_Partner,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_TAKE_THAT),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_TAKE_THAT), EC_INDEX(EC_WORD_TALENT)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_REJECT)] =
     {
         .text = gEasyChatWord_Reject,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_TALENT),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_TALENT), EC_INDEX(EC_WORD_TRUMP_CARD)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_ACCEPT)] =
     {
         .text = gEasyChatWord_Accept,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_TOO_STRONG),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_TOO_STRONG), EC_INDEX(EC_WORD_INVINCIBLE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_INVINCIBLE)] =
     {
         .text = gEasyChatWord_Invincible,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_TOO_WEAK),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_TOO_WEAK), EC_INDEX(EC_WORD_NO_MATCH)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_RECEIVED)] =
     {
         .text = gEasyChatWord_Received,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_TRUMP_CARD),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_TRUMP_CARD), EC_INDEX(EC_WORD_IF_I_LOSE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_EASY)] =
     {
         .text = gEasyChatWord_Easy,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_VERSUS),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_VERSUS), EC_INDEX(EC_WORD_LOSE)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_WEAK)] =
     {
         .text = gEasyChatWord_Weak,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_VICTORY),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_VICTORY), EC_INDEX(EC_WORD_LOST)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_TOO_WEAK)] =
     {
         .text = gEasyChatWord_TooWeak,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_WEAK),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_WEAK), EC_INDEX(EC_WORD_LOSS)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_PUSHOVER)] =
     {
         .text = gEasyChatWord_Pushover,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_WHEN_I_WIN),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_WHEN_I_WIN), EC_INDEX(EC_WORD_GUARD)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_LEADER)] =
     {
         .text = gEasyChatWord_Leader,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_WIN),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_WIN), EC_INDEX(EC_WORD_AIM)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_RULE)] =
     {
         .text = gEasyChatWord_Rule,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_WINS),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_WINS), EC_INDEX(EC_WORD_TOO_WEAK)),
         .enabled = TRUE,
     },
     [EC_INDEX(EC_WORD_MOVE)] =
     {
         .text = gEasyChatWord_Move,
-        .alphabeticalOrder = EC_INDEX(EC_WORD_WON),
+        .alphabeticalOrder = BY_LANGUAGE(EC_INDEX(EC_WORD_WON), EC_INDEX(EC_WORD_TOO_STRONG)),
         .enabled = TRUE,
     },
 };

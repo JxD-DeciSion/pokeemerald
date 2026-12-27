@@ -416,11 +416,11 @@ void BufferMatchCallNameAndDesc(struct PokenavMatchCallEntry *matchCallEntry, u8
     if (className && trainerName)
     {
         u8 *str2 = GetStringClearToWidth(str, FONT_NARROW, className, 69);
-        GetStringClearToWidth(str2, FONT_NARROW, trainerName, 51);
+        GetStringClearToWidth(str2, FONT_NARROW, trainerName, BY_LANGUAGE(51, 57));
     }
     else
     {
-        GetStringClearToWidth(str, FONT_NARROW, NULL, 120);
+        GetStringClearToWidth(str, FONT_NARROW, NULL, BY_LANGUAGE(120, 126));
     }
 }
 

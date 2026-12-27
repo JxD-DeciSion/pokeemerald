@@ -48,6 +48,17 @@ private:
     bool m_isStdin;
     std::string m_graphicsRoot;
 
+    // The initializer that is being read, to tell where a string is.
+    std::string m_label;
+    std::string m_replacedLabel;
+    int m_labelIndex = 0;
+    bool m_inInitializer = false;
+    long m_lastIdent = -1;
+    long m_labelIdent = -1;
+
+    void TrackLabel(char c);
+    std::string FindReplacement(const std::string& path);
+
     bool ConsumeHorizontalWhitespace();
     bool ConsumeNewline();
     void Newline();

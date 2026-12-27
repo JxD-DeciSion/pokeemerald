@@ -1,0 +1,142 @@
+# Own texts that Prime and RNGman share. See README.md for the format.
+
+# src/pokemon_summary_screen.c
+
+EN "IVS$"
+DE "DV$"
+
+EN "EVS$"
+DE "EV$"
+
+EN "STATS$"
+DE "WERTE$"
+
+# src/option_menu.c
+
+EN "L/R  PAGE 1/3$"
+DE "L/R  SEITE 1/3$"
+
+EN "L/R  PAGE 2/3$"
+DE "L/R  SEITE 2/3$"
+
+EN "L/R  PAGE 3/3$"
+DE "L/R  SEITE 3/3$"
+
+EN "RUN INDOORS$"
+DE "DRINNEN RENNEN$"
+
+EN "Use the RUNNING SHOES in buildings.$"
+DE "Nutze TURBOTREITER auch in Gebäuden.$"
+
+EN "ALWAYS RUN$"
+DE "IMMER RENNEN$"
+
+EN "Hold B to walk instead of to run.$"
+DE "Halte B, um zu gehen statt zu rennen.$"
+
+EN "INSTANT TEXT$"
+DE "SOFORTTEXT$"
+
+EN "Messages appear all at once.$"
+DE "Texte erscheinen auf einen Schlag.$"
+
+EN "REPEL PROMPT$"
+DE "SCHUTZ-FRAGE$"
+
+EN "Asks to use another REPEL.$"
+DE "Fragt, ob du SCHUTZ erneuern willst.$"
+
+EN "PC IN MENU$"
+DE "PC IM MENÜ$"
+
+EN "Opens the BOXES from the menu.$"
+DE "Öffnet die BOXEN aus dem Menü.$"
+
+EN "FORGET HMS$"
+DE "VM VERGESSEN$"
+
+EN "HM moves can be replaced.$"
+DE "VM-Attacken lassen sich ersetzen.$"
+
+EN "UNTAUGHT HMS$"
+DE "VM OHNE LERNEN$"
+
+EN "Owning HM and BADGE is enough.$"
+DE "VM und ORDEN zu besitzen genügt.$"
+
+EN "REUSE TMS$"
+DE "TM UNBEGRENZT$"
+
+EN "TMs aren't used up.$"
+DE "TMs werden nicht verbraucht.$"
+
+EN "MOVE EFFECT$"
+DE "WIRKUNG$"
+
+EN "Shown against {PKMN} you've caught.$"
+DE "Im Kampf gegen schon gefangene {PKMN}.$"
+
+# src/start_menu.c
+
+AT sText_MenuPc#0
+EN "PC$"
+DE "PC$"
+
+# src/battle_interface.c
+
+EN "×2$"
+DE "×2$"
+
+EN "×4$"
+DE "×4$"
+
+EN "×0.5$"
+DE "×0,5$"
+
+EN "×0.25$"
+DE "×0,25$"
+
+EN "×0$"
+DE "×0$"
+
+EN "×1$"
+DE "×1$"
+
+# Nuzlocke
+
+EN "You've already met the one POKéMON\nyou may catch in this area.{PAUSE_UNTIL_PRESS}$"
+DE "Hier hast du dein einziges fangbares\nPOKéMON bereits getroffen.{PAUSE_UNTIL_PRESS}$"
+
+EN "You've already met the one POKéMON\nyou may catch in this area!\p$"
+DE "Hier hast du dein einziges fangbares\nPOKéMON bereits getroffen!\p$"
+
+EN "NO, PLAY AS USUAL\nYES, PLAY A NUZLOCKE$"
+DE "NEIN, NORMAL SPIELEN\nJA, ALS NUZLOCKE SPIELEN$"
+
+EN "Do you want to play a NUZLOCKE?\n· You may only catch the first wild\n  POKéMON that you meet in an area.\n· A POKéMON that faints can't be\n  healed anymore.\nThe rules start with the POKéDEX.$"
+DE "Möchtest du eine NUZLOCKE spielen?\n· Du darfst je Gebiet nur das erste\n  wilde POKéMON fangen, das du triffst.\n· Ein besiegtes POKéMON kann nicht\n  mehr geheilt werden.\nDie Regeln gelten ab dem POKéDEX.$"
+
+EN "You have no POKéMON left that can\nbattle. Your NUZLOCKE is over…\pYour POKéMON have recovered. From now\non, you play without its rules.$"
+DE "Du hast kein kampffähiges POKéMON\nmehr. Deine NUZLOCKE ist vorbei…\pDeine POKéMON sind wieder erholt. Ab\njetzt spielst du ohne diese Regeln.$"
+
+EN "None of your POKéMON can battle.\p{STR_VAR_1} came from your BOXES\nto join you!$"
+DE "Keins deiner POKéMON kann kämpfen.\p{STR_VAR_1} kommt aus deinen BOXEN\nin dein Team!$"
+
+# data/scripts/repel.inc
+
+EN "REPEL's effect wore off…\nUse another {STR_VAR_1}?$"
+DE "SCHUTZ wirkt nicht mehr…\n{STR_VAR_1} noch einmal benutzen?$"
+
+# data/maps/LilycoveCity_Harbor/scripts.inc
+
+EN "I collect tickets to faraway islands.\pIf only a CHAMPION would come along…\nI'd trust one with my collection.$"
+DE "Ich sammle Tickets zu fernen Inseln.\pKäme doch nur einmal ein CHAMP vorbei…\nIhm würde ich sie anvertrauen.$"
+
+EN "Oh! You're the new CHAMPION!\pI've collected tickets to islands that\nhardly anyone has ever seen.\pI'm too old for such voyages myself.\nPlease, take them!$"
+DE "Oh! Du bist der neue CHAMP!\pIch habe Tickets zu Inseln gesammelt,\ndie kaum jemand je gesehen hat.\pFür solche Reisen bin ich zu alt.\nBitte, nimm du sie!$"
+
+EN "Show those tickets to the attendant\nover there, and off you go!\pThey say that very rare POKéMON live\non those islands.$"
+DE "Zeig die Tickets einfach dort drüben\nam Schalter und los geht's!\pAuf den Inseln sollen sehr seltene\nPOKéMON leben.$"
+
+EN "Your BAG's KEY ITEMS POCKET is full.\pPlease store something in your PC,\nthen come back for the rest.$"
+DE "Deine BASIS-ITEM-TASCHE ist voll.\pLagere etwas in deinem PC und hole dir\ndann den Rest.$"

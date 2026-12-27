@@ -18,13 +18,16 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 
+#include <cctype>
 #include <string>
 #include <stack>
+#include <vector>
 #include <unistd.h>
 #include "preproc.h"
 #include "asm_file.h"
 #include "c_file.h"
 #include "charmap.h"
+#include "translate.h"
 
 #ifdef _WIN32
 #include <io.h>
@@ -51,9 +54,27 @@ void PrintAsmBytes(unsigned char *s, int length)
     }
 }
 
+// Remembers the label if the line starts with one, to tell where a string is.
+static void UpdateLabel(const std::string& line, std::string& label, int& index)
+{
+    size_t colon = line.find(':');
+
+    if (colon == std::string::npos || colon == 0)
+        return;
+
+    for (size_t i = 0; i < colon; i++)
+        if (!std::isalnum(static_cast<unsigned char>(line[i])) && line[i] != '_')
+            return;
+
+    label = line.substr(0, colon);
+    index = 0;
+}
+
 void PreprocAsmFile(std::string filename, bool isStdin, bool doEnum)
 {
     std::stack<AsmFile> stack;
+    std::string label;
+    int labelIndex = 0;
 
     stack.push(AsmFile(filename, isStdin, doEnum));
     std::printf("# 1 \"%s\"\n", filename.c_str());
@@ -81,7 +102,30 @@ void PreprocAsmFile(std::string filename, bool isStdin, bool doEnum)
         case Directive::String:
         {
             unsigned char s[kMaxStringLength];
-            int length = stack.top().ReadString(s);
+            int length;
+
+            if (g_translator.IsActive())
+            {
+                // A text usually spans several directives.
+                std::string text, source;
+                int numLines = 0;
+
+                do
+                {
+                    length = stack.top().ReadString(s, &source);
+                    text.append(reinterpret_cast<char*>(s), length);
+                    numLines++;
+                } while ((length == 0 || s[length - 1] != 0xFF) && stack.top().ConsumeStringDirective());
+
+                text = g_translator.Translate(text, source, label, labelIndex++);
+                PrintAsmBytes(reinterpret_cast<unsigned char*>(&text[0]), text.length());
+
+                if (numLines > 1)
+                    stack.top().OutputLocation();
+                break;
+            }
+
+            length = stack.top().ReadString(s);
             PrintAsmBytes(s, length);
             break;
         }
@@ -119,11 +163,13 @@ void PreprocAsmFile(std::string filename, bool isStdin, bool doEnum)
             if (globalLabel.length() != 0)
             {
                 const char *s = globalLabel.c_str();
+                label = globalLabel;
+                labelIndex = 0;
                 std::printf("%s: ; .global %s\n", s, s);
             }
             else
             {
-                stack.top().OutputLine();
+                UpdateLabel(stack.top().OutputLine(), label, labelIndex);
             }
 
             break;
@@ -161,7 +207,7 @@ const char* GetFileExtension(const char* filename)
 
 static void UsageAndExit(const char *program)
 {
-    std::fprintf(stderr, "Usage: %s [-i] [-e] [-g PATH] SRC_FILE CHARMAP_FILE\nwhere -i denotes if input is from stdin\n      -e enables enum handling\n-g specifies the root for INCGFX\n", program);
+    std::fprintf(stderr, "Usage: %s [-i] [-e] [-g PATH] [-t TABLE]... [-b PATH] [-r FILE] SRC_FILE CHARMAP_FILE\nwhere -i denotes if input is from stdin\n      -e enables enum handling\n-g specifies the root for INCGFX\n-t replaces strings using a translation table\n-b specifies the directory with replacements for graphics\n-r writes a report about these strings\n", program);
     std::exit(EXIT_FAILURE);
 }
 
@@ -173,9 +219,11 @@ int main(int argc, char **argv)
     bool isStdin = false;
     bool doEnum = false;
     const char *graphicsRoot = "";
+    std::vector<const char *> translations;
+    const char *report = NULL;
 
-    /* preproc [-i] [-e] [-g PATH] SRC_FILE CHARMAP_FILE */
-    while ((opt = getopt(argc, argv, "ieg:")) != -1)
+    /* preproc [-i] [-e] [-g PATH] [-t TABLE]... [-b PATH] [-r FILE] SRC_FILE CHARMAP_FILE */
+    while ((opt = getopt(argc, argv, "ieg:t:b:r:")) != -1)
     {
         switch (opt)
         {
@@ -187,6 +235,15 @@ int main(int argc, char **argv)
             break;
         case 'g':
             graphicsRoot = optarg;
+            break;
+        case 'b':
+            g_translator.SetBinaryRoot(optarg);
+            break;
+        case 't':
+            translations.push_back(optarg);
+            break;
+        case 'r':
+            report = optarg;
             break;
         default:
             UsageAndExit(argv[0]);
@@ -201,6 +258,13 @@ int main(int argc, char **argv)
     charmap = argv[optind + 1];
 
     g_charmap = new Charmap(charmap);
+
+    // The tables are encoded with the charmap, so it has to be loaded first.
+    for (const char *table : translations)
+        g_translator.Load(table);
+
+    if (report != NULL)
+        g_translator.OpenReport(report);
 
 #ifdef _WIN32
 	// On Windows, piping from stdout can break newlines. Treat stdout as binary stream to avoid this.

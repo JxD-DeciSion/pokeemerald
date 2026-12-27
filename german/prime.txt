@@ -1,0 +1,17 @@
+# Own texts of Prime. See README.md for the format.
+
+# src/data/items.h
+
+EN "SHINY CHARM$"
+DE "SCHILLERPIN$"
+
+EN "A charm that makes\nit easier to find\nshiny POKéMON.$"
+DE "Erleichtert es,\nschillernde\nPOKéMON zu finden.$"
+
+# data/scripts
+
+EN "PROF. BIRCH: Ah, {PLAYER}{KUN}!\pOut in the field, I once saw a POKéMON\nin a color I'd never seen before.\pYou travel more than I do these days,\nso this will serve you better!$"
+DE "PROF. BIRK: Ah, {PLAYER}{KUN}!\pDraußen sah ich einmal ein POKéMON\nin einer Farbe, die mir ganz neu war.\pDu reist zurzeit mehr als ich, darum\nnützt dir das hier mehr!$"
+
+EN "With that SHINY CHARM in your BAG,\nyou'll meet shiny POKéMON more often.\pIt works on EGGS, too!$"
+DE "Mit dem SCHILLERPIN im BEUTEL triffst\ndu öfter auf schillernde POKéMON.\pEr wirkt auch bei EIERN!$"
