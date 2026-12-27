@@ -151,7 +151,7 @@ static const u8 sText_MultiSelectDesc[] = _("Register up to four items for SELEC
 static const u8 sText_LevelCap[] = _("LEVEL CAP");
 static const u8 sText_LevelCapDesc[] = _("Until the next GYM LEADER: {LV}{STR_VAR_1}");
 static const u8 sText_EditPokemon[] = _("EDIT {PKMN}");
-static const u8 sText_EditPokemonDesc[] = _("SELECT on the summary screen: name.");
+static const u8 sText_EditPokemonDesc[] = _("SELECT on summary: name and moves.");
 
 // Unused rows have no name
 static const struct ComfortRow sComfortRows[PAGE_COUNT][COMFORT_ROWS_MAX] =
