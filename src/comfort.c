@@ -13,6 +13,8 @@
 #include "constants/battle_move_effects.h"
 #include "constants/items.h"
 #include "constants/moves.h"
+#include "constants/opponents.h"
+#include "constants/trainers.h"
 
 bool32 Comfort_IsOn(enum ComfortOption option)
 {
@@ -183,6 +185,87 @@ u16 Comfort_GetQuickBall(void)
             return itemId;
     }
     return ITEM_NONE;
+}
+
+static u32 GetHighestTrainerMonLevel(u16 trainerId)
+{
+    const struct Trainer *trainer = &gTrainers[trainerId];
+    u32 level = 0;
+    u32 i;
+
+    for (i = 0; i < trainer->partySize; i++)
+    {
+        switch (trainer->partyFlags)
+        {
+        case 0:
+            level = max(level, trainer->party.NoItemDefaultMoves[i].lvl);
+            break;
+        case F_TRAINER_PARTY_CUSTOM_MOVESET:
+            level = max(level, trainer->party.NoItemCustomMoves[i].lvl);
+            break;
+        case F_TRAINER_PARTY_HELD_ITEM:
+            level = max(level, trainer->party.ItemDefaultMoves[i].lvl);
+            break;
+        case F_TRAINER_PARTY_CUSTOM_MOVESET | F_TRAINER_PARTY_HELD_ITEM:
+            level = max(level, trainer->party.ItemCustomMoves[i].lvl);
+            break;
+        }
+    }
+    return level;
+}
+
+// The level of the strongest Pokémon of the next Gym Leader, then of the Champion.
+// Doesn't depend on whether the option is on
+u32 Comfort_GetNextLevelCap(void)
+{
+    static const u16 sLeaders[NUM_BADGES] =
+    {
+        TRAINER_ROXANNE_1,
+        TRAINER_BRAWLY_1,
+        TRAINER_WATTSON_1,
+        TRAINER_FLANNERY_1,
+        TRAINER_NORMAN_1,
+        TRAINER_WINONA_1,
+        TRAINER_TATE_AND_LIZA_1,
+        TRAINER_JUAN_1,
+    };
+    u32 i;
+
+    if (FlagGet(FLAG_SYS_GAME_CLEAR))
+        return MAX_LEVEL;
+
+    for (i = 0; i < NUM_BADGES; i++)
+    {
+        if (!FlagGet(FLAG_BADGE01_GET + i))
+            return GetHighestTrainerMonLevel(sLeaders[i]);
+    }
+    return GetHighestTrainerMonLevel(TRAINER_WALLACE);
+}
+
+static u32 GetLevelCap(void)
+{
+    return Comfort_IsOn(COMFORT_LEVEL_CAP) ? Comfort_GetNextLevelCap() : MAX_LEVEL;
+}
+
+bool32 Comfort_IsAtLevelCap(struct Pokemon *mon)
+{
+    return GetMonData(mon, MON_DATA_LEVEL) >= GetLevelCap();
+}
+
+// How much of the Exp. Points the Pokémon can gain without getting past the level cap
+u32 Comfort_LimitExpGain(struct BoxPokemon *mon, u32 exp)
+{
+    u32 cap = GetLevelCap();
+    u32 currentExp, maxExp;
+
+    if (cap == MAX_LEVEL)
+        return exp;
+
+    currentExp = GetBoxMonData(mon, MON_DATA_EXP);
+    maxExp = gExperienceTables[gSpeciesInfo[GetBoxMonData(mon, MON_DATA_SPECIES)].growthRate][cap];
+    if (currentExp >= maxExp)
+        return 0;
+    return min(exp, maxExp - currentExp);
 }
 
 void Comfort_SetLastRepel(u16 itemId)

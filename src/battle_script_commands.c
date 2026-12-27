@@ -3350,8 +3350,12 @@ static void Cmd_getexp(void)
                 gBattleScripting.getexpState = 5;
                 gBattleMoveDamage = 0; // used for exp
             }
-            else if (GetMonData(&gPlayerParty[gBattleStruct->expGetterMonId], MON_DATA_LEVEL) == MAX_LEVEL)
+            else if (Comfort_IsAtLevelCap(&gPlayerParty[gBattleStruct->expGetterMonId]))
             {
+                // Unlike at the highest level, the EVs still matter
+                if (GetMonData(&gPlayerParty[gBattleStruct->expGetterMonId], MON_DATA_LEVEL) != MAX_LEVEL
+                 && GetMonData(&gPlayerParty[gBattleStruct->expGetterMonId], MON_DATA_HP))
+                    MonGainEVs(&gPlayerParty[gBattleStruct->expGetterMonId], gBattleMons[gBattlerFainted].species);
                 *(&gBattleStruct->sentInPokes) >>= 1;
                 gBattleScripting.getexpState = 5;
                 gBattleMoveDamage = 0; // used for exp
@@ -3397,6 +3401,8 @@ static void Cmd_getexp(void)
                     {
                         i = STRINGID_EMPTYSTRING4;
                     }
+
+                    gBattleMoveDamage = Comfort_LimitExpGain(&gPlayerParty[gBattleStruct->expGetterMonId].box, gBattleMoveDamage);
 
                     // get exp getter battler
                     if (gBattleTypeFlags & BATTLE_TYPE_DOUBLE)
