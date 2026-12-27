@@ -36,6 +36,7 @@
 #include "sprite.h"
 #include "string_util.h"
 #include "strings.h"
+#include "summary_edit.h"
 #include "task.h"
 #include "text.h"
 #include "tv.h"
@@ -194,7 +195,8 @@ static EWRAM_DATA struct PokemonSummaryScreenData
     bool8 handleDeoxys;
     s16 switchCounter; // Used for various switch statement cases that decompress/load graphics or Pokémon data
     u8 skillsView; // SKILLS_VIEW_. What the skills page shows
-    u8 unk_filler4[5];
+    bool8 canEdit; // Whether SELECT can change the Pokémon
+    u8 unk_filler4[4];
 } *sMonSummaryScreen = NULL;
 EWRAM_DATA u8 gLastViewedMonIndex = 0;
 static EWRAM_DATA u8 sMoveSlotToReplace = 0;
@@ -255,6 +257,8 @@ static void PrintEggInfo(void);
 static void PrintGenderSymbol(struct Pokemon *, u16);
 static void PrintPageNamesAndStats(void);
 static void PrintStatNames(void);
+static void PrintInfoPagePrompt(void);
+static void UpdateEditPrompts(void);
 static void PutPageWindowTilemaps(u8);
 static void ClearPageWindowTilemaps(u8);
 static void RemoveWindowByIndex(u8);
@@ -760,6 +764,8 @@ static const u8 sMemoNatureTextColor[] = _("{COLOR LIGHT_RED}{SHADOW GREEN}");
 static const u8 sMemoMiscTextColor[] = _("{COLOR WHITE}{SHADOW DARK_GRAY}"); // This is also affected by palettes, apparently
 static const u8 sStatsLeftColumnLayout[] = _("{DYNAMIC 0}/{DYNAMIC 1}\n{DYNAMIC 2}\n{DYNAMIC 3}");
 static const u8 sStatsRightColumnLayout[] = _("{DYNAMIC 0}\n{DYNAMIC 1}\n{DYNAMIC 2}");
+static const u8 sSelectButton_Gfx[] = INCGFX_U8("graphics/summary_screen/select_button.png", ".4bpp");
+static const u8 sText_Rename[] = _("NAME");
 static const u8 sText_IVs[] = _("IVS");
 static const u8 sText_EVs[] = _("EVS");
 static const u8 sText_Stats[] = _("STATS");
@@ -1155,6 +1161,14 @@ void ShowPokemonSummaryScreen(u8 mode, void *mons, u8 monIndex, u8 maxMonIndex, 
     SetMainCallback2(CB2_InitSummaryScreen);
 }
 
+// Only for the party of the player
+void ShowEditableSummaryScreen(u8 partyId, u8 page, MainCallback callback)
+{
+    ShowPokemonSummaryScreen(SUMMARY_MODE_NORMAL, gPlayerParty, partyId, gPlayerPartyCount - 1, callback);
+    sMonSummaryScreen->currPageIndex = page;
+    sMonSummaryScreen->canEdit = SummaryEdit_IsAllowed();
+}
+
 void ShowSelectMovePokemonSummaryScreen(struct Pokemon *mons, u8 monIndex, u8 maxMonIndex, void (*callback)(void), u16 newMove)
 {
     ShowPokemonSummaryScreen(SUMMARY_MODE_SELECT_MOVE, mons, monIndex, maxMonIndex, callback);
@@ -1545,6 +1559,33 @@ static void CloseSummaryScreen(u8 taskId)
     }
 }
 
+// The screen opens again after the callback
+static void LeaveToEdit(u8 taskId, MainCallback callback)
+{
+    StopPokemonAnimations();
+    SummaryEdit_SetReturn(sMonSummaryScreen->callback, sMonSummaryScreen->currPageIndex);
+    sMonSummaryScreen->callback = callback;
+    BeginCloseSummaryScreen(taskId);
+}
+
+static void HandleEditInput(u8 taskId)
+{
+    switch (sMonSummaryScreen->currPageIndex)
+    {
+    case PSS_PAGE_INFO:
+        if (SummaryEdit_CanRename(sMonSummaryScreen->curMonIndex))
+        {
+            PlaySE(SE_SELECT);
+            LeaveToEdit(taskId, CB2_SummaryEdit_Rename);
+        }
+        else
+        {
+            PlaySE(SE_FAILURE);
+        }
+        break;
+    }
+}
+
 static void Task_HandleInput(u8 taskId)
 {
     if (MenuHelpers_ShouldWaitForLinkRecv() != TRUE && !gPaletteFade.active)
@@ -1592,6 +1633,10 @@ static void Task_HandleInput(u8 taskId)
             StopPokemonAnimations();
             PlaySE(SE_SELECT);
             BeginCloseSummaryScreen(taskId);
+        }
+        else if (JOY_NEW(SELECT_BUTTON) && sMonSummaryScreen->canEdit)
+        {
+            HandleEditInput(taskId);
         }
     }
 }
@@ -1671,6 +1716,8 @@ static void Task_ChangeSummaryMon(u8 taskId)
             return;
         break;
     case 5:
+        if (sMonSummaryScreen->canEdit)
+            UpdateEditPrompts();
         RemoveAndCreateMonMarkingsSprite(&sMonSummaryScreen->currentMon);
         break;
     case 6:
@@ -2850,6 +2897,40 @@ static void PrintAOrBButtonIcon(u8 windowId, bool8 bButton, u32 x)
     BlitBitmapToWindow(windowId, button, x, 0, 16, 16);
 }
 
+static void PrintSelectButtonPrompt(u8 windowId, const u8 *text)
+{
+    int stringXPos = GetStringRightAlignXOffset(FONT_NORMAL, text, 62);
+
+    FillWindowPixelBuffer(windowId, PIXEL_FILL(0));
+    BlitBitmapToWindow(windowId, sSelectButton_Gfx, max(stringXPos - 24, 0), 0, 24, 16);
+    PrintTextOnWindow(windowId, text, stringXPos, 1, 0, 0);
+}
+
+static void PrintInfoPagePrompt(void)
+{
+    int stringXPos, iconXPos;
+
+    if (sMonSummaryScreen->canEdit && SummaryEdit_CanRename(sMonSummaryScreen->curMonIndex))
+    {
+        PrintSelectButtonPrompt(PSS_LABEL_WINDOW_PROMPT_CANCEL, sText_Rename);
+        return;
+    }
+
+    FillWindowPixelBuffer(PSS_LABEL_WINDOW_PROMPT_CANCEL, PIXEL_FILL(0));
+    stringXPos = GetStringRightAlignXOffset(FONT_NORMAL, gText_Cancel2, 62);
+    iconXPos = stringXPos - 16;
+    if (iconXPos < 0)
+        iconXPos = 0;
+    PrintAOrBButtonIcon(PSS_LABEL_WINDOW_PROMPT_CANCEL, FALSE, iconXPos);
+    PrintTextOnWindow(PSS_LABEL_WINDOW_PROMPT_CANCEL, gText_Cancel2, stringXPos, 1, 0, 0);
+}
+
+// They depend on the Pokémon
+static void UpdateEditPrompts(void)
+{
+    PrintInfoPagePrompt();
+}
+
 static void PrintStatName(u8 windowId, const u8 *name, u8 left, u8 width, u8 y, u8 stat)
 {
     u8 color = 1;
@@ -2889,13 +2970,7 @@ static void PrintPageNamesAndStats(void)
     PrintTextOnWindow(PSS_LABEL_WINDOW_BATTLE_MOVES_TITLE, gText_BattleMoves, 2, 1, 0, 1);
     PrintTextOnWindow(PSS_LABEL_WINDOW_CONTEST_MOVES_TITLE, gText_ContestMoves, 2, 1, 0, 1);
 
-    stringXPos = GetStringRightAlignXOffset(FONT_NORMAL, gText_Cancel2, 62);
-    iconXPos = stringXPos - 16;
-    if (iconXPos < 0)
-        iconXPos = 0;
-    PrintAOrBButtonIcon(PSS_LABEL_WINDOW_PROMPT_CANCEL, FALSE, iconXPos);
-    PrintTextOnWindow(PSS_LABEL_WINDOW_PROMPT_CANCEL, gText_Cancel2, stringXPos, 1, 0, 0);
-
+    PrintInfoPagePrompt();
     PrintSkillsPagePrompt(FALSE);
 
     stringXPos = GetStringRightAlignXOffset(FONT_NORMAL, gText_Switch, 62);
