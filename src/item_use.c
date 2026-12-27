@@ -945,6 +945,7 @@ void ItemUseInBattle_PokeBall(u8 taskId)
     else if (IsPlayerPartyAndPokemonStorageFull() == FALSE) // have room for mon?
     {
         RemoveBagItem(gSpecialVar_ItemId, 1);
+        Comfort_SetLastBall(gSpecialVar_ItemId);
         if (CurrentBattlePyramidLocation() == PYRAMID_LOCATION_NONE)
             Task_FadeAndCloseBagMenu(taskId);
         else

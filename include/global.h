@@ -991,6 +991,12 @@ struct ExternalEventFlags
 
 } __attribute__((packed));/*size = 0x15*/
 
+struct ComfortItems
+{
+    u8 lastBall; // Item ID of the last thrown Poké Ball, all of which fit in a byte
+    u8 unused[7];
+};
+
 struct SaveBlock1
 {
     /*0x00*/ struct Coords16 pos;
@@ -1085,7 +1091,8 @@ struct SaveBlock1
     /*0x3D5A*/ u8 unused_3D5A[10];
     /*0x3D64*/ struct TrainerHillSave trainerHill;
     /*0x3D70*/ struct WaldaPhrase waldaPhrase;
-    // sizeof: 0x3D88
+    /*0x3D88*/ struct ComfortItems comfortItems; // Was unused space, so it is empty in older saves
+    // sizeof: 0x3D90
 };
 
 extern struct SaveBlock1 *gSaveBlock1Ptr;
