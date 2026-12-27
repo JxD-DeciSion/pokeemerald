@@ -72,6 +72,7 @@ static EWRAM_DATA u8 sPendingType = 0;
 static EWRAM_DATA u32 sPendingAdvances = 0;
 static EWRAM_DATA u32 sPressAdvances = 0;     // At the last press of A
 static EWRAM_DATA u32 sStepAdvances = 0;      // At the last press of the D-Pad
+static EWRAM_DATA bool8 sIsHitByStep = FALSE;
 static EWRAM_DATA bool8 sFindingEgg = FALSE;
 static EWRAM_DATA u32 sFindingEggDifference = 0;
 static EWRAM_DATA bool8 sIsNewGame = FALSE;   // Before the game starts, there is another target
@@ -171,6 +172,11 @@ u32 RngHud_GetPressAdvances(void)
     return sPressAdvances;
 }
 
+void RngHud_SetPressAdvances(u32 advances)
+{
+    sPressAdvances = advances;
+}
+
 void RngHud_SkipTo(u32 advances)
 {
     u16 savedIme = REG_IME;
@@ -212,6 +218,8 @@ u32 RngHud_GetDelay(u32 type)
         return STARTER_DELAY;
     if (RngId_GetKept()->delays[type] != 0)
         return RngId_GetKept()->delays[type];
+    if (gSaveBlock1Ptr->rngTarget.delays[type] == 0 && (type == RNG_TYPE_GRASS || type == RNG_TYPE_SURF))
+        return SWEET_SCENT_DELAY;
     return gSaveBlock1Ptr->rngTarget.delays[type];
 }
 
@@ -220,6 +228,12 @@ void RngHud_BeginHit(u32 type)
     LockRngFromVBlank();
     sPendingType = type;
     sPendingAdvances = RngHud_GetAdvances();
+    sIsHitByStep = FALSE;
+}
+
+void RngHud_SetHitByStep(void)
+{
+    sIsHitByStep = TRUE;
 }
 
 void RngHud_CancelHit(void)
@@ -252,6 +266,10 @@ static void FinishHit(u32 personality)
     sHit.hasTarget = target->active && target->type == sPendingType && target->seed == gRngSeed;
     sHit.offset = sPendingAdvances - target->advances;
     sHit.hasOldTarget = FALSE;
+
+    // The last press of A had nothing to do with it
+    if (sIsHitByStep)
+        return;
 
     // Eggs are about when to start walking, which isn't a reaction
     if (sHit.hasTarget && sPendingType != RNG_TYPE_EGG)

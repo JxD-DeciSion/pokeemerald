@@ -19,6 +19,9 @@ struct Pokemon;
 // Number of Random() calls needed to get from seed 0 to the given RNG state.
 u32 RngHud_StateToAdvances(u32 state);
 
+// Advances from the press of A in the start menu until Sweet Scent generates the Pokémon
+#define SWEET_SCENT_DELAY 100
+
 // Number of Random() calls since the RNG was last seeded.
 u32 RngHud_GetAdvances(void);
 
@@ -27,6 +30,7 @@ u32 RngHud_AdvancesToState(u32 seed, u32 advances);
 
 // At the last press of A
 u32 RngHud_GetPressAdvances(void);
+void RngHud_SetPressAdvances(u32 advances);
 
 // Changes the RNG to what it will be at that number of advances, without waiting for it
 void RngHud_SkipTo(u32 advances);
@@ -38,6 +42,7 @@ u32 RngHud_GetEggDifference(void);
 // and one of the End functions afterwards to show it as the last hit.
 // VBlank doesn't advance the RNG in between.
 void RngHud_BeginHit(u32 type);
+void RngHud_SetHitByStep(void); // After RngHud_BeginHit, if no button press led to it. The countdown learns nothing from it then
 void RngHud_EndHit(struct Pokemon *mon);
 void RngHud_EndEggHit(u32 personality); // With 0 if there was no Egg. Leaves the RNG locked until the step is over
 void RngHud_EndIdHit(u32 trainerId);

@@ -487,6 +487,10 @@ static bool8 TryGenerateWildMon(const struct WildPokemonInfo *wildMonInfo, u8 ar
     else
         RngHud_BeginHit(RNG_TYPE_ROCK_SMASH);
 
+    // Sweet Scent has no flags
+    if (area != WILD_AREA_ROCKS && flags != 0)
+        RngHud_SetHitByStep();
+
     switch (area)
     {
     case WILD_AREA_LAND:
@@ -634,6 +638,8 @@ static bool8 SetUpMassOutbreakEncounter(u8 flags)
         return FALSE;
 
     RngHud_BeginHit(RNG_TYPE_GRASS);
+    if (flags != 0)
+        RngHud_SetHitByStep();
     CreateWildMon(gSaveBlock1Ptr->outbreakPokemonSpecies, gSaveBlock1Ptr->outbreakPokemonLevel);
     RngHud_EndHit(&gEnemyParty[0]);
     for (i = 0; i < MAX_MON_MOVES; i++)
