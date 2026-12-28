@@ -1,0 +1,12 @@
+# Own texts of the offset for the RNG advances in RNGman. See README.md for the format.
+
+# src/rng_tools.c
+
+EN "ADV OFFSET$"
+DE "ADV-OFFSET$"
+
+EN "START THERE AFTER EVERY RESET SELECT:OFF$"
+DE "NACH JEDEM RESET AB HIER  SELECT:AUS$"
+
+EN "A:OK  B:CANCEL  SELECT:BEFORE THE TARGET$"
+DE "A:OK  B:ABBRUCH  SELECT:KURZ VOR ZIEL$"

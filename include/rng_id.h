@@ -54,6 +54,8 @@ struct RngKept
     struct RngFilterExtra filterExtra;
     u32 listOwner;     // Trainer ID of the save file that the list belongs to
     struct RngTargetList list;
+    u32 offsetOwner;   // Same for the offset
+    u32 advOffset;
     struct RngLogEntry log[RNG_LOG_SIZE]; // The latest first
     u8 logCount;
     u8 battleTool;     // RNG_BATTLE

@@ -881,6 +881,7 @@ struct RngTarget
     u32 unused2[51];            // Was for finding out the SID
     struct RngFilterExtra filterExtra;
     struct RngTargetList list;
+    u32 advOffset;              // Where the advances start when continuing the game, or 0. See rng_tools.c
 };
 
 struct DayCare

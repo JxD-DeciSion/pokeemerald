@@ -469,7 +469,6 @@ static u32 PrepareEggIvs(void)
 static u32 StartSearch(const struct RngFilter *filter, const struct RngFilterExtra *extra)
 {
     u32 status = RNG_SEARCH_OK;
-    u32 i;
 
     sSearch.filter = *filter;
     sSearch.extra = *extra;
@@ -509,6 +508,8 @@ static u32 StartSearch(const struct RngFilter *filter, const struct RngFilterExt
         sSearch.state = 0;
         sSearch.advances = 0;
         sSearch.firstAdvance = MIN_WAIT;
+        if (!sSearch.isPlan)
+            sSearch.firstAdvance += RngHud_GetOffset();
     }
     else
     {
@@ -516,8 +517,7 @@ static u32 StartSearch(const struct RngFilter *filter, const struct RngFilterExt
         sSearch.advances = RngHud_GetAdvances();
         sSearch.firstAdvance = sSearch.advances + MIN_WAIT + RngHud_GetDelay(filter->type);
     }
-    for (i = sSearch.advances; i < sSearch.firstAdvance; i++)
-        sSearch.state = NEXT(sSearch.state);
+    sSearch.state = RngHud_AdvancesToState(sSearch.state, sSearch.firstAdvance - sSearch.advances);
     sSearch.advances = sSearch.firstAdvance;
     return RNG_SEARCH_OK;
 }
@@ -1023,7 +1023,7 @@ bool32 RngSearch_Run(void)
 
         for (i = 0; i < count; i++)
         {
-            if (sSearch.resultCount == RNG_SEARCH_MAX_RESULTS || sSearch.advances > RNG_SEARCH_LIMIT)
+            if (sSearch.resultCount == RNG_SEARCH_MAX_RESULTS || sSearch.advances - sSearch.firstAdvance > RNG_SEARCH_LIMIT)
                 return FALSE;
 
             switch (sSearch.filter.type)

@@ -193,6 +193,16 @@ u8 *RngText_AddDecimal(u8 *dest, u32 value, u32 digits)
     return dest + digits + 1;
 }
 
+bool32 RngText_IsWide(u32 advances)
+{
+    return advances > 9999999;
+}
+
+u8 *RngText_AddAdvances(u8 *dest, u32 advances)
+{
+    return RngText_AddDecimal(dest, advances, RngText_IsWide(advances) ? 10 : 7);
+}
+
 u8 *RngText_AddHex(u8 *dest, u32 value, u32 digits)
 {
     while (digits != 0)
@@ -212,6 +222,7 @@ u8 *RngText_AddTime(u8 *dest, u32 advances)
     u32 seconds = advances / FRAMES_PER_100_SECONDS * 100;
 
     seconds += advances % FRAMES_PER_100_SECONDS * 100 / FRAMES_PER_100_SECONDS;
+    seconds = min(seconds, 100 * MINUTES_PER_HOUR * SECONDS_PER_MINUTE - 1);
     dest = RngText_AddDecimal(dest, seconds / SECONDS_PER_MINUTE / MINUTES_PER_HOUR, 2);
     dest[-1] = CHAR_COLON;
     dest = RngText_AddDecimal(dest, seconds / SECONDS_PER_MINUTE % MINUTES_PER_HOUR, 2);

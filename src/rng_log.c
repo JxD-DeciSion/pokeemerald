@@ -55,6 +55,7 @@ static const u8 sText_Exact[] = _("EXACT");
 static const u8 sText_Of[] = _("OF");
 static const u8 sText_Off[] = _("OFF");
 static const u8 sText_NoTarget[] = _("NO TARGET");
+static const u8 sText_NoTargetShort[] = _("-");
 static const u8 sText_Shiny[] = _("SHINY");
 
 static const u8 sTypeNames[RNG_HIT_COUNT][10] =
@@ -238,21 +239,28 @@ static u32 GetEntryColor(u32 index, bool32 isShiny)
     return isShiny ? RNG_MENU_COLOR_SHINY : RNG_MENU_COLOR_TEXT;
 }
 
+// Moves what comes after the advances
+static u32 GetExtraDigits(u32 advances)
+{
+    return RngText_IsWide(advances) ? RNG_ADVANCE_DIGITS - RNG_FRAME_DIGITS : 0;
+}
+
 static void DrawListTime(u32 index)
 {
     const struct RngListedTarget *target = &GetList()->targets[index];
     u32 row = ROW_FIRST + index * ROWS_PER_ENTRY;
+    u32 column = TIME_COLUMN + GetExtraDigits(target->advances);
     u32 color = GetEntryColor(index, target->isShiny);
     u8 text[TEXT_SIZE];
 
     if (target->seed == gRngSeed)
     {
-        RngMenu_DrawTime(row, TIME_COLUMN, target->advances, RngHud_GetAdvances(), color);
+        RngMenu_DrawTime(row, column, target->advances, RngHud_GetAdvances(), color);
         return;
     }
     // For example after the next reset
     *RngText_AddHex(RngText_AddString(text, sText_OtherSeed) - 1, target->seed, 4) = EOS;
-    RngMenu_DrawTextAt(row, TIME_COLUMN, text, RNG_MENU_COLOR_DISABLED, RNG_MENU_COLOR_BG);
+    RngMenu_DrawTextAt(row, column, text, RNG_MENU_COLOR_DISABLED, RNG_MENU_COLOR_BG);
 }
 
 static void DrawListEntry(u32 index)
@@ -264,8 +272,8 @@ static void DrawListEntry(u32 index)
     u8 *end = text;
 
     *end++ = (index == sCursor) ? CHAR_GREATER_THAN : CHAR_SPACE;
-    end = RngText_AddDecimal(end, target->advances, RNG_FRAME_DIGITS);
-    PadTo(&end, &text[SPECIES_COLUMN]);
+    end = RngText_AddAdvances(end, target->advances);
+    PadTo(&end, &text[SPECIES_COLUMN + GetExtraDigits(target->advances)]);
     if (target->species != SPECIES_NONE)
         end = RngText_AddString(end, gSpeciesNames[target->species]);
     *end = EOS;
@@ -365,10 +373,13 @@ static void DrawLogEntry(u32 index)
     u8 *end = text;
 
     *end++ = CHAR_SPACE;
-    end = RngText_AddDecimal(end, entry->advances, RNG_FRAME_DIGITS);
+    end = RngText_AddAdvances(end, entry->advances);
     if (entry->hasTarget)
     {
-        end = RngText_AddString(end, sText_Off);
+        if (RngText_IsWide(entry->advances)) // The sign alone has to do
+            end++;
+        else
+            end = RngText_AddString(end, sText_Off);
         end[-1] = (entry->offset < 0) ? CHAR_HYPHEN : CHAR_PLUS;
         end = RngText_AddDecimal(end, abs(entry->offset), 5);
         if (entry->offset == 0)
@@ -376,7 +387,7 @@ static void DrawLogEntry(u32 index)
     }
     else
     {
-        end = RngText_AddString(end, sText_NoTarget);
+        end = RngText_AddString(end, RngText_IsWide(entry->advances) ? sText_NoTargetShort : sText_NoTarget);
     }
     PadTo(&end, &text[SPECIES_COLUMN + 1]);
     end = RngText_AddString(end, sTypeNames[entry->type]);

@@ -42,6 +42,10 @@
 #define MAX_DELAY         1800
 
 #define MAX_LOG_OFFSET    30000
+#define MAX_SHOWN_OFFSET  9999
+
+// Longer differences between advances wouldn't fit into the calculations with signs
+#define MAX_DIFFERENCE    1000000000
 
 // From confirming the choice
 #define STARTER_DELAY     1
@@ -189,6 +193,48 @@ void RngHud_SkipTo(u32 advances)
     REG_IME = savedIme;
 }
 
+static struct RngKept *GetKeptOffset(void)
+{
+    struct RngKept *kept = RngId_GetKept();
+    u32 trainerId = T1_READ_32(gSaveBlock2Ptr->playerTrainerId);
+
+    // It's in the save file, but also survives a reset without saving
+    if (kept->offsetOwner != trainerId)
+    {
+        kept->offsetOwner = trainerId;
+        kept->advOffset = gSaveBlock1Ptr->rngTarget.advOffset;
+    }
+    return kept;
+}
+
+u32 RngHud_GetOffset(void)
+{
+    return GetKeptOffset()->advOffset;
+}
+
+void RngHud_ApplyOffset(void)
+{
+    u32 offset = RngHud_GetOffset();
+
+    gSaveBlock1Ptr->rngTarget.advOffset = offset;
+    if (offset != 0)
+        RngHud_SkipTo(offset);
+}
+
+void RngHud_SetOffset(u32 offset)
+{
+    GetKeptOffset()->advOffset = offset;
+    RngHud_ApplyOffset();
+}
+
+// Positive if 'to' comes after 'from'
+static s32 GetDifference(u32 to, u32 from)
+{
+    if (to >= from)
+        return min(to - from, MAX_DIFFERENCE);
+    return -(s32)min(from - to, MAX_DIFFERENCE);
+}
+
 void RngHud_SetTarget(u32 type, u32 advances, bool32 fromReset)
 {
     struct RngTarget *target = &gSaveBlock1Ptr->rngTarget;
@@ -264,7 +310,7 @@ static void FinishHit(u32 personality)
     sHit.advances = sPendingAdvances;
     sHit.personality = personality;
     sHit.hasTarget = target->active && target->type == sPendingType && target->seed == gRngSeed;
-    sHit.offset = sPendingAdvances - target->advances;
+    sHit.offset = GetDifference(sPendingAdvances, target->advances);
     sHit.hasOldTarget = FALSE;
 
     // The last press of A had nothing to do with it
@@ -351,7 +397,7 @@ static s32 GetAdvancesToPress(u32 advances)
 {
     const struct RngTarget *target = &gSaveBlock1Ptr->rngTarget;
 
-    return target->advances - RngHud_GetDelay(target->type) - advances;
+    return GetDifference(target->advances, advances) - RngHud_GetDelay(target->type);
 }
 
 static bool32 IsTargetValid(void)
@@ -511,7 +557,7 @@ static u8 *AddRemaining(u8 *dest, s32 remaining)
 // With the shift of the signals, if there is one
 static u8 *AddTargetFrame(u8 *dest, u32 target)
 {
-    dest = RngText_AddDecimal(dest, target, 7);
+    dest = RngText_AddAdvances(dest, target);
     if (RngTimer_GetLead() != RngTimer_GetReaction())
         dest = RngTimer_AddShift(dest - 1);
     return dest;
@@ -549,7 +595,7 @@ static void DrawIdTargetRow(u32 advances)
 static void DrawTargetRow(u32 advances)
 {
     const struct RngTarget *target = &gSaveBlock1Ptr->rngTarget;
-    u8 text[RNG_TEXT_COLUMNS + 1];
+    u8 text[RNG_TEXT_COLUMNS * 2];
     u8 *end;
 
     end = RngText_AddString(text, sText_Target);
@@ -600,7 +646,7 @@ static u8 *AddOffset(u8 *dest)
 
     dest = RngText_AddString(dest, sText_Off);
     dest[-1] = (sHit.offset < 0) ? CHAR_HYPHEN : CHAR_PLUS;
-    return RngText_AddDecimal(dest, abs(sHit.offset), 4);
+    return RngText_AddDecimal(dest, min(abs(sHit.offset), MAX_SHOWN_OFFSET), 4);
 }
 
 static void DrawIdHitRow(void)
@@ -634,11 +680,11 @@ static void DrawIdHitRow(void)
 
 static void DrawHitRows(void)
 {
-    u8 text[RNG_TEXT_COLUMNS + 1];
+    u8 text[RNG_TEXT_COLUMNS * 2];
     u8 *end;
 
     end = RngText_AddString(text, sText_Hit);
-    end = RngText_AddDecimal(end, sHit.advances, 8);
+    end = RngText_AddDecimal(end, sHit.advances, RngText_IsWide(sHit.advances) ? 10 : 8);
     if (sHit.type == RNG_TYPE_EGG && sHit.personality == 0)
     {
         end = RngText_AddString(end, sText_NoEgg);
@@ -651,7 +697,9 @@ static void DrawHitRows(void)
             end = RngText_AddString(end, sText_Shiny);
         if (RngSearch_TypeHasIvs(sHit.type))
         {
-            end = RngText_AddString(end, sText_Sum);
+            // There isn't enough space for everything
+            if (!(sHit.isShiny && RngText_IsWide(sHit.advances)))
+                end = RngText_AddString(end, sText_Sum);
             end = RngText_AddIvTotal(end, sHit.ivs);
         }
     }

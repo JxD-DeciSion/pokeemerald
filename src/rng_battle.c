@@ -568,7 +568,7 @@ u8 *RngBattle_AddText(u8 *dest, u32 advances)
         return RngText_AddString(dest, (sBattle.conditions.tool == RNG_BATTLE_PICKUP) ? sText_NoPickup : sText_NoPokerus);
     }
 
-    dest = RngText_AddDecimal(dest, sBattle.target, RNG_FRAME_DIGITS);
+    dest = RngText_AddAdvances(dest, sBattle.target);
     remaining = GetFramesToPress(advances) - RngTimer_GetLead();
     if (remaining > 0)
         dest = RngText_AddTime(dest, remaining + 59); // Rounded up

@@ -61,6 +61,9 @@
 #define TIME_COLUMN      9  // After the advances of a result
 #define SPECIES_COLUMN   18
 #define GENDER_COLUMN    33
+#define WIDE_TIME_COLUMN    12 // The same after advances with more digits
+#define WIDE_SPECIES_COLUMN 21
+#define WIDE_GENDER_COLUMN  34
 #define POWER_COLUMN     18 // Below the results
 #define ABILITY_COLUMN   28
 #define RESET_COLUMN     30
@@ -177,6 +180,7 @@ static const u8 sText_FilterHelp[] = _("A:SEARCH  START:MORE  B:EXIT");
 static const u8 sText_ResultHelp[] = _("A:TARGET SELECT:LIST R:MORE");
 static const u8 sText_Searching[] = _("SEARCHING");
 static const u8 sText_SearchedTo[] = _("SEARCHED");
+static const u8 sText_Dots[] = _("...");
 static const u8 sText_Sum[] = _("SUM");
 static const u8 sText_Passed[] = _("PASSED  ");
 static const u8 sText_Shiny[] = _("SHINY");
@@ -503,11 +507,11 @@ static u8 *AddItemValue(u8 *dest, u32 item)
         return RngText_AddString(dest, sFilter.species ? gSpeciesNames[sFilter.species] : sText_Any);
     case ITEM_TARGET:
         if (sIsEditingFrame)
-            return RngText_AddDecimal(dest, sFrame, RNG_FRAME_DIGITS);
+            return RngText_AddDecimal(dest, sFrame, RNG_ADVANCE_DIGITS);
         if (!gSaveBlock1Ptr->rngTarget.active)
             dest = RngText_AddString(RngText_AddString(dest, sText_NoTarget) - 1, sText_NoShift);
         else
-            dest = RngText_AddDecimal(dest, gSaveBlock1Ptr->rngTarget.advances, RNG_FRAME_DIGITS);
+            dest = RngText_AddAdvances(dest, gSaveBlock1Ptr->rngTarget.advances);
         return RngTimer_AddShift(RngText_AddString(dest, sText_Shift));
     case ITEM_SPECIAL:
         if (sFilter.special == RNG_SPECIAL_ANY)
@@ -528,7 +532,12 @@ static u8 *AddItemValue(u8 *dest, u32 item)
     case ITEM_NATURE:
         return RngText_AddString(dest, sFilter.nature ? gNatureNamePointers[sFilter.nature - 1] : sText_Any);
     case ITEM_FROM:
-        return RngText_AddString(dest, sFilter.fromReset ? sText_Reset : sText_Now);
+        if (!sFilter.fromReset)
+            return RngText_AddString(dest, sText_Now);
+        dest = RngText_AddString(dest, sText_Reset);
+        if (RngHud_GetOffset() != 0)
+            dest = RngText_AddAdvances(RngText_AddString(dest, sText_Plus) - 1, RngHud_GetOffset());
+        return dest;
     default:
         iv = item - ITEM_FIRST_IV;
         dest = RngText_AddDecimal(dest, sFilter.minIvs[iv], 2);
@@ -648,7 +657,7 @@ static void DrawNatureChanges(u32 row, u32 column, u32 nature)
 
 static void DrawItem(u32 item)
 {
-    u8 text[RNG_TEXT_COLUMNS + 1];
+    u8 text[RNG_TEXT_COLUMNS * 2];
     u8 *end;
     u32 color = RNG_MENU_COLOR_TEXT;
 
@@ -784,8 +793,10 @@ void RngMenu_DrawAdvances(u32 now)
     u8 text[RNG_TEXT_COLUMNS + 1];
     u8 *end;
 
-    end = RngText_AddString(text, sText_Adv);
-    RngText_AddDecimal(end, now, 7)[-1] = EOS;
+    end = text;
+    if (!RngText_IsWide(now))
+        end = RngText_AddString(end, sText_Adv);
+    RngText_AddAdvances(end, now)[-1] = EOS;
     RngMenu_DrawTextAt(RNG_MENU_ROW_INFO, ADVANCES_COLUMN, text, RNG_MENU_COLOR_DISABLED, RNG_MENU_COLOR_BG);
 }
 
@@ -894,9 +905,10 @@ static u32 GetResultColor(u32 index)
 static void DrawResultTime(u32 index)
 {
     bool32 fromReset = sFilter.fromReset && RngSearch_TypeCanStartFromReset(sFilter.type);
+    u32 advances = GetShownResult(index)->advances;
 
-    RngMenu_DrawTime(ROW_FIRST_RESULT + index * ROWS_PER_RESULT, TIME_COLUMN, GetShownResult(index)->advances,
-                     fromReset ? 0 : RngHud_GetAdvances(), GetResultColor(index));
+    RngMenu_DrawTime(ROW_FIRST_RESULT + index * ROWS_PER_RESULT, RngText_IsWide(advances) ? WIDE_TIME_COLUMN : TIME_COLUMN, advances,
+                     fromReset ? (sIsPlan ? 0 : RngHud_GetOffset()) : RngHud_GetAdvances(), GetResultColor(index));
 }
 
 // The time goes on while the results are shown. One result per frame is enough to keep all of them up to date.
@@ -918,29 +930,34 @@ static void DrawResult(u32 index)
     const struct RngResult *result = GetShownResult(index);
     u32 row = ROW_FIRST_RESULT + index * ROWS_PER_RESULT;
     u32 color = GetResultColor(index);
-    u8 text[RNG_TEXT_COLUMNS + 1];
+    u8 text[RNG_TEXT_COLUMNS * 2];
     u8 *end = text;
     u32 nameColumn = 0;
+    bool32 isWide = RngText_IsWide(result->advances);
+    u32 speciesColumn = isWide ? WIDE_SPECIES_COLUMN : SPECIES_COLUMN;
+    u32 genderColumn = isWide ? WIDE_GENDER_COLUMN : GENDER_COLUMN;
     u32 i;
 
     *end++ = (index == sResultCursor) ? CHAR_GREATER_THAN : CHAR_SPACE;
-    end = RngText_AddDecimal(end, result->advances, 7);
-    while (end < &text[SPECIES_COLUMN])
+    end = RngText_AddAdvances(end, result->advances);
+    while (end < &text[speciesColumn])
         *end++ = CHAR_SPACE; // For the time
     if (result->species != SPECIES_NONE)
     {
         end = RngText_AddString(end, gSpeciesNames[result->species]);
         if (result->level != 0) // An Egg has none
         {
-            end = RngText_AddString(end, sText_Level);
-            end = RngText_AddDecimal(end - 1, result->level, 2);
+            if (!isWide)
+                end = RngText_AddString(end, sText_Level) - 1;
+            end = RngText_AddDecimal(end, result->level, 2);
         }
     }
     if (result->isShiny)
     {
         if (result->species != SPECIES_NONE)
         {
-            while (end < &text[GENDER_COLUMN + 1])
+            end--; // The level can reach up to the gender
+            while (end < &text[genderColumn + 1])
                 *end++ = CHAR_SPACE;
         }
         end = RngText_AddString(end, sText_Shiny);
@@ -952,12 +969,12 @@ static void DrawResult(u32 index)
         u32 gender = GetGenderFromSpeciesAndPersonality(result->species, result->personality);
 
         if (gender == MON_MALE)
-            RngMenu_DrawTextAt(row, GENDER_COLUMN, sText_MaleSign, RNG_MENU_COLOR_NATURE_SPATK, RNG_MENU_COLOR_BG);
+            RngMenu_DrawTextAt(row, genderColumn, sText_MaleSign, RNG_MENU_COLOR_NATURE_SPATK, RNG_MENU_COLOR_BG);
         else if (gender == MON_FEMALE)
-            RngMenu_DrawTextAt(row, GENDER_COLUMN, sText_FemaleSign, RNG_MENU_COLOR_NATURE_SPEED, RNG_MENU_COLOR_BG);
+            RngMenu_DrawTextAt(row, genderColumn, sText_FemaleSign, RNG_MENU_COLOR_NATURE_SPEED, RNG_MENU_COLOR_BG);
     }
     if (result->species != SPECIES_NONE)
-        DrawSpeciesName(row, SPECIES_COLUMN, result->species);
+        DrawSpeciesName(row, speciesColumn, result->species);
     DrawResultTime(index);
     DrawGroupSize(row, index);
 
@@ -1001,8 +1018,11 @@ void RngMenu_DrawProgress(bool32 searching, u32 advances, u32 column)
 
     for (end = text; end < &text[column]; end++)
         *end = CHAR_SPACE;
-    end = RngText_AddString(end, searching ? sText_Searching : sText_SearchedTo);
-    end = RngText_AddDecimal(end, advances, 7);
+    if (!RngText_IsWide(advances))
+        end = RngText_AddString(end, searching ? sText_Searching : sText_SearchedTo);
+    end = RngText_AddAdvances(end, advances);
+    if (searching && RngText_IsWide(advances)) // Without space for the word
+        end = RngText_AddString(end - 1, sText_Dots);
     *end = EOS;
     RngMenu_DrawRow(RNG_MENU_ROW_STATUS, text, RNG_MENU_COLOR_DISABLED);
 }
@@ -1168,7 +1188,7 @@ u32 RngMenu_ChangeDigit(u32 value, u32 base, u32 digit, u32 digitCount, u32 max,
     {
         // The first digit of an ID can't always be anything
         current = RngMenu_Cycle(current, base, change);
-    } while (value + current * place > max);
+    } while (current > (max - value) / place);
     return value + current * place;
 }
 
@@ -1431,9 +1451,8 @@ static void StartEditingFrame(u8 taskId)
     PlaySE(SE_SELECT);
     sStatus = RNG_SEARCH_OK;
     sIsEditingFrame = TRUE;
-    sFrameDigit = 0;
+    sFrameDigit = RNG_ADVANCE_FIRST_DIGIT;
     sFrame = gSaveBlock1Ptr->rngTarget.active ? gSaveBlock1Ptr->rngTarget.advances : RngHud_GetAdvances();
-    sFrame = min(sFrame, RNG_FRAME_MAX);
     DrawFilters();
     gTasks[taskId].func = Task_EditFrame;
 }
@@ -1452,11 +1471,11 @@ static void Task_EditFrame(u8 taskId)
     {
         PlaySE(SE_SELECT);
         if (gMain.newAndRepeatedKeys & DPAD_LEFT)
-            sFrameDigit = RngMenu_Cycle(sFrameDigit, RNG_FRAME_DIGITS, -1);
+            sFrameDigit = RngMenu_Cycle(sFrameDigit, RNG_ADVANCE_DIGITS, -1);
         else if (gMain.newAndRepeatedKeys & DPAD_RIGHT)
-            sFrameDigit = RngMenu_Cycle(sFrameDigit, RNG_FRAME_DIGITS, 1);
+            sFrameDigit = RngMenu_Cycle(sFrameDigit, RNG_ADVANCE_DIGITS, 1);
         else
-            sFrame = RngMenu_ChangeDigit(sFrame, 10, sFrameDigit, RNG_FRAME_DIGITS, RNG_FRAME_MAX, (gMain.newAndRepeatedKeys & DPAD_UP) ? 1 : -1);
+            sFrame = RngMenu_ChangeDigit(sFrame, 10, sFrameDigit, RNG_ADVANCE_DIGITS, RNG_ADVANCE_MAX, (gMain.newAndRepeatedKeys & DPAD_UP) ? 1 : -1);
         DrawItem(ITEM_TARGET);
         RngMenu_CopyRows(RNG_MENU_ROW_FIRST_ITEM + ITEM_TARGET, 1);
     }
