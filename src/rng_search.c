@@ -90,6 +90,7 @@ struct RngSearch
     u32 eggDifference;                  // Between advances and the VBlank counter
     bool8 isPlan;
     u8 place;
+    u16 planSeed;
     u8 minIvSum;
     const struct WildPokemon *wildMons; // First of the current type
     struct RngEggParents parents;
@@ -505,7 +506,7 @@ static u32 StartSearch(const struct RngFilter *filter, const struct RngFilterExt
 
     if (sSearch.isPlan || (filter->fromReset && RngSearch_TypeCanStartFromReset(filter->type)))
     {
-        sSearch.state = 0;
+        sSearch.state = sSearch.isPlan ? sSearch.planSeed : RngId_GetStartSeed();
         sSearch.advances = 0;
         sSearch.firstAdvance = MIN_WAIT;
         if (!sSearch.isPlan)
@@ -529,11 +530,12 @@ u32 RngSearch_Start(const struct RngFilter *filter, const struct RngFilterExtra 
     return StartSearch(filter, extra);
 }
 
-u32 RngSearch_StartPlan(const struct RngFilter *filter, const struct RngFilterExtra *extra, u32 place, u32 minIvSum)
+u32 RngSearch_StartPlan(const struct RngFilter *filter, const struct RngFilterExtra *extra, u32 place, u32 minIvSum, u32 seed)
 {
     sSearch.isPlan = TRUE;
     sSearch.place = place;
     sSearch.minIvSum = minIvSum;
+    sSearch.planSeed = seed;
     return StartSearch(filter, extra);
 }
 
@@ -652,7 +654,7 @@ static bool32 IsGenderAndAbilityWanted(u32 species, u32 personality)
     return TRUE;
 }
 
-static void RollsToIvs(u32 first, u32 second, u8 *ivs)
+void RngSearch_RollsToIvs(u32 first, u32 second, u8 *ivs)
 {
     ivs[0] = first & MAX_IV_MASK;          // HP
     ivs[1] = (first >> 5) & MAX_IV_MASK;   // Attack
@@ -879,7 +881,7 @@ static void SearchMon(void)
     state = NEXT(state);
     first = state >> 16;
     second = NEXT(state) >> 16;
-    RollsToIvs(first, second, ivs);
+    RngSearch_RollsToIvs(first, second, ivs);
     if (!AreIvsWanted(ivs))
         return;
 
@@ -981,7 +983,7 @@ static void GetEggIvs(const struct RngEggParents *parents, u32 *rngState, u8 *iv
     u32 i;
 
     state = NEXT(state);
-    RollsToIvs(first, state >> 16, ivs);
+    RngSearch_RollsToIvs(first, state >> 16, ivs);
     for (i = 0; i < INHERITED_IV_COUNT; i++)
     {
         state = NEXT(state);

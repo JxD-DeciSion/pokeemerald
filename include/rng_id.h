@@ -73,6 +73,7 @@ struct RngPlanSettings
     u8 minIvSum;
     u8 time;
     bool8 isSet;
+    u16 seed;
 };
 
 // What the chosen SID makes shiny. Goes to the target list of the new game
@@ -81,6 +82,7 @@ struct RngPlannedShinies
     struct RngListedTarget targets[RNG_TARGET_LIST_SIZE];
     u32 personalities[RNG_TARGET_LIST_SIZE];
     u8 count;
+    u16 seed;
 };
 
 struct RngKept *RngId_GetKept(void);
@@ -107,7 +109,10 @@ bool32 RngId_IsTargetVisible(void);
 
 bool32 RngId_IsClockMode(void);
 void RngId_SetClockMode(bool32 enabled);
-void RngId_SeedFromClock(void);          // In clock mode, when continuing the game
+u32 RngId_GetStartSeed(void);         // After the next reset, if it isn't from the clock
+void RngId_SetStartSeed(u32 seed);    // Also turns off the clock mode
+void RngId_SeedOnContinue(void);
+u32 RngId_GetSecondsToClockSeed(u32 seed); // Until the clock gives that seed
 u32 RngId_GetTrainerId(void); // With the SID in the upper half
 bool32 RngId_IsShiny(u32 personality);
 u16 RngId_GetTid(void);

@@ -20,6 +20,7 @@
 #include "rng_menu.h"
 #include "rng_plan.h"
 #include "rng_search.h"
+#include "rng_seeds.h"
 #include "rng_text.h"
 #include "rng_timer.h"
 #include "rng_tools.h"
@@ -194,8 +195,9 @@ static const u8 sText_NoEggPossible[] = _("NO PAIR IN THE DAY CARE");
 static const u8 sText_NoEggWaiting[] = _("NO EGG IS WAITING");
 static const u8 sText_EggWaiting[] = _("AN EGG IS ALREADY WAITING");
 
-static const u8 sText_PlanFilterHelp[] = _("A:SEARCH  L+R:RESET  B:BACK");
+static const u8 sText_PlanFilterHelp[] = _("A:SEARCH  START:SPECIAL SEEDS  B:BACK");
 static const u8 sText_PlanInfo[] = _("AFTER SAVING AND RESETTING IN A NEW GAME");
+static const u8 sText_StartSeed[] = _("START SEED");
 static const u8 sText_IvSumHelp[] = _("LEFT/RIGHT:1  R+LEFT/RIGHT:10  MAX 186");
 static const u8 sText_FirstRoute[] = _("ON THE FIRST ROUTE");
 static const u8 sText_Minutes[] = _("MINUTES");
@@ -409,7 +411,12 @@ static void DrawStatusRow(void)
 
     if (sIsPlan)
     {
-        RngMenu_DrawRow(RNG_MENU_ROW_STATUS, sText_PlanInfo, RNG_MENU_COLOR_DISABLED);
+        // A special seed stands out
+        end = RngText_AddString(text, sText_StartSeed);
+        end = RngText_AddHex(end, RngPlan_GetSettings()->seed, 4);
+        *end = EOS;
+        RngMenu_DrawRow(RNG_MENU_ROW_STATUS, text, (RngPlan_GetSettings()->seed != 0) ? RNG_MENU_COLOR_SHINY : RNG_MENU_COLOR_DISABLED);
+        RngMenu_DrawTextAt(RNG_MENU_ROW_STATUS, RESET_COLUMN, sText_ResetOptions, RNG_MENU_COLOR_DISABLED, RNG_MENU_COLOR_BG);
         RngMenu_CopyRows(RNG_MENU_ROW_STATUS, 1);
         return;
     }
@@ -585,7 +592,7 @@ static void DrawSpeciesName(u32 row, u32 column, u32 species)
     RngMenu_DrawTextAt(row, column, gSpeciesNames[species], RNG_MENU_COLOR_TYPE, RNG_MENU_COLOR_BG);
 }
 
-static void DrawNatureName(u32 row, u32 column, u32 nature)
+void RngMenu_DrawNatureName(u32 row, u32 column, u32 nature)
 {
     u32 i;
 
@@ -631,6 +638,14 @@ static void ColorIv(u32 row, u32 column, u32 iv, u32 ivIndex, u32 nature)
         RngMenu_DrawTextAt(row, column, text, RNG_MENU_COLOR_BG, GetNatureChangeColor(change, RNG_MENU_COLOR_SELECTED));
     else
         RngMenu_DrawTextAt(row, column, text, GetNatureChangeColor(change, RNG_MENU_COLOR_TEXT), RNG_MENU_COLOR_BG);
+}
+
+void RngMenu_ColorIvs(u32 row, u32 column, const u8 *ivs, u32 nature)
+{
+    u32 i;
+
+    for (i = 0; i < NUM_STATS; i++)
+        ColorIv(row, column + i * 3, ivs[i], i, nature);
 }
 
 // For example "+ATK -SPE", or nothing if the nature is neutral
@@ -698,7 +713,7 @@ static void DrawItem(u32 item)
     }
     if (item == ITEM_NATURE && sFilter.nature != 0 && IsItemEnabled(item))
     {
-        DrawNatureName(GetItemRow(item), VALUE_COLUMN, sFilter.nature - 1);
+        RngMenu_DrawNatureName(GetItemRow(item), VALUE_COLUMN, sFilter.nature - 1);
         DrawNatureChanges(GetItemRow(item), VALUE_COLUMN + NATURE_NAME_LENGTH + 1, sFilter.nature - 1);
     }
     if (item == ITEM_SPECIES && sFilter.species != SPECIES_NONE)
@@ -741,6 +756,10 @@ static void DrawInfo(void)
         end = RngText_AddString(end - 1, sText_NextCheck);
         end = RngText_AddDecimal(end, GetStepsToEggCheck(), 3);
     }
+    else if (sIsPlan)
+    {
+        end = RngText_AddString(end, sText_PlanInfo);
+    }
     *end = EOS;
     RngMenu_DrawRow(RNG_MENU_ROW_INFO, text, (sStatus != RNG_SEARCH_OK) ? RNG_MENU_COLOR_SELECTED : RNG_MENU_COLOR_TEXT);
 }
@@ -758,18 +777,24 @@ static void DrawFilters(void)
     CopyWindowToVram(0, COPYWIN_GFX);
 }
 
+void RngMenu_DrawStatNames(u32 row, u32 column, u32 nature)
+{
+    u32 i;
+
+    for (i = 0; i < NUM_STATS; i++)
+        RngMenu_DrawTextAt(row, column + i * 3, sShortStatNames[i], GetNatureChangeColor(GetNatureChange(nature, i), RNG_MENU_COLOR_TEXT), RNG_MENU_COLOR_BG);
+}
+
 // The names of the stats above the IVs, in the colors for the nature of the selected result
 static void DrawStatNames(void)
 {
     u32 nature = NATURE_HARDY;
-    u32 i;
 
     if (!RngSearch_TypeHasIvs(sFilter.type))
         return;
     if (GetShownResultCount() != 0)
         nature = GetNatureFromPersonality(GetShownResult(sResultCursor)->personality);
-    for (i = 0; i < NUM_STATS; i++)
-        RngMenu_DrawTextAt(RNG_MENU_ROW_STATUS, 1 + i * 3, sShortStatNames[i], GetNatureChangeColor(GetNatureChange(nature, i), RNG_MENU_COLOR_TEXT), RNG_MENU_COLOR_BG);
+    RngMenu_DrawStatNames(RNG_MENU_ROW_STATUS, 1, nature);
     RngMenu_DrawTextAt(RNG_MENU_ROW_STATUS, SUM_COLUMN, sText_Sum, RNG_MENU_COLOR_TEXT, RNG_MENU_COLOR_BG);
 }
 
@@ -885,7 +910,7 @@ static void DrawSelectedResult(void)
     DrawStatNames();
     RngMenu_CopyRows(RNG_MENU_ROW_STATUS, 1);
     RngMenu_DrawRow(RNG_MENU_ROW_INFO, gNatureNamePointers[nature], RNG_MENU_COLOR_TEXT);
-    DrawNatureName(RNG_MENU_ROW_INFO, 0, nature);
+    RngMenu_DrawNatureName(RNG_MENU_ROW_INFO, 0, nature);
     DrawNatureChanges(RNG_MENU_ROW_INFO, NATURE_NAME_LENGTH + 1, nature);
     if (RngSearch_TypeHasIvs(sFilter.type))
         DrawHiddenPower(result);
@@ -936,7 +961,6 @@ static void DrawResult(u32 index)
     bool32 isWide = RngText_IsWide(result->advances);
     u32 speciesColumn = isWide ? WIDE_SPECIES_COLUMN : SPECIES_COLUMN;
     u32 genderColumn = isWide ? WIDE_GENDER_COLUMN : GENDER_COLUMN;
-    u32 i;
 
     *end++ = (index == sResultCursor) ? CHAR_GREATER_THAN : CHAR_SPACE;
     end = RngText_AddAdvances(end, result->advances);
@@ -994,12 +1018,9 @@ static void DrawResult(u32 index)
     *end = EOS;
     RngMenu_DrawRow(row + 1, text, color);
     if (RngSearch_TypeHasPersonality(sFilter.type))
-        DrawNatureName(row + 1, nameColumn, GetNatureFromPersonality(result->personality));
+        RngMenu_DrawNatureName(row + 1, nameColumn, GetNatureFromPersonality(result->personality));
     if (RngSearch_TypeHasIvs(sFilter.type))
-    {
-        for (i = 0; i < NUM_STATS; i++)
-            ColorIv(row + 1, 1 + i * 3, result->ivs[i], i, GetNatureFromPersonality(result->personality));
-    }
+        RngMenu_ColorIvs(row + 1, 1, result->ivs, GetNatureFromPersonality(result->personality));
     RngMenu_CopyRows(row, ROWS_PER_RESULT);
     if (index == sResultCursor)
         DrawSelectedResult();
@@ -1505,6 +1526,12 @@ static void Task_Filters(u8 taskId)
         sStatus = RNG_SEARCH_OK;
         RngTools_OpenPage(taskId);
     }
+    else if (JOY_NEW(START_BUTTON))
+    {
+        PlaySE(SE_SELECT);
+        sStatus = RNG_SEARCH_OK;
+        RngSeeds_OpenPage(taskId);
+    }
     else if (JOY_NEW(A_BUTTON) && sCursor == ITEM_TARGET)
     {
         StartEditingFrame(taskId);
@@ -1566,7 +1593,7 @@ static void AddResultToList(void)
     const u8 *text = sText_Listed;
 
     target.advances = result->advances;
-    target.seed = (sFilter.fromReset && RngSearch_TypeCanStartFromReset(sFilter.type)) ? 0 : gRngSeed;
+    target.seed = (sFilter.fromReset && RngSearch_TypeCanStartFromReset(sFilter.type)) ? RngId_GetStartSeed() : gRngSeed;
     target.species = result->species;
     target.type = sFilter.type;
     target.nature = GetNatureFromPersonality(result->personality);

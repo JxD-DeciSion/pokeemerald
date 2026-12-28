@@ -6,6 +6,7 @@
 #include "rng_id.h"
 #include "rng_log.h"
 #include "rng_menu.h"
+#include "rng_seeds.h"
 #include "rng_text.h"
 #include "rng_timer.h"
 #include "rng_tools.h"
@@ -54,7 +55,6 @@ static const u8 sText_AnyItem[] = _("ANY ITEM");
 static const u8 sText_Choose[] = _("A:CHOOSE A FRAME");
 static const u8 sText_NoOffset[] = _("NONE");
 static const u8 sText_Plus[] = _("+");
-static const u8 sText_SeedZero[] = _("0000");
 static const u8 sText_SeedClock[] = _("FROM THE CLOCK");
 static const u8 sText_Help[] = _("B:BACK TO THE SEARCH");
 static const u8 sText_EditHelp[] = _("CONTROL PAD:CHANGE  A:SKIP  B:CANCEL");
@@ -147,7 +147,12 @@ static u8 *AddItemValue(u8 *dest, u32 item)
             return RngText_AddString(dest, sText_NoOffset);
         return RngText_AddAdvances(RngText_AddString(dest, sText_Plus) - 1, RngHud_GetOffset());
     default:
-        return RngText_AddString(dest, RngId_IsClockMode() ? sText_SeedClock : sText_SeedZero);
+        if (RngId_IsClockMode())
+            return RngText_AddString(dest, sText_SeedClock);
+        dest = RngText_AddHex(dest, RngId_GetStartSeed(), 4);
+        if (RngId_GetStartSeed() != 0 && RngSeeds_Find(RngId_GetStartSeed()) != RNG_SEEDS_COUNT)
+            dest = RngSeeds_AddIvs(dest, RngSeeds_Find(RngId_GetStartSeed()));
+        return dest;
     }
 }
 
@@ -313,6 +318,23 @@ static void Task_EditFrame(u8 taskId)
     }
 }
 
+// Seed 0, the clock, and then the special seeds
+static void ChangeSeed(s32 change)
+{
+    u32 current = 0;
+
+    if (RngId_IsClockMode())
+        current = 1;
+    else if (RngId_GetStartSeed() != 0)
+        current = 2 + RngSeeds_Find(RngId_GetStartSeed()) % RNG_SEEDS_COUNT;
+
+    current = RngMenu_Cycle(current, 2 + RNG_SEEDS_COUNT, change);
+    if (current == 1)
+        RngId_SetClockMode(TRUE);
+    else
+        RngId_SetStartSeed((current == 0) ? 0 : RngSeeds_GetSeed(current - 2));
+}
+
 // Returns FALSE if the item can't be changed like this
 static bool32 ChangeItem(s32 change)
 {
@@ -328,7 +350,7 @@ static bool32 ChangeItem(s32 change)
         RngBattle_ChangePickupItem(change);
         return TRUE;
     case ITEM_SEED:
-        RngId_SetClockMode(!RngId_IsClockMode());
+        ChangeSeed(change);
         return TRUE;
     default:
         return FALSE;

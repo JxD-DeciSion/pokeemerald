@@ -49,12 +49,13 @@ bool32 RngSearch_TypeCanStartFromReset(u32 type);
 bool32 RngSearch_CanFilterGender(const struct RngFilter *filter);
 bool32 RngSearch_CanFilterAbility(const struct RngFilter *filter);
 u16 RngSearch_GetStaticSpecies(u32 index); // On the current map, SPECIES_NONE after the last one
+void RngSearch_RollsToIvs(u32 first, u32 second, u8 *ivs);
 u32 RngSearch_GetHiddenPower(const u8 *ivs, u32 *type); // The IVs are in the order of gRngIvOrder
 
 u32 RngSearch_Start(const struct RngFilter *filter, const struct RngFilterExtra *extra);
 // For planning a new game: ignores the save file, the party and who is shiny, and starts from the next reset.
 // The place is an index of gWildMonHeaders, or for RNG_TYPE_STATIC one for RngSearch_GetStaticEntry.
-u32 RngSearch_StartPlan(const struct RngFilter *filter, const struct RngFilterExtra *extra, u32 place, u32 minIvSum);
+u32 RngSearch_StartPlan(const struct RngFilter *filter, const struct RngFilterExtra *extra, u32 place, u32 minIvSum, u32 seed);
 void RngSearch_SetMinIvSum(u32 minIvSum);
 const struct RngStaticMon *RngSearch_GetStaticEntry(u32 index); // On any map, NULL after the last one
 u32 RngSearch_Restart(void);          // With the same filter, from the current state

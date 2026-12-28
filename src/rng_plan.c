@@ -137,6 +137,15 @@ void RngPlan_ChangeMinutes(s32 change)
     settings->time = (settings->time + ARRAY_COUNT(sMinutes) + change) % ARRAY_COUNT(sMinutes);
 }
 
+void RngPlan_SetSeed(u32 seed, u32 advances)
+{
+    struct RngPlanSettings *settings = RngPlan_GetSettings();
+
+    settings->seed = seed;
+    while (settings->time < ARRAY_COUNT(sMinutes) - 1 && RngPlan_GetMinutes() * ADVANCES_PER_MINUTE < advances)
+        settings->time++;
+}
+
 static u32 GetPlaceMap(u32 type, u32 place)
 {
     if (type == RNG_TYPE_STATIC)
@@ -274,7 +283,7 @@ u8 *RngPlan_AddPlaceName(u8 *dest)
 u32 RngPlan_Start(void)
 {
     const struct RngPlanSettings *settings = RngPlan_GetSettings();
-    u32 status = RngSearch_StartPlan(&settings->filter, &settings->extra, settings->place, settings->minIvSum);
+    u32 status = RngSearch_StartPlan(&settings->filter, &settings->extra, settings->place, settings->minIvSum, settings->seed);
 
     if (status != RNG_SEARCH_OK)
         return status;
@@ -574,7 +583,7 @@ static void PlanMonForList(const struct PlanMon *mon)
 
     planned->personalities[planned->count++] = mon->personality;
     target->advances = mon->advances;
-    target->seed = 0;
+    target->seed = planned->seed;
     target->species = mon->species;
     target->type = settings->filter.type;
     target->nature = GetNatureFromPersonality(mon->personality);
@@ -597,6 +606,7 @@ void RngPlan_Choose(u32 index)
     filter->hasSid = FALSE;
 
     planned->count = 0;
+    planned->seed = RngPlan_GetSettings()->seed;
     PlanMonForList(chosen);
     for (i = 0; i < group->count && planned->count < RNG_TARGET_LIST_SIZE; i++)
     {
@@ -612,9 +622,16 @@ void RngPlan_AddToTargetList(u32 trainerId)
     const struct RngPlannedShinies *planned = RngId_GetPlannedShinies();
     u32 i;
 
+    // The clock only gives the other ones now and then, but never 0 for sure
+    if (RngId_IsClockMode() && planned->seed == 0)
+        return;
+
     for (i = 0; i < planned->count; i++)
     {
-        if (IsShinyOtIdPersonality(trainerId, planned->personalities[i]))
-            RngList_Add(&planned->targets[i]);
+        if (!IsShinyOtIdPersonality(trainerId, planned->personalities[i]))
+            continue;
+        if (!RngId_IsClockMode())
+            RngId_SetStartSeed(planned->seed);
+        RngList_Add(&planned->targets[i]);
     }
 }

@@ -19,6 +19,7 @@ enum {
 
 struct RngPlanSettings *RngPlan_GetSettings(void);
 void RngPlan_ResetSettings(void);
+void RngPlan_SetSeed(u32 seed, u32 advances); // Also makes the search long enough for the advances
 u32 RngPlan_GetMinutes(void);
 void RngPlan_ChangeMinutes(s32 change);
 void RngPlan_ChangePlace(s32 change);      // Within the current type
