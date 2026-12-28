@@ -29,6 +29,7 @@ enum {
     ITEM_TID,
     ITEM_SID,
     ITEM_PID,
+    ITEM_PLAN,
     ITEM_REACTION,
     ITEM_SEARCH,
     ITEM_FRAME,
@@ -60,6 +61,9 @@ static const u8 sText_TidInfo[] = _("TID: PRESS A ON OK FOR YOUR NAME");
 static const u8 sText_SidInfo[] = _("SID: PRESS A ON THE LAST TEXT OF BIRCH");
 static const u8 sText_NewGameInfo[] = _("THIS ONLY WORKS FOR NEW GAMES");
 static const u8 sText_FilterHelp[] = _("A:CHANGE  SELECT:ANY  B:EXIT");
+static const u8 sText_Plan[] = _("A:CHOOSE A POKEMON");
+static const u8 sText_PlanHelp[] = _("FINDS THE SID FOR EARLY SHINIES");
+static const u8 sText_PlanHelp2[] = _("WITH HIGH IVS IN A NEW GAME");
 static const u8 sText_NoTarget[] = _("NONE");
 static const u8 sText_FrameHelp[] = _("A:ENTER  LEFT/RIGHT:SHIFT  SELECT:NONE");
 static const u8 sText_NoShift[] = _("   ");
@@ -72,6 +76,7 @@ static const u8 sItemNames[ITEM_COUNT][13] =
     [ITEM_TID] = _("TID"),
     [ITEM_SID] = _("SID"),
     [ITEM_PID] = _("SHINY PID"),
+    [ITEM_PLAN] = _("FIND SHINY"),
     [ITEM_REACTION] = _("REACTION"),
     [ITEM_SEARCH] = _("SEARCH"),
     [ITEM_FRAME] = _("TID FRAME"),
@@ -115,6 +120,8 @@ static u8 *AddItemValue(u8 *dest, u32 item)
 {
     if (item == ITEM_REACTION)
         return RngTimer_AddMenuValue(dest);
+    if (item == ITEM_PLAN)
+        return RngText_AddString(dest, sText_Plan);
     if (item == ITEM_FRAME)
     {
         if (!sIsEditing && !RngId_IsTargetSet())
@@ -198,6 +205,11 @@ static void DrawInfo(void)
     else if (sCursor == ITEM_FRAME)
     {
         RngMenu_DrawRow(RNG_MENU_ROW_INFO, sText_FrameHelp, RNG_MENU_COLOR_TEXT);
+    }
+    else if (sCursor == ITEM_PLAN)
+    {
+        RngMenu_DrawRow(RNG_MENU_ROW_INFO - 1, sText_PlanHelp, RNG_MENU_COLOR_TEXT);
+        RngMenu_DrawRow(RNG_MENU_ROW_INFO, sText_PlanHelp2, RNG_MENU_COLOR_TEXT);
     }
     else if (sCursor == ITEM_REACTION)
     {
@@ -292,6 +304,11 @@ void CB2_InitRngIdMenu(void)
     RngMenu_InitScreen(DrawFilters, Task_Filters);
 }
 
+void RngIdMenu_SelectSearch(void)
+{
+    sCursor = ITEM_SEARCH;
+}
+
 static void MoveCursor(s32 change)
 {
     u32 previous = sCursor;
@@ -317,6 +334,16 @@ static void StartExit(u8 taskId)
 {
     BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
     gTasks[taskId].func = Task_Exit;
+}
+
+static void Task_OpenPlanMenu(u8 taskId)
+{
+    if (!gPaletteFade.active)
+    {
+        DestroyTask(taskId);
+        FreeAllWindowBuffers();
+        SetMainCallback2(CB2_InitRngPlanMenu);
+    }
 }
 
 static void ReturnToFilters(u8 taskId)
@@ -359,7 +386,14 @@ static void Task_Filters(u8 taskId)
         RngTimer_ChangeShift((gMain.newAndRepeatedKeys & DPAD_RIGHT) ? 1 : -1);
         DrawItem(ITEM_FRAME);
     }
-    else if (JOY_NEW(A_BUTTON) && sCursor < ITEM_REACTION)
+    else if (JOY_NEW(A_BUTTON) && sCursor == ITEM_PLAN)
+    {
+        PlaySE(SE_SELECT);
+        sFilterMissing = FALSE;
+        StartExit(taskId);
+        gTasks[taskId].func = Task_OpenPlanMenu;
+    }
+    else if (JOY_NEW(A_BUTTON) && sCursor <= ITEM_PID)
     {
         *GetItemFlag(sCursor) = TRUE;
         SetEditing(taskId, TRUE);
@@ -379,7 +413,7 @@ static void Task_Filters(u8 taskId)
         DrawResultPage();
         gTasks[taskId].func = Task_Results;
     }
-    else if (JOY_NEW(SELECT_BUTTON) && sCursor < ITEM_REACTION)
+    else if (JOY_NEW(SELECT_BUTTON) && sCursor <= ITEM_PID)
     {
         PlaySE(SE_SELECT);
         *GetItemFlag(sCursor) = FALSE;

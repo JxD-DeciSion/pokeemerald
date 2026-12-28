@@ -91,8 +91,8 @@ static void InitPlayerTrainerId(void)
     RngHud_BeginHit(RNG_HIT_SID);
     trainerId = (Random() << 16) | GetGeneratedTrainerIdLower();
     RngHud_EndIdHit(trainerId);
-    RngId_FinishNewGame();
     SetTrainerId(trainerId, gSaveBlock2Ptr->playerTrainerId);
+    RngId_FinishNewGame();
 }
 
 // L=A isnt set here for some reason.

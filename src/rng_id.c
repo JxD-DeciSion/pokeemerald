@@ -3,6 +3,7 @@
 #include "random.h"
 #include "rng_hud.h"
 #include "rng_id.h"
+#include "rng_plan.h"
 #include "rng_search.h"
 #include "rng_timer.h"
 #include "rtc.h"
@@ -49,6 +50,8 @@ struct RngIdTarget
     u16 tid;
     bool8 active;
     struct RngKept kept;
+    struct RngPlanSettings planSettings;
+    struct RngPlannedShinies plannedShinies;
 };
 
 struct SidSearch
@@ -146,6 +149,16 @@ void RngId_ChooseMode(u32 mode)
 struct RngKept *RngId_GetKept(void)
 {
     return &sTarget.kept;
+}
+
+struct RngPlanSettings *RngPlan_GetSettings(void)
+{
+    return &sTarget.planSettings;
+}
+
+struct RngPlannedShinies *RngId_GetPlannedShinies(void)
+{
+    return &sTarget.plannedShinies;
 }
 
 struct RngIdFilter *RngId_GetFilter(void)
@@ -385,6 +398,8 @@ void RngId_FinishNewGame(void)
     sStage = STAGE_DONE;
     gSaveBlock1Ptr->rngTarget.mode = sChosenMode;
     sChosenMode = RNG_MODE_EASY;
+    if (!RngId_IsClockMode()) // They were calculated for seed 0
+        RngPlan_AddToTargetList(RngId_GetTrainerId());
     RngTimer_CopyToSave();
     if (sTarget.kept.hasSettings)
     {

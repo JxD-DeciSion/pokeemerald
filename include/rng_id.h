@@ -62,7 +62,27 @@ struct RngKept
     u16 battleDelays[RNG_BATTLE_DELAY_COUNT];
 };
 
+// For finding a SID before starting a new game, see rng_plan.c
+struct RngPlanSettings
+{
+    struct RngFilter filter;
+    struct RngFilterExtra extra;
+    u8 place;
+    u8 minIvSum;
+    u8 time;
+    bool8 isSet;
+};
+
+// What the chosen SID makes shiny. Goes to the target list of the new game
+struct RngPlannedShinies
+{
+    struct RngListedTarget targets[RNG_TARGET_LIST_SIZE];
+    u32 personalities[RNG_TARGET_LIST_SIZE];
+    u8 count;
+};
+
 struct RngKept *RngId_GetKept(void);
+struct RngPlannedShinies *RngId_GetPlannedShinies(void);
 
 struct RngIdFilter *RngId_GetFilter(void);
 bool32 RngId_IsFilterEmpty(void);
@@ -95,7 +115,7 @@ u16 RngId_GetSid(void);
 void RngId_ChooseMode(u32 mode);
 void RngId_StartNaming(void);
 void RngId_StartSpeech(u16 tid);
-void RngId_FinishNewGame(void);
+void RngId_FinishNewGame(void); // Once the player has the new Trainer ID
 bool32 RngId_IsAimingForSid(void);
 void RngId_UpdateTarget(u32 advances);       // Looks for the next chance to get the SID
 bool32 RngId_GetTarget(u32 *advances, u16 *id); // FALSE if there is nothing to aim for right now

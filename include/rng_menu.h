@@ -30,6 +30,8 @@ enum {
 
 void OpenRngMenu(void);       // From the overworld, while the player can move
 void CB2_InitRngIdMenu(void); // From the main menu, returns there
+void RngIdMenu_SelectSearch(void);
+void CB2_InitRngPlanMenu(void); // From the Trainer ID menu, returns there
 
 void CB2_InitRngModeMenu(void); // Before a new game, continues with the Nuzlocke menu or returns to the main menu
 

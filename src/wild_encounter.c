@@ -542,9 +542,8 @@ static u16 GenerateFishingWildMon(const struct WildPokemonInfo *wildMonInfo, u8 
 }
 
 // The first Pokémon of the given RNG_TYPE on the current map, or NULL
-const struct WildPokemon *GetCurrentMapWildMons(u32 rngType)
+const struct WildPokemon *GetHeaderWildMons(u32 headerId, u32 rngType)
 {
-    u16 headerId = GetCurrentMapWildMonHeaderId();
     const struct WildPokemonInfo *info;
 
     if (headerId == HEADER_NONE)
@@ -566,6 +565,11 @@ const struct WildPokemon *GetCurrentMapWildMons(u32 rngType)
         break;
     }
     return (info != NULL) ? info->wildPokemon : NULL;
+}
+
+const struct WildPokemon *GetCurrentMapWildMons(u32 rngType)
+{
+    return GetHeaderWildMons(GetCurrentMapWildMonHeaderId(), rngType);
 }
 
 // The slots that can appear for the given RNG_TYPE
