@@ -874,7 +874,8 @@ struct RngTarget
     u16 delays[RNG_TYPE_STARTER]; // Advances from the button press to the Pokémon, for each type before that
     u8 mode;                    // See RNG_MODE
     bool8 hideDisplay;
-    u8 unused1[6];              // Were for entering the TID and SID, which are always shown now
+    u16 startSeed;              // Only for RNG_MODE_SEED
+    u8 unused1[4];              // Were for entering the TID and SID, which are always shown now
     struct RngReaction reaction;
     struct RngSettings settings;
     struct RngSignals signals;

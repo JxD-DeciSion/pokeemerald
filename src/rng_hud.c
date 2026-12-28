@@ -196,7 +196,7 @@ void RngHud_SetTarget(u32 type, u32 advances, bool32 fromReset)
     target->active = TRUE;
     target->type = type;
     target->advances = advances;
-    target->seed = fromReset ? 0 : gRngSeed;
+    target->seed = fromReset ? RngId_GetStartSeed() : gRngSeed;
     target->eggDifference = RngHud_GetEggDifference();
     sHit.hasOldTarget = TRUE;
 }

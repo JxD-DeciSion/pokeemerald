@@ -42,6 +42,9 @@ void RngMenu_InitScreen(void (*drawPage)(void), TaskFunc inputTask);
 void RngMenu_ClearPage(void); // Also draws the title
 void RngMenu_DrawRow(u32 row, const u8 *text, u32 color);
 void RngMenu_DrawTextAt(u32 row, u32 column, const u8 *text, u32 color, u32 bgColor); // Over what is already there
+void RngMenu_DrawNatureName(u32 row, u32 column, u32 nature); // In the color of the stat that it raises
+void RngMenu_DrawStatNames(u32 row, u32 column, u32 nature);
+void RngMenu_ColorIvs(u32 row, u32 column, const u8 *ivs, u32 nature); // Over IVs that are already there
 void RngMenu_CopyRows(u32 row, u32 count);
 void RngMenu_DrawNothingFound(void);
 void RngMenu_DrawTime(u32 row, u32 column, u32 advances, u32 now, u32 color); // From now until the advances
