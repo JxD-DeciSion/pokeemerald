@@ -94,6 +94,8 @@ static const u8 sText_Target[] = _("TARGET");
 static const u8 sText_Hit[] = _("HIT");
 static const u8 sText_Pid[] = _("PID");
 static const u8 sText_Sum[] = _("SUM");
+static const u8 sText_NotShiny[] = _("NOT SHINY");
+static const u8 sText_WaitForSid[] = _("WAIT FOR THE SID");
 static const u8 sText_Shiny[] = _("SHINY");
 static const u8 sText_Ivs[] = _("IV");
 static const u8 sText_Off[] = _("OFF");
@@ -603,12 +605,28 @@ static u8 *AddOffset(u8 *dest)
     return RngText_AddDecimal(dest, abs(sHit.offset), 4);
 }
 
+// The TID alone is only half of it
+static bool32 IsSidMissing(void)
+{
+    return sIsNewGame && sHit.exists && sHit.type == RNG_HIT_TID && RngId_IsAimingForSid() && RngId_IsTargetVisible();
+}
+
 static void DrawIdHitRow(void)
 {
     u8 text[RNG_TEXT_COLUMNS + 1];
     u8 *end;
 
     end = RngText_AddString(text, sText_Hit);
+    if (IsSidMissing())
+    {
+        end = RngText_AddString(end, sText_Tid);
+        end = RngText_AddDecimal(end, sHit.personality & 0xFFFF, 5);
+        end = AddOffset(end);
+        end = RngText_AddString(end, sText_WaitForSid);
+        end[-1] = EOS;
+        DrawRow(ROW_HIT, text);
+        return;
+    }
     end = RngText_AddDecimal(end, sHit.advances, 7);
     end = RngText_AddString(end, sText_Tid);
     end = RngText_AddDecimal(end, sHit.personality & 0xFFFF, 5);
@@ -621,13 +639,14 @@ static void DrawIdHitRow(void)
         end = AddOffset(end);
     *end = EOS;
     DrawRow(ROW_HIT, text);
-    if (!sHit.isShiny)
+    if (!sHit.isShiny && (sHit.type != RNG_HIT_SID || !RngId_GetFilter()->hasPid))
         return;
 
     end = RngText_AddString(text, sText_Pid);
     end = RngText_AddHex(end, RngId_GetFilter()->pid, 8);
-    end = RngText_AddString(end, sText_Shiny);
-    end = AddOffset(end);
+    end = RngText_AddString(end, sHit.isShiny ? sText_Shiny : sText_NotShiny);
+    if (sHit.isShiny)
+        end = AddOffset(end);
     *end = EOS;
     DrawRow(ROW_IVS, text);
 }
@@ -699,7 +718,7 @@ static u32 FindFreePalette(void)
 // Until the next hit or target
 static bool32 WasTargetHit(void)
 {
-    return sHit.exists && sHit.hasTarget && !sHit.hasOldTarget && sHit.offset == 0;
+    return sHit.exists && sHit.hasTarget && !sHit.hasOldTarget && sHit.offset == 0 && !IsSidMissing();
 }
 
 static u16 GetBgColor(void)
