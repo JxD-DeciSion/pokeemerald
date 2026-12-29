@@ -1717,6 +1717,7 @@ void CB2_ContinueSavedGame(void)
     StopMapMusic();
     ResetSafariZoneFlag_();
     RngId_SeedOnContinue();
+    RngHud_ApplyOffset();
     RegisterAllShinyMons();
     if (gSaveFileStatus == SAVE_STATUS_ERROR)
         ResetWinStreaks();

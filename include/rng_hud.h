@@ -35,6 +35,11 @@ void RngHud_SetPressAdvances(u32 advances);
 // Changes the RNG to what it will be at that number of advances, without waiting for it
 void RngHud_SkipTo(u32 advances);
 
+// Advances from which the RNG starts each time the game is continued, so that high ones don't take days. 0 for none
+u32 RngHud_GetOffset(void);
+void RngHud_SetOffset(u32 offset); // Also goes there right away
+void RngHud_ApplyOffset(void);     // When continuing the game, after seeding the RNG
+
 // How far the advances are ahead of the VBlank counter, which is the other half of an Egg's personality.
 u32 RngHud_GetEggDifference(void);
 

@@ -6,6 +6,11 @@
 #define RNG_FRAME_DIGITS 7
 #define RNG_FRAME_MAX    9999999
 
+// For entering any advance until the RNG repeats itself
+#define RNG_ADVANCE_DIGITS      10
+#define RNG_ADVANCE_MAX         0xFFFFFFFF
+#define RNG_ADVANCE_FIRST_DIGIT (RNG_ADVANCE_DIGITS - RNG_FRAME_DIGITS) // To start with, because the ones before it are rarely needed
+
 #define RNG_MENU_ROW_TITLE      0
 #define RNG_MENU_ROW_STATUS     1
 #define RNG_MENU_ROW_FIRST_ITEM 2

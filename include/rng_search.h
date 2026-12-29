@@ -6,7 +6,7 @@
 #include "constants/rng.h"
 
 #define RNG_SEARCH_MAX_RESULTS 8
-#define RNG_SEARCH_LIMIT 9999999 // Highest advance that is searched, about 46 hours
+#define RNG_SEARCH_LIMIT 9999999 // How many advances are searched, about 46 hours
 
 #define MIN_HIDDEN_POWER 30
 #define MAX_HIDDEN_POWER 70

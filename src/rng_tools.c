@@ -20,7 +20,7 @@
 
 #define VALUE_COLUMN 14
 
-// When skipping to the target, this many advances are left to get to the Pokémon
+// When going to the target, this many advances are left to get to the Pokémon
 #define SKIP_REST 1200
 
 enum {
@@ -32,12 +32,13 @@ enum {
     ITEM_BATTLE,
     ITEM_PICKUP,
     ITEM_SKIP,
+    ITEM_OFFSET,
     ITEM_SEED,
     ITEM_COUNT
 };
 
 static EWRAM_DATA u8 sCursor = 0;
-static EWRAM_DATA bool8 sIsEditing = FALSE;
+static EWRAM_DATA bool8 sIsEditing = FALSE; // The frame of the current item
 static EWRAM_DATA u8 sDigit = 0;
 static EWRAM_DATA u32 sFrame = 0;
 
@@ -52,9 +53,12 @@ static const u8 sText_Show[] = _("A:SHOW");
 static const u8 sText_NotHere[] = _("ONLY ON ROUTE 119");
 static const u8 sText_AnyItem[] = _("ANY ITEM");
 static const u8 sText_Choose[] = _("A:CHOOSE A FRAME");
+static const u8 sText_NoOffset[] = _("NONE");
+static const u8 sText_Plus[] = _("+");
 static const u8 sText_SeedClock[] = _("FROM THE CLOCK");
 static const u8 sText_Help[] = _("B:BACK TO THE SEARCH");
 static const u8 sText_EditHelp[] = _("CONTROL PAD:CHANGE  A:SKIP  B:CANCEL");
+static const u8 sText_OffsetEditHelp[] = _("A:OK  B:CANCEL  SELECT:BEFORE THE TARGET");
 
 static const u8 sItemNames[ITEM_COUNT][13] =
 {
@@ -66,6 +70,7 @@ static const u8 sItemNames[ITEM_COUNT][13] =
     [ITEM_BATTLE] = _("IN BATTLE"),
     [ITEM_PICKUP] = _("PICKUP"),
     [ITEM_SKIP] = _("SKIP TO"),
+    [ITEM_OFFSET] = _("ADV OFFSET"),
     [ITEM_SEED] = _("START SEED"),
 };
 
@@ -88,6 +93,7 @@ static const u8 sBattleToolHelp[RNG_BATTLE_COUNT][40] =
 static const u8 sText_ListHelp[] = _("AIM FOR ONE AFTER THE OTHER");
 static const u8 sText_LogHelp[] = _("HOW FAR OFF YOU WERE");
 static const u8 sText_SkipHelp[] = _("FAST-FORWARDS THE RNG");
+static const u8 sText_OffsetHelp[] = _("START THERE AFTER EVERY RESET SELECT:OFF");
 static const u8 sText_SeedHelp[] = _("SAVE IT FOR THE NEXT TIME YOU CONTINUE");
 
 static bool32 IsItemEnabled(u32 item)
@@ -131,9 +137,15 @@ static u8 *AddItemValue(u8 *dest, u32 item)
         pickupItem = RngBattle_GetPickupItem();
         return RngText_AddString(dest, (pickupItem == ITEM_NONE) ? sText_AnyItem : GetItemName(pickupItem));
     case ITEM_SKIP:
-        if (sIsEditing)
-            return RngText_AddDecimal(dest, sFrame, RNG_FRAME_DIGITS);
+        if (sIsEditing && sCursor == item)
+            return RngText_AddDecimal(dest, sFrame, RNG_ADVANCE_DIGITS);
         return RngText_AddString(dest, sText_Choose);
+    case ITEM_OFFSET:
+        if (sIsEditing && sCursor == item)
+            return RngText_AddDecimal(dest, sFrame, RNG_ADVANCE_DIGITS);
+        if (RngHud_GetOffset() == 0)
+            return RngText_AddString(dest, sText_NoOffset);
+        return RngText_AddAdvances(RngText_AddString(dest, sText_Plus) - 1, RngHud_GetOffset());
     default:
         if (RngId_IsClockMode())
             return RngText_AddString(dest, sText_SeedClock);
@@ -169,7 +181,7 @@ static void DrawItem(u32 item)
     *end = EOS;
     RngMenu_DrawRow(row, text, color);
 
-    if (item == ITEM_SKIP && sIsEditing)
+    if (item == sCursor && sIsEditing)
     {
         // Mark the digit that is being changed
         u8 digit[2] = {text[VALUE_COLUMN + sDigit], EOS};
@@ -196,7 +208,7 @@ static const u8 *GetInfo(void)
     static const u8 sText_Nothing[] = _("");
 
     if (sIsEditing)
-        return sText_EditHelp;
+        return (sCursor == ITEM_OFFSET) ? sText_OffsetEditHelp : sText_EditHelp;
 
     switch (sCursor)
     {
@@ -211,6 +223,8 @@ static const u8 *GetInfo(void)
         return sBattleToolHelp[RngBattle_GetTool()];
     case ITEM_SKIP:
         return sText_SkipHelp;
+    case ITEM_OFFSET:
+        return sText_OffsetHelp;
     case ITEM_SEED:
         return sText_SeedHelp;
     default:
@@ -237,17 +251,27 @@ void RngTools_OpenPage(u8 taskId)
     gTasks[taskId].func = Task_Tools;
 }
 
-static void StartEditing(u8 taskId)
+// Most of the time the target is what the player is waiting for.
+// Returns 0 if there is none, or not enough time before it
+static u32 GetFrameBeforeTarget(void)
 {
     const struct RngTarget *target = &gSaveBlock1Ptr->rngTarget;
+    u32 rest = RngHud_GetDelay(target->type) + SKIP_REST;
+
+    return (target->active && target->advances > rest) ? target->advances - rest : 0;
+}
+
+static void StartEditing(u8 taskId)
+{
     u32 now = RngHud_GetAdvances();
 
-    // Most of the time the target is what the player is waiting for
-    sFrame = now + SKIP_REST;
-    if (target->active && target->advances > now + RngHud_GetDelay(target->type) + SKIP_REST)
-        sFrame = target->advances - RngHud_GetDelay(target->type) - SKIP_REST;
-    sFrame = min(sFrame, RNG_FRAME_MAX);
-    sDigit = 0;
+    if (sCursor == ITEM_OFFSET && RngHud_GetOffset() != 0)
+        sFrame = RngHud_GetOffset();
+    else
+        sFrame = GetFrameBeforeTarget();
+    if (sCursor == ITEM_SKIP && sFrame <= now)
+        sFrame = now + SKIP_REST;
+    sDigit = RNG_ADVANCE_FIRST_DIGIT;
     sIsEditing = TRUE;
     DrawPage();
     gTasks[taskId].func = Task_EditFrame;
@@ -255,7 +279,7 @@ static void StartEditing(u8 taskId)
 
 static void Task_EditFrame(u8 taskId)
 {
-    if (JOY_NEW(A_BUTTON) && sFrame <= RngHud_GetAdvances())
+    if (sCursor == ITEM_SKIP && JOY_NEW(A_BUTTON) && sFrame <= RngHud_GetAdvances())
     {
         // There is no way back but a reset
         PlaySE(SE_FAILURE);
@@ -263,22 +287,30 @@ static void Task_EditFrame(u8 taskId)
     else if (JOY_NEW(A_BUTTON | B_BUTTON))
     {
         PlaySE(JOY_NEW(A_BUTTON) ? SE_SUCCESS : SE_SELECT);
-        if (JOY_NEW(A_BUTTON))
+        if (JOY_NEW(A_BUTTON) && sCursor == ITEM_OFFSET)
+            RngHud_SetOffset(sFrame);
+        else if (JOY_NEW(A_BUTTON))
             RngHud_SkipTo(sFrame);
         sIsEditing = FALSE;
         RngTools_OpenPage(taskId);
+    }
+    else if (sCursor == ITEM_OFFSET && JOY_NEW(SELECT_BUTTON))
+    {
+        sFrame = GetFrameBeforeTarget();
+        PlaySE((sFrame != 0) ? SE_SELECT : SE_FAILURE);
+        DrawPage();
     }
     else if (JOY_REPEAT(DPAD_ANY))
     {
         PlaySE(SE_SELECT);
         if (gMain.newAndRepeatedKeys & DPAD_LEFT)
-            sDigit = RngMenu_Cycle(sDigit, RNG_FRAME_DIGITS, -1);
+            sDigit = RngMenu_Cycle(sDigit, RNG_ADVANCE_DIGITS, -1);
         else if (gMain.newAndRepeatedKeys & DPAD_RIGHT)
-            sDigit = RngMenu_Cycle(sDigit, RNG_FRAME_DIGITS, 1);
+            sDigit = RngMenu_Cycle(sDigit, RNG_ADVANCE_DIGITS, 1);
         else
-            sFrame = RngMenu_ChangeDigit(sFrame, 10, sDigit, RNG_FRAME_DIGITS, RNG_FRAME_MAX, (gMain.newAndRepeatedKeys & DPAD_UP) ? 1 : -1);
-        DrawItem(ITEM_SKIP);
-        RngMenu_CopyRows(RNG_MENU_ROW_FIRST_ITEM + 1 + ITEM_SKIP, 1);
+            sFrame = RngMenu_ChangeDigit(sFrame, 10, sDigit, RNG_ADVANCE_DIGITS, RNG_ADVANCE_MAX, (gMain.newAndRepeatedKeys & DPAD_UP) ? 1 : -1);
+        DrawItem(sCursor);
+        RngMenu_CopyRows(RNG_MENU_ROW_FIRST_ITEM + 1 + sCursor, 1);
     }
     else
     {
@@ -340,6 +372,7 @@ static void OpenItem(u8 taskId)
         RngFeebas_OpenPage(taskId);
         break;
     case ITEM_SKIP:
+    case ITEM_OFFSET:
         StartEditing(taskId);
         break;
     default:
@@ -368,6 +401,12 @@ static void Task_Tools(u8 taskId)
             DrawPage();
         else if (gTasks[taskId].func == Task_Tools)
             DrawStatus();
+    }
+    else if (sCursor == ITEM_OFFSET && JOY_NEW(SELECT_BUTTON))
+    {
+        PlaySE(SE_SELECT);
+        RngHud_SetOffset(0);
+        DrawPage();
     }
     else if (JOY_NEW(A_BUTTON) && IsItemEnabled(sCursor))
     {
