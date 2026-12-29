@@ -45,6 +45,6 @@ u32 RngPlan_GetGroupSize(u32 index);
 u16 RngPlan_GetFirstSid(u32 index, u32 tid);
 
 void RngPlan_Choose(u32 index);            // Makes it the shiny PID of the Trainer ID menu
-void RngPlan_AddToTargetList(u32 trainerId); // The chosen ones, once the new game has started
+void RngPlan_StartNewGame(u32 trainerId);  // Sets the start seed, and adds the chosen ones to the target list
 
 #endif // GUARD_RNG_PLAN_H
