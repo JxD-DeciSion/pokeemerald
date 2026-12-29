@@ -68,6 +68,7 @@ EventScript_RockSmash::
 	msgbox Text_WantToSmash, MSGBOX_YESNO
 	goto_if_eq VAR_RESULT, NO, EventScript_CancelSmash
 	msgbox Text_MonUsedFieldMove, MSGBOX_DEFAULT
+	special StartRockSmashDelay
 	closemessage
 	dofieldeffect FLDEFF_USE_ROCK_SMASH
 	waitstate
@@ -87,6 +88,14 @@ EventScript_SmashRock::
 	removeobject VAR_LAST_TALKED
 	specialvar VAR_RESULT, TryUpdateRusturfTunnelState
 	goto_if_eq VAR_RESULT, TRUE, EventScript_EndSmash
+EventScript_WaitForRockSmashDelay:
+	specialvar VAR_RESULT, IsReadyForRockSmashEncounter
+	goto_if_eq VAR_RESULT, TRUE, EventScript_RockSmashEncounter
+	delay 1
+	goto EventScript_WaitForRockSmashDelay
+	end
+
+EventScript_RockSmashEncounter:
 	special RockSmashWildEncounter
 	goto_if_eq VAR_RESULT, FALSE, EventScript_EndSmash
 	waitstate

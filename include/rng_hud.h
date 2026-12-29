@@ -19,8 +19,13 @@ struct Pokemon;
 // Number of Random() calls needed to get from seed 0 to the given RNG state.
 u32 RngHud_StateToAdvances(u32 state);
 
-// Advances from the press of A in the start menu until Sweet Scent generates the Pokémon
-#define SWEET_SCENT_DELAY 100
+// Advances from the last press of A until the Pokémon is generated. The game waits until exactly then,
+// so that the countdown is right from the first attempt on. Each is a bit longer than it takes anyway.
+#define SWEET_SCENT_DELAY       100 // From the start menu
+#define SWEET_SCENT_PARTY_DELAY 300 // From the party menu
+#define ROCK_SMASH_DELAY        210 // From closing the message
+#define ROCK_SMASH_PARTY_DELAY  300
+#define FISHING_DELAY           15  // From closing the message that a Pokémon is on the hook
 
 // Number of Random() calls since the RNG was last seeded.
 u32 RngHud_GetAdvances(void);
@@ -30,7 +35,6 @@ u32 RngHud_AdvancesToState(u32 seed, u32 advances);
 
 // At the last press of A
 u32 RngHud_GetPressAdvances(void);
-void RngHud_SetPressAdvances(u32 advances);
 
 // Changes the RNG to what it will be at that number of advances, without waiting for it
 void RngHud_SkipTo(u32 advances);
@@ -53,7 +57,15 @@ void RngHud_EndEggHit(u32 personality); // With 0 if there was no Egg. Leaves th
 void RngHud_EndIdHit(u32 trainerId);
 void RngHud_CancelHit(void);
 
-// Advances from the button press until the Pokémon is generated, as far as known
+// Makes the Pokémon come a fixed number of advances after the last press of A. Start it right after the press,
+// and don't go on until it's almost over. RngHud_FinishDelay waits for the rest, up to a number of rolls
+// before the Pokémon. RngHud_EndDelay has to be called afterwards, even if there was no Pokémon.
+void RngHud_StartDelay(u32 delay);
+bool32 RngHud_IsDelayAlmostOver(void);
+void RngHud_FinishDelay(u32 rolls);
+void RngHud_EndDelay(void);
+
+// Advances from the button press until the Pokémon is generated, or 0 if that isn't known yet
 u32 RngHud_GetDelay(u32 type);
 
 void RngHud_SetTarget(u32 type, u32 advances, bool32 fromReset);
@@ -64,6 +76,7 @@ bool32 RngHud_ArePeoplePaused(void);
 
 void RngHud_Update(void); // Once per main loop iteration, after reading the keys
 void RngHud_Draw(void);   // At the end of each main callback that should show the display
+void RngHud_DrawPartyMenu(void); // Same, but in the party menu, from where the field moves take longer
 void RngHud_DrawNewGame(bool32 atBottom); // Same, but before the game starts. Shows the target for the Trainer ID
 void RngHud_VBlank(void);
 bool32 RngHud_IsVisible(void); // In the last frame

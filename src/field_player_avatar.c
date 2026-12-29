@@ -14,6 +14,7 @@
 #include "overworld.h"
 #include "party_menu.h"
 #include "random.h"
+#include "rng_hud.h"
 #include "rotating_gate.h"
 #include "script.h"
 #include "sound.h"
@@ -1963,6 +1964,8 @@ static bool8 Fishing_StartEncounter(struct Task *task)
         {
             struct ObjectEvent *playerObjEvent = &gObjectEvents[gPlayerAvatar.objectEventId];
 
+            // The message waits for A
+            RngHud_StartDelay(FISHING_DELAY);
             ObjectEventSetGraphicsId(playerObjEvent, task->tPlayerGfxId);
             ObjectEventTurn(playerObjEvent, playerObjEvent->movementDirection);
             if (gPlayerAvatar.flags & PLAYER_AVATAR_FLAG_SURFING)
@@ -1975,7 +1978,7 @@ static bool8 Fishing_StartEncounter(struct Task *task)
         }
     }
 
-    if (task->tFrameCounter != 0)
+    if (task->tFrameCounter != 0 && RngHud_IsDelayAlmostOver())
     {
         gPlayerAvatar.preventStep = FALSE;
         UnlockPlayerFieldControls();

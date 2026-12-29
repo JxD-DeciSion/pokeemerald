@@ -358,7 +358,7 @@ static u8 ChooseWildMonLevel(const struct WildPokemon *wildPokemon)
     return min + rand;
 }
 
-static u16 GetCurrentMapWildMonHeaderId(void)
+u16 GetCurrentMapWildMonHeaderId(void)
 {
     u16 i;
 
@@ -666,14 +666,15 @@ static bool8 DoMassOutbreakEncounterTest(void)
 
 static bool8 EncounterOddsCheck(u16 encounterRate)
 {
-    if (Random() % MAX_ENCOUNTER_RATE < encounterRate)
-        return TRUE;
-    else
-        return FALSE;
+    return IsEncounterRollLucky(Random(), encounterRate);
 }
 
-// Returns true if it will try to create a wild encounter.
-static bool8 WildEncounterCheck(u32 encounterRate, bool8 ignoreAbility)
+bool32 IsEncounterRollLucky(u16 random, u32 encounterRate)
+{
+    return random % MAX_ENCOUNTER_RATE < encounterRate;
+}
+
+static u32 ModifyEncounterRate(u32 encounterRate, bool8 ignoreAbility)
 {
     encounterRate *= 16;
     if (TestPlayerAvatarFlags(PLAYER_AVATAR_FLAG_MACH_BIKE | PLAYER_AVATAR_FLAG_ACRO_BIKE))
@@ -699,7 +700,21 @@ static bool8 WildEncounterCheck(u32 encounterRate, bool8 ignoreAbility)
     }
     if (encounterRate > MAX_ENCOUNTER_RATE)
         encounterRate = MAX_ENCOUNTER_RATE;
-    return EncounterOddsCheck(encounterRate);
+    return encounterRate;
+}
+
+// Returns true if it will try to create a wild encounter.
+static bool8 WildEncounterCheck(u32 encounterRate, bool8 ignoreAbility)
+{
+    return EncounterOddsCheck(ModifyEncounterRate(encounterRate, ignoreAbility));
+}
+
+// For IsEncounterRollLucky. The player can change it with items.
+u32 GetRockSmashEncounterRate(u32 headerId, bool32 ignorePlayer)
+{
+    u32 encounterRate = gWildMonHeaders[headerId].rockSmashMonsInfo->encounterRate;
+
+    return ignorePlayer ? encounterRate * 16 : ModifyEncounterRate(encounterRate, TRUE);
 }
 
 // When you first step on a different type of metatile, there's a 40% chance it
@@ -839,6 +854,12 @@ bool8 StandardWildEncounter(u16 curMetatileBehavior, u16 prevMetatileBehavior)
     return FALSE;
 }
 
+// There is nothing to wait for without wild Pokémon
+bool8 IsReadyForRockSmashEncounter(void)
+{
+    return GetCurrentMapWildMons(RNG_TYPE_ROCK_SMASH) == NULL || RngHud_IsDelayAlmostOver();
+}
+
 void RockSmashWildEncounter(void)
 {
     u16 headerId = GetCurrentMapWildMonHeaderId();
@@ -847,6 +868,7 @@ void RockSmashWildEncounter(void)
     {
         const struct WildPokemonInfo *wildPokemonInfo = gWildMonHeaders[headerId].rockSmashMonsInfo;
 
+        RngHud_FinishDelay(1); // One roll for whether there is an encounter
         if (wildPokemonInfo == NULL)
         {
             gSpecialVar_Result = FALSE;
@@ -866,9 +888,39 @@ void RockSmashWildEncounter(void)
     {
         gSpecialVar_Result = FALSE;
     }
+    RngHud_EndDelay();
 }
 
+// What SweetScentWildEncounter rolls for before the Pokémon
+static u32 CountSweetScentRolls(void)
+{
+    bool32 isOutbreakHere = gSaveBlock1Ptr->outbreakPokemonSpecies != SPECIES_NONE
+                         && gSaveBlock1Ptr->location.mapNum == gSaveBlock1Ptr->outbreakLocationMapNum
+                         && gSaveBlock1Ptr->location.mapGroup == gSaveBlock1Ptr->outbreakLocationMapGroup;
+    u32 rolls = 0;
+    s16 x, y;
+
+    PlayerGetDestCoords(&x, &y);
+    if (isOutbreakHere && MetatileBehavior_IsLandWildEncounter(MapGridGetMetatileBehaviorAt(x, y)) == TRUE)
+        rolls++;
+    if (IsRoamerAt(gSaveBlock1Ptr->location.mapGroup, gSaveBlock1Ptr->location.mapNum) == TRUE)
+        rolls++;
+    return rolls;
+}
+
+static bool8 TrySweetScentWildEncounter(void);
+
 bool8 SweetScentWildEncounter(void)
+{
+    bool8 result;
+
+    RngHud_FinishDelay(CountSweetScentRolls());
+    result = TrySweetScentWildEncounter();
+    RngHud_EndDelay();
+    return result;
+}
+
+static bool8 TrySweetScentWildEncounter(void)
 {
     s16 x, y;
     u16 headerId;
@@ -955,6 +1007,7 @@ void FishingWildEncounter(u8 rod)
 {
     u16 species;
 
+    RngHud_FinishDelay(0);
     RngHud_BeginHit(RNG_TYPE_OLD_ROD + rod - OLD_ROD);
     if (CheckFeebas() == TRUE)
     {
@@ -969,6 +1022,7 @@ void FishingWildEncounter(u8 rod)
         species = GenerateFishingWildMon(gWildMonHeaders[GetCurrentMapWildMonHeaderId()].fishingMonsInfo, rod);
     }
     RngHud_EndHit(&gEnemyParty[0]);
+    RngHud_EndDelay();
     IncrementGameStat(GAME_STAT_FISHING_ENCOUNTERS);
     SetPokemonAnglerSpecies(species);
     BattleSetup_StartWildBattle();
