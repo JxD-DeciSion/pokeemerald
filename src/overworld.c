@@ -1716,7 +1716,7 @@ void CB2_ContinueSavedGame(void)
     FieldClearVBlankHBlankCallbacks();
     StopMapMusic();
     ResetSafariZoneFlag_();
-    RngId_SeedFromClock();
+    RngId_SeedOnContinue();
     RegisterAllShinyMons();
     if (gSaveFileStatus == SAVE_STATUS_ERROR)
         ResetWinStreaks();

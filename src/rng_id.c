@@ -3,6 +3,7 @@
 #include "random.h"
 #include "rng_hud.h"
 #include "rng_id.h"
+#include "rng_plan.h"
 #include "rng_search.h"
 #include "rng_timer.h"
 #include "rtc.h"
@@ -49,6 +50,8 @@ struct RngIdTarget
     u16 tid;
     bool8 active;
     struct RngKept kept;
+    struct RngPlanSettings planSettings;
+    struct RngPlannedShinies plannedShinies;
 };
 
 struct SidSearch
@@ -101,19 +104,54 @@ void RngId_SetClockMode(bool32 enabled)
     gSaveBlock1Ptr->rngTarget.mode = enabled ? RNG_MODE_CLOCK : RNG_MODE_EASY;
 }
 
-void RngId_SeedFromClock(void)
+u32 RngId_GetStartSeed(void)
+{
+    return (gSaveBlock1Ptr->rngTarget.mode == RNG_MODE_SEED) ? gSaveBlock1Ptr->rngTarget.startSeed : 0;
+}
+
+void RngId_SetStartSeed(u32 seed)
+{
+    gSaveBlock1Ptr->rngTarget.mode = (seed != 0) ? RNG_MODE_SEED : RNG_MODE_EASY;
+    gSaveBlock1Ptr->rngTarget.startSeed = seed;
+}
+
+static u32 GetClockSeconds(void)
 {
     struct SiiRtcInfo rtc;
     u32 seconds;
-
-    if (!RngId_IsClockMode())
-        return;
 
     RtcGetInfo(&rtc);
     seconds = RtcGetDayCount(&rtc) * HOURS_PER_DAY;
     seconds = (seconds + ConvertBcdToBinary(rtc.hour)) * MINUTES_PER_HOUR;
     seconds = (seconds + ConvertBcdToBinary(rtc.minute)) * SECONDS_PER_MINUTE;
-    seconds += ConvertBcdToBinary(rtc.second);
+    return seconds + ConvertBcdToBinary(rtc.second);
+}
+
+u32 RngId_GetSecondsToClockSeed(u32 seed)
+{
+    u32 now = GetClockSeconds();
+    u32 high = HIHALF(now);
+    u32 next = high << 16 | (high ^ seed);
+
+    // Each seed comes once in 65536 seconds
+    if (next < now)
+    {
+        high++;
+        next = high << 16 | (high ^ seed);
+    }
+    return next - now;
+}
+
+void RngId_SeedOnContinue(void)
+{
+    u32 seconds;
+
+    if (RngId_GetStartSeed() != 0)
+        SeedRng(RngId_GetStartSeed());
+    if (!RngId_IsClockMode())
+        return;
+
+    seconds = GetClockSeconds();
     // The seed has 16 bits like in the original, so that other RNG tools can be used with it
     SeedRng(HIHALF(seconds) ^ LOHALF(seconds));
 }
@@ -146,6 +184,16 @@ void RngId_ChooseMode(u32 mode)
 struct RngKept *RngId_GetKept(void)
 {
     return &sTarget.kept;
+}
+
+struct RngPlanSettings *RngPlan_GetSettings(void)
+{
+    return &sTarget.planSettings;
+}
+
+struct RngPlannedShinies *RngId_GetPlannedShinies(void)
+{
+    return &sTarget.plannedShinies;
 }
 
 struct RngIdFilter *RngId_GetFilter(void)
@@ -385,6 +433,7 @@ void RngId_FinishNewGame(void)
     sStage = STAGE_DONE;
     gSaveBlock1Ptr->rngTarget.mode = sChosenMode;
     sChosenMode = RNG_MODE_EASY;
+    RngPlan_StartNewGame(RngId_GetTrainerId());
     RngTimer_CopyToSave();
     if (sTarget.kept.hasSettings)
     {

@@ -40,6 +40,7 @@ u16 GetLocalWildMon(bool8 *isWaterMon);
 u16 GetLocalWaterMon(void);
 bool8 UpdateRepelCounter(void);
 
+const struct WildPokemon *GetHeaderWildMons(u32 headerId, u32 rngType); // Of gWildMonHeaders
 const struct WildPokemon *GetCurrentMapWildMons(u32 rngType);
 void GetWildMonSlots(u32 rngType, u32 *first, u32 *count);
 u32 GetWildMonIndexFromRoll(u32 rngType, u16 random);

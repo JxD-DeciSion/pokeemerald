@@ -2,6 +2,7 @@
 #include "daycare.h"
 #include "event_data.h"
 #include "main.h"
+#include "overworld.h"
 #include "pokeblock.h"
 #include "pokemon.h"
 #include "random.h"
@@ -15,6 +16,7 @@
 #include "constants/daycare.h"
 #include "constants/items.h"
 #include "constants/maps.h"
+#include "constants/region_map_sections.h"
 
 // Advances to skip at the start (20 seconds), to get to the Pokémon or back into the game
 #define MIN_WAIT 1200
@@ -86,21 +88,18 @@ struct RngSearch
     u32 advances;
     u32 firstAdvance;
     u32 eggDifference;                  // Between advances and the VBlank counter
+    bool8 isPlan;
+    u8 place;
+    u16 planSeed;
+    u8 minIvSum;
     const struct WildPokemon *wildMons; // First of the current type
     struct RngEggParents parents;
 };
 
 static EWRAM_DATA struct RngSearch sSearch = {0};
 
-struct StaticMon
-{
-    u16 map;
-    u16 species;
-    u8 level;
-};
-
 // Gifts and Pokémon that are met in a fixed place
-static const struct StaticMon sStaticMons[] =
+static const struct RngStaticMon sStaticMons[] =
 {
     {MAP_LITTLEROOT_TOWN_PROFESSOR_BIRCHS_LAB, SPECIES_CHIKORITA, 5},
     {MAP_LITTLEROOT_TOWN_PROFESSOR_BIRCHS_LAB, SPECIES_CYNDAQUIL, 5},
@@ -221,7 +220,7 @@ bool32 RngSearch_CanFilterAbility(const struct RngFilter *filter)
         && (filter->species == SPECIES_NONE || gSpeciesInfo[filter->species].abilities[1] != ABILITY_NONE);
 }
 
-static const struct StaticMon *GetStaticMon(u32 index)
+static const struct RngStaticMon *GetStaticMon(u32 index)
 {
     u32 map = gSaveBlock1Ptr->location.mapGroup << 8 | gSaveBlock1Ptr->location.mapNum;
     u32 i;
@@ -234,17 +233,25 @@ static const struct StaticMon *GetStaticMon(u32 index)
     return NULL;
 }
 
+const struct RngStaticMon *RngSearch_GetStaticEntry(u32 index)
+{
+    return (index < ARRAY_COUNT(sStaticMons)) ? &sStaticMons[index] : NULL;
+}
+
 u16 RngSearch_GetStaticSpecies(u32 index)
 {
-    const struct StaticMon *mon = GetStaticMon(index);
+    const struct RngStaticMon *mon = GetStaticMon(index);
 
     return (mon != NULL) ? mon->species : SPECIES_NONE;
 }
 
 static u32 GetStaticLevel(u32 species)
 {
-    const struct StaticMon *mon;
+    const struct RngStaticMon *mon;
     u32 i;
+
+    if (sSearch.isPlan)
+        return sStaticMons[sSearch.place].level;
 
     for (i = 0; (mon = GetStaticMon(i)) != NULL; i++)
     {
@@ -363,11 +370,31 @@ static void PrepareSafari(void)
     }
 }
 
+// Without a lead or a Pokéblock, because there is no party yet
+static void PreparePlannedWild(void)
+{
+    const struct WildPokemonHeader *header = &gWildMonHeaders[sSearch.place];
+    u32 type = sSearch.filter.type;
+
+    if (type >= RNG_TYPE_OLD_ROD && type <= RNG_TYPE_SUPER_ROD
+     && header->mapGroup == MAP_GROUP(MAP_ROUTE119) && header->mapNum == MAP_NUM(MAP_ROUTE119))
+    {
+        sSearch.isRoute119 = TRUE;
+        sSearch.isFeebasSpot = sSearch.filter.species == gWildFeebas.species;
+        sSearch.maxSteps++;
+    }
+    if (Overworld_GetMapHeaderByGroupAndId(header->mapGroup, header->mapNum)->regionMapSectionId == MAPSEC_SAFARI_ZONE)
+    {
+        sSearch.isSafari = TRUE;
+        sSearch.maxSteps++;
+    }
+}
+
 static u32 PrepareWild(void)
 {
     u32 type = sSearch.filter.type;
 
-    sSearch.wildMons = GetCurrentMapWildMons(type);
+    sSearch.wildMons = sSearch.isPlan ? GetHeaderWildMons(sSearch.place, type) : GetCurrentMapWildMons(type);
     if (sSearch.wildMons == NULL)
         return RNG_SEARCH_NO_MONS;
 
@@ -383,6 +410,11 @@ static u32 PrepareWild(void)
     sSearch.isRoute119 = FALSE;
     sSearch.isFeebasSpot = FALSE;
     sSearch.maxSteps = MIN_WILD_STEPS;
+    if (sSearch.isPlan)
+    {
+        PreparePlannedWild();
+        return RNG_SEARCH_OK;
+    }
     if (type >= RNG_TYPE_OLD_ROD && type <= RNG_TYPE_SUPER_ROD && IsOnRoute119())
     {
         sSearch.isRoute119 = TRUE;
@@ -435,7 +467,7 @@ static u32 PrepareEggIvs(void)
     return RNG_SEARCH_OK;
 }
 
-u32 RngSearch_Start(const struct RngFilter *filter, const struct RngFilterExtra *extra)
+static u32 StartSearch(const struct RngFilter *filter, const struct RngFilterExtra *extra)
 {
     u32 status = RNG_SEARCH_OK;
     u32 i;
@@ -455,7 +487,7 @@ u32 RngSearch_Start(const struct RngFilter *filter, const struct RngFilterExtra 
 
     if (filter->type == RNG_TYPE_STARTER)
     {
-        if (FlagGet(FLAG_SYS_POKEMON_GET))
+        if (!sSearch.isPlan && FlagGet(FLAG_SYS_POKEMON_GET))
             status = RNG_SEARCH_HAS_STARTER;
     }
     else if (RngSearch_IsTypeWild(filter->type))
@@ -473,9 +505,9 @@ u32 RngSearch_Start(const struct RngFilter *filter, const struct RngFilterExtra 
     if (status != RNG_SEARCH_OK)
         return status;
 
-    if (filter->fromReset && RngSearch_TypeCanStartFromReset(filter->type))
+    if (sSearch.isPlan || (filter->fromReset && RngSearch_TypeCanStartFromReset(filter->type)))
     {
-        sSearch.state = 0;
+        sSearch.state = sSearch.isPlan ? sSearch.planSeed : RngId_GetStartSeed();
         sSearch.advances = 0;
         sSearch.firstAdvance = MIN_WAIT;
     }
@@ -489,6 +521,27 @@ u32 RngSearch_Start(const struct RngFilter *filter, const struct RngFilterExtra 
         sSearch.state = NEXT(sSearch.state);
     sSearch.advances = sSearch.firstAdvance;
     return RNG_SEARCH_OK;
+}
+
+u32 RngSearch_Start(const struct RngFilter *filter, const struct RngFilterExtra *extra)
+{
+    sSearch.isPlan = FALSE;
+    sSearch.minIvSum = 0;
+    return StartSearch(filter, extra);
+}
+
+u32 RngSearch_StartPlan(const struct RngFilter *filter, const struct RngFilterExtra *extra, u32 place, u32 minIvSum, u32 seed)
+{
+    sSearch.isPlan = TRUE;
+    sSearch.place = place;
+    sSearch.minIvSum = minIvSum;
+    sSearch.planSeed = seed;
+    return StartSearch(filter, extra);
+}
+
+void RngSearch_SetMinIvSum(u32 minIvSum)
+{
+    sSearch.minIvSum = minIvSum;
 }
 
 u32 RngSearch_Restart(void)
@@ -551,6 +604,9 @@ static bool32 AreIvsWanted(const u8 *ivs)
     const struct RngFilterExtra *extra = &sSearch.extra;
     u32 type, power, i;
 
+    if (ivs[0] + ivs[1] + ivs[2] + ivs[3] + ivs[4] + ivs[5] < sSearch.minIvSum)
+        return FALSE;
+
     for (i = 0; i < NUM_STATS; i++)
     {
         if (ivs[i] < sSearch.filter.minIvs[i] || ivs[i] > MAX_PER_STAT_IVS - extra->maxIvCuts[i])
@@ -598,7 +654,7 @@ static bool32 IsGenderAndAbilityWanted(u32 species, u32 personality)
     return TRUE;
 }
 
-static void RollsToIvs(u32 first, u32 second, u8 *ivs)
+void RngSearch_RollsToIvs(u32 first, u32 second, u8 *ivs)
 {
     ivs[0] = first & MAX_IV_MASK;          // HP
     ivs[1] = (first >> 5) & MAX_IV_MASK;   // Attack
@@ -825,7 +881,7 @@ static void SearchMon(void)
     state = NEXT(state);
     first = state >> 16;
     second = NEXT(state) >> 16;
-    RollsToIvs(first, second, ivs);
+    RngSearch_RollsToIvs(first, second, ivs);
     if (!AreIvsWanted(ivs))
         return;
 
@@ -927,7 +983,7 @@ static void GetEggIvs(const struct RngEggParents *parents, u32 *rngState, u8 *iv
     u32 i;
 
     state = NEXT(state);
-    RollsToIvs(first, state >> 16, ivs);
+    RngSearch_RollsToIvs(first, state >> 16, ivs);
     for (i = 0; i < INHERITED_IV_COUNT; i++)
     {
         state = NEXT(state);
