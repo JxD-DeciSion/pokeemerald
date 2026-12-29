@@ -41,6 +41,9 @@
 // Anything longer isn't a reaction to the last button press
 #define MAX_DELAY         1800
 
+// The rest is waited for without returning to the main loop
+#define DELAY_REST        8
+
 #define MAX_LOG_OFFSET    30000
 #define MAX_SHOWN_OFFSET  9999
 
@@ -77,6 +80,9 @@ static EWRAM_DATA u32 sPendingAdvances = 0;
 static EWRAM_DATA u32 sPressAdvances = 0;     // At the last press of A
 static EWRAM_DATA u32 sStepAdvances = 0;      // At the last press of the D-Pad
 static EWRAM_DATA bool8 sIsHitByStep = FALSE;
+static EWRAM_DATA u32 sDelayPress = 0;        // The press of A that the fixed delay is counted from
+static EWRAM_DATA u16 sFixedDelay = 0;        // Or 0
+static EWRAM_DATA bool8 sIsPartyMenu = FALSE;
 static EWRAM_DATA bool8 sFindingEgg = FALSE;
 static EWRAM_DATA u32 sFindingEggDifference = 0;
 static EWRAM_DATA bool8 sIsNewGame = FALSE;   // Before the game starts, there is another target
@@ -104,6 +110,7 @@ static const u8 sText_Shiny[] = _("SHINY");
 static const u8 sText_Ivs[] = _("IV");
 static const u8 sText_Off[] = _("OFF");
 static const u8 sText_NoEgg[] = _("NO EGG");
+static const u8 sText_PressA[] = _("A:"); // The colon also keeps the German version from translating it as a word
 static const u8 sText_Now[] = _("NOW");
 static const u8 sText_Passed[] = _("PASSED");
 static const u8 sText_OtherSeed[] = _("OTHER SEED");
@@ -178,9 +185,35 @@ u32 RngHud_GetPressAdvances(void)
     return sPressAdvances;
 }
 
-void RngHud_SetPressAdvances(u32 advances)
+void RngHud_StartDelay(u32 delay)
 {
-    sPressAdvances = advances;
+    sDelayPress = sPressAdvances;
+    sFixedDelay = delay;
+}
+
+bool32 RngHud_IsDelayAlmostOver(void)
+{
+    return RngHud_GetAdvances() - sDelayPress >= sFixedDelay - DELAY_REST;
+}
+
+void RngHud_FinishDelay(u32 rolls)
+{
+    if (sFixedDelay == 0)
+        return;
+
+    // Leaves the RNG locked, so that nothing comes in between
+    LockRngFromVBlank();
+    while (RngHud_GetAdvances() - sDelayPress < sFixedDelay - rolls)
+    {
+        UnlockRngFromVBlank();
+        LockRngFromVBlank();
+    }
+}
+
+void RngHud_EndDelay(void)
+{
+    UnlockRngFromVBlank();
+    sFixedDelay = 0;
 }
 
 void RngHud_SkipTo(u32 advances)
@@ -262,12 +295,24 @@ bool32 RngHud_ArePeoplePaused(void)
 
 u32 RngHud_GetDelay(u32 type)
 {
-    if (type == RNG_TYPE_STARTER)
+    switch (type)
+    {
+    case RNG_TYPE_STARTER:
         return STARTER_DELAY;
+    case RNG_TYPE_GRASS:
+    case RNG_TYPE_SURF:
+        return sIsPartyMenu ? SWEET_SCENT_PARTY_DELAY : SWEET_SCENT_DELAY;
+    case RNG_TYPE_ROCK_SMASH:
+        return sIsPartyMenu ? ROCK_SMASH_PARTY_DELAY : ROCK_SMASH_DELAY;
+    case RNG_TYPE_OLD_ROD:
+    case RNG_TYPE_GOOD_ROD:
+    case RNG_TYPE_SUPER_ROD:
+        return FISHING_DELAY;
+    }
+
+    // The others are learned from the last attempt
     if (RngId_GetKept()->delays[type] != 0)
         return RngId_GetKept()->delays[type];
-    if (gSaveBlock1Ptr->rngTarget.delays[type] == 0 && (type == RNG_TYPE_GRASS || type == RNG_TYPE_SURF))
-        return SWEET_SCENT_DELAY;
     return gSaveBlock1Ptr->rngTarget.delays[type];
 }
 
@@ -289,14 +334,14 @@ void RngHud_CancelHit(void)
     UnlockRngFromVBlank();
 }
 
-static void LearnReaction(u32 bestPress)
+static void LearnReaction(u32 press, u32 bestPress)
 {
     u32 finalSignal = bestPress - RngTimer_GetLead();
 
     // The player is correcting the signal by hand. If the average changed at the same time,
     // the same shift would lead to another result on each attempt.
     if (RngTimer_GetLead() == RngTimer_GetReaction())
-        RngTimer_AddReaction(sPressAdvances - finalSignal);
+        RngTimer_AddReaction(press - finalSignal);
 }
 
 static void FinishHit(u32 personality)
@@ -319,9 +364,17 @@ static void FinishHit(u32 personality)
     if (sIsHitByStep)
         return;
 
+    // It's longer ago if smashing a rock led to something else than an encounter
+    if (sFixedDelay != 0 && sPendingAdvances - sDelayPress <= sFixedDelay)
+    {
+        if (sHit.hasTarget)
+            LearnReaction(sDelayPress, target->advances - sFixedDelay);
+        return;
+    }
+
     // Eggs are about when to start walking, which isn't a reaction
     if (sHit.hasTarget && sPendingType != RNG_TYPE_EGG)
-        LearnReaction(target->advances - RngHud_GetDelay(sPendingType));
+        LearnReaction(sPressAdvances, target->advances - RngHud_GetDelay(sPendingType));
 
     // Remember how long it took from the button press, for the countdown
     if (sPendingType == RNG_TYPE_EGG)
@@ -390,7 +443,7 @@ void RngHud_EndIdHit(u32 trainerId)
     {
         sHit.offset = sPendingAdvances - target;
         sHit.hasOldTarget = FALSE;
-        LearnReaction(target - RngId_GetDelay());
+        LearnReaction(sPressAdvances, target - RngId_GetDelay());
     }
 }
 
@@ -605,6 +658,14 @@ static void DrawTargetRow(u32 advances)
         end = RngText_AddString(end, sText_Searching);
     else
         end = AddTargetFrame(end, target->advances);
+
+    // When to press the button for it. This isn't about a button for Eggs that are laid
+    if (IsTargetValid() && target->type != RNG_TYPE_EGG && RngHud_GetDelay(target->type) != 0
+     && target->advances > RngHud_GetDelay(target->type) && !RngText_IsWide(target->advances))
+    {
+        end = RngText_AddString(end, sText_PressA);
+        end = RngText_AddAdvances(end, target->advances - RngHud_GetDelay(target->type));
+    }
 
     if (sFindingEgg)
     {
@@ -894,6 +955,15 @@ static void Draw(void)
 void RngHud_Draw(void)
 {
     sIsNewGame = FALSE;
+    sIsPartyMenu = FALSE;
+    sTop = 0;
+    Draw();
+}
+
+void RngHud_DrawPartyMenu(void)
+{
+    sIsNewGame = FALSE;
+    sIsPartyMenu = TRUE;
     sTop = 0;
     Draw();
 }

@@ -9,6 +9,7 @@
 #include "item_use.h"
 #include "overworld.h"
 #include "party_menu.h"
+#include "rng_hud.h"
 #include "script.h"
 #include "sound.h"
 #include "sprite.h"
@@ -131,6 +132,7 @@ bool8 SetUpFieldMove_RockSmash(void)
     }
     else if (CheckObjectGraphicsInFrontOfPlayer(OBJ_EVENT_GFX_BREAKABLE_ROCK) == TRUE)
     {
+        RngHud_StartDelay(ROCK_SMASH_PARTY_DELAY);
         gFieldCallback2 = FieldCallback_PrepareFadeInFromMenu;
         gPostMenuFieldCallback = FieldCallback_RockSmash;
         return TRUE;
@@ -145,6 +147,12 @@ static void FieldCallback_RockSmash(void)
 {
     gFieldEffectArguments[0] = GetCursorSelectionMonId();
     ScriptContext_SetupScript(EventScript_UseRockSmash);
+}
+
+// Called when Rock Smash is used on a rock in the field
+void StartRockSmashDelay(void)
+{
+    RngHud_StartDelay(ROCK_SMASH_DELAY);
 }
 
 bool8 FldEff_UseRockSmash(void)

@@ -21,17 +21,16 @@
 
 // Task data
 #define tTimer        data[0]
-#define tIsFromMenu   data[1]
-#define TASK_ARG_PRESS 2 // Advances at the press of A in the start menu, takes up data[2] and data[3]
 
 static void FieldCallback_SweetScent(void);
 static void StartSweetScentFieldEffect(void);
-static u8 CreateSweetScentTask(void);
+static void CreateSweetScentTask(void);
 static void TrySweetScentEncounter(u8 taskId);
 static void FailSweetScentEncounter(u8 taskId);
 
 bool8 SetUpFieldMove_SweetScent(void)
 {
+    RngHud_StartDelay(SWEET_SCENT_PARTY_DELAY);
     gFieldCallback2 = FieldCallback_PrepareFadeInFromMenu;
     gPostMenuFieldCallback = FieldCallback_SweetScent;
     return TRUE;
@@ -57,12 +56,9 @@ bool8 FldEff_SweetScent(void)
 // From the start menu, without a Pokémon that uses it
 void StartSweetScentWithoutMon(void)
 {
-    u8 taskId;
-
+    RngHud_StartDelay(SWEET_SCENT_DELAY);
     SetWeatherScreenFadeOut();
-    taskId = CreateSweetScentTask();
-    gTasks[taskId].tIsFromMenu = TRUE;
-    SetWordTaskArg(taskId, TASK_ARG_PRESS, RngHud_GetPressAdvances());
+    CreateSweetScentTask();
 }
 
 static void StartSweetScentFieldEffect(void)
@@ -71,7 +67,7 @@ static void StartSweetScentFieldEffect(void)
     FieldEffectActiveListRemove(FLDEFF_SWEET_SCENT);
 }
 
-static u8 CreateSweetScentTask(void)
+static void CreateSweetScentTask(void)
 {
     u8 taskId;
 
@@ -81,23 +77,6 @@ static u8 CreateSweetScentTask(void)
     BeginNormalPaletteFade(~(1 << (gSprites[GetPlayerAvatarSpriteId()].oam.paletteNum + 16)), 4, 0, 8, RGB_RED);
     taskId = CreateTask(TrySweetScentEncounter, 0);
     gTasks[taskId].tTimer = 0;
-    return taskId;
-}
-
-// Closing the menu sometimes takes a frame longer. To always get the same Pokémon for the same press of A,
-// the end depends on the advances since then. This is a bit longer than the effect takes.
-static bool32 IsWaitingForAdvances(u8 taskId)
-{
-    u32 press;
-
-    if (!gTasks[taskId].tIsFromMenu)
-        return FALSE;
-    press = GetWordTaskArg(taskId, TASK_ARG_PRESS);
-    if (RngHud_GetAdvances() - press < SWEET_SCENT_DELAY)
-        return TRUE;
-    // A press during the effect doesn't count
-    RngHud_SetPressAdvances(press);
-    return FALSE;
 }
 
 static void TrySweetScentEncounter(u8 taskId)
@@ -108,7 +87,8 @@ static void TrySweetScentEncounter(u8 taskId)
         BlendPalettes(0x00000040, 8, RGB_RED);
         if (gTasks[taskId].tTimer == 64)
         {
-            if (IsWaitingForAdvances(taskId))
+            // To always get the same Pokémon for the same press of A
+            if (!RngHud_IsDelayAlmostOver())
                 return;
             gTasks[taskId].tTimer = 0;
             if (SweetScentWildEncounter() == TRUE)

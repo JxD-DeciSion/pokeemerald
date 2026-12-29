@@ -542,7 +542,7 @@ static void CB2_UpdatePartyMenu(void)
     BuildOamBuffer();
     DoScheduledBgTilemapCopiesToVram();
     UpdatePaletteFade();
-    RngHud_Draw();
+    RngHud_DrawPartyMenu();
 }
 
 static void VBlankCB_PartyMenu(void)

@@ -78,6 +78,7 @@ struct RngSearch
     bool8 natureGains[NUM_NATURES];     // Which ones do
     bool8 isRoute119;                   // Every rod first rolls for Feebas there
     bool8 isFeebasSpot;
+    u16 encounterRate;                  // For Rock Smash, or 0 if there always is an encounter
     u8 maxSteps;                        // Before the personality, without those for a Pokéblock
     u16 mirageNumber;
     u16 eggSpecies[2];                  // Without and with the bit for a male one
@@ -409,6 +410,9 @@ static u32 PrepareWild(void)
     sSearch.hasNatureGain = FALSE;
     sSearch.isRoute119 = FALSE;
     sSearch.isFeebasSpot = FALSE;
+    sSearch.encounterRate = 0;
+    if (type == RNG_TYPE_ROCK_SMASH)
+        sSearch.encounterRate = GetRockSmashEncounterRate(sSearch.isPlan ? sSearch.place : GetCurrentMapWildMonHeaderId(), sSearch.isPlan);
     sSearch.maxSteps = MIN_WILD_STEPS;
     if (sSearch.isPlan)
     {
@@ -792,7 +796,9 @@ static void TryAddWildResult(u32 state, u32 advances, u32 steps, u32 personality
     struct RngResult *result;
     u32 species, level;
 
+    // The roll right before the Pokémon decides whether there is one
     if ((s32)(advances - sSearch.firstAdvance) < 0
+     || (sSearch.encounterRate != 0 && !IsEncounterRollLucky(state >> 16, sSearch.encounterRate))
      || !IsEncounterFor(state, steps, personality, nature, blocks, &species, &level)
      || species >= NUM_SPECIES // Static on water can read past the end of the list
      || !IsGenderAndAbilityWanted(species, personality))
