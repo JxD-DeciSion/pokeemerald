@@ -433,7 +433,7 @@ void RngId_FinishNewGame(void)
     sStage = STAGE_DONE;
     gSaveBlock1Ptr->rngTarget.mode = sChosenMode;
     sChosenMode = RNG_MODE_EASY;
-    RngPlan_AddToTargetList(RngId_GetTrainerId());
+    RngPlan_StartNewGame(RngId_GetTrainerId());
     RngTimer_CopyToSave();
     if (sTarget.kept.hasSettings)
     {

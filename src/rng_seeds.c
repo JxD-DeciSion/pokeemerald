@@ -110,6 +110,13 @@ static u32 GetPersonality(u32 index, u8 *ivs)
     return (high & 0xFFFF0000) | (low >> 16);
 }
 
+u32 RngSeeds_GetPersonality(u32 index)
+{
+    u8 ivs[NUM_STATS];
+
+    return GetPersonality(index, ivs);
+}
+
 u8 *RngSeeds_AddIvs(u8 *dest, u32 index)
 {
     u8 ivs[NUM_STATS];

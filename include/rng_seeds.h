@@ -7,6 +7,7 @@
 
 u32 RngSeeds_GetSeed(u32 index);
 u32 RngSeeds_GetAdvances(u32 index);      // To the Pokémon
+u32 RngSeeds_GetPersonality(u32 index);
 u32 RngSeeds_Find(u32 seed);              // Its index, or RNG_SEEDS_COUNT
 u8 *RngSeeds_AddIvs(u8 *dest, u32 index);
 

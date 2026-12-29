@@ -8,6 +8,7 @@
 #include "rng_log.h"
 #include "rng_plan.h"
 #include "rng_search.h"
+#include "rng_seeds.h"
 #include "rng_text.h"
 #include "starter_choose.h"
 #include "string_util.h"
@@ -617,21 +618,47 @@ void RngPlan_Choose(u32 index)
     }
 }
 
-void RngPlan_AddToTargetList(u32 trainerId)
+// The seed that belongs to what the player was aiming for, or 0
+static u32 GetSeedForNewGame(u32 trainerId)
+{
+    const struct RngPlannedShinies *planned = RngId_GetPlannedShinies();
+    const struct RngIdFilter *filter = RngId_GetFilter();
+    u32 match = 0;
+    u32 i;
+
+    // Also after missing the SID, because the player has chosen the seed.
+    // The plan is over once another PID was entered.
+    if (planned->count != 0 && filter->hasPid && filter->pid == planned->personalities[0])
+        return planned->seed;
+
+    // The IDs can also be entered without choosing a Pokémon, for example after turning off the game
+    for (i = 0; i < RNG_SEEDS_COUNT; i++)
+    {
+        u32 personality = RngSeeds_GetPersonality(i);
+
+        if (!IsShinyOtIdPersonality(trainerId, personality))
+            continue;
+        if (filter->hasPid && filter->pid == personality)
+            return RngSeeds_GetSeed(i);
+        if (match == 0)
+            match = RngSeeds_GetSeed(i);
+    }
+    return match;
+}
+
+void RngPlan_StartNewGame(u32 trainerId)
 {
     const struct RngPlannedShinies *planned = RngId_GetPlannedShinies();
     u32 i;
 
-    // The clock only gives the other ones now and then, but never 0 for sure
-    if (RngId_IsClockMode() && planned->seed == 0)
+    if (!RngId_IsClockMode())
+        RngId_SetStartSeed(GetSeedForNewGame(trainerId));
+    else if (planned->seed == 0) // The clock only gives the other ones now and then, but never 0 for sure
         return;
 
     for (i = 0; i < planned->count; i++)
     {
-        if (!IsShinyOtIdPersonality(trainerId, planned->personalities[i]))
-            continue;
-        if (!RngId_IsClockMode())
-            RngId_SetStartSeed(planned->seed);
-        RngList_Add(&planned->targets[i]);
+        if (IsShinyOtIdPersonality(trainerId, planned->personalities[i]))
+            RngList_Add(&planned->targets[i]);
     }
 }
