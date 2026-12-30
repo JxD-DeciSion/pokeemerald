@@ -146,6 +146,8 @@
 // values that don't appear in the Pokédex. NATIONAL_DEX_COUNT does not include these values.
 #define NUM_DEX_FLAG_BYTES ROUND_BITS_TO_BYTES(NUM_SPECIES)
 #define NUM_FLAG_BYTES ROUND_BITS_TO_BYTES(FLAGS_COUNT)
+#define NUM_KANTO_FLAG_BYTES ROUND_BITS_TO_BYTES(KANTO_FLAGS_COUNT)
+#define NUM_KANTO_TRAINER_FLAG_BYTES ROUND_BITS_TO_BYTES(KANTO_TRAINER_FLAGS_COUNT)
 #define NUM_TRENDY_SAYING_BYTES ROUND_BITS_TO_BYTES(NUM_TRENDY_SAYINGS)
 
 // This returns the number of arguments passed to it (up to 8).
@@ -998,6 +1000,14 @@ struct ComfortItems
     u16 registeredItems[3]; // For the SELECT button, in addition to registeredItem
 };
 
+// Progress in Kanto. The sizes and the order are part of the save format.
+struct KantoSave
+{
+    /*0x000*/ u8 flags[NUM_KANTO_FLAG_BYTES];
+    /*0x0A0*/ u8 trainerFlags[NUM_KANTO_TRAINER_FLAG_BYTES];
+    /*0x0E0*/ u16 vars[KANTO_VARS_COUNT];
+}; // sizeof: 0x160
+
 struct SaveBlock1
 {
     /*0x00*/ struct Coords16 pos;
@@ -1081,7 +1091,9 @@ struct SaveBlock1
     /*0x31DC*/ struct Roamer roamer;
     /*0x31F8*/ struct EnigmaBerry enigmaBerry;
     /*0x322C*/ struct MysteryGiftSave mysteryGift;
-    /*0x3598*/ u8 unused_3598[0x180];
+    /*0x3598*/ struct KantoSave kanto; // Was unused space, so it is empty in older saves
+    /*0x36F8*/ u8 unused_36F8[0x1C];
+    /*0x3714*/ u32 kantoMagic; // KANTO_SAVE_MAGIC once the data in kanto is valid, see SetUpKantoSave
     /*0x3718*/ u32 trainerHillTimes[NUM_TRAINER_HILL_MODES];
     /*0x3728*/ struct RamScript ramScript;
     /*0x3B14*/ struct RecordMixingGift recordMixingGift;

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "overworld.h"
 #include "event_data.h"
 #include "field_door.h"
 #include "field_camera.h"
@@ -220,6 +221,28 @@ static const u8 sDoorAnimPalettes_BattleTentInterior[] = {9, 9, 9, 9, 9, 9, 9, 9
 static const u8 sDoorAnimPalettes_TrainerHillLobbyElevator[] = {7, 7, 7, 7, 7, 7, 7, 7};
 static const u8 sDoorAnimPalettes_TrainerHillRoofElevator[] = {9, 9, 7, 7, 7, 7, 7, 7};
 
+#define DOOR_SIZE_KANTO 0
+
+static const u8 sDoorAnimTiles_KantoGeneral[] = INCGFX_U8("graphics/door_anims/kanto/general.png", ".4bpp");
+static const u8 sDoorAnimTiles_KantoSlidingSingle[] = INCGFX_U8("graphics/door_anims/kanto/sliding_single.png", ".4bpp");
+static const u8 sDoorAnimTiles_KantoSlidingDouble[] = INCGFX_U8("graphics/door_anims/kanto/sliding_double.png", ".4bpp");
+static const u8 sDoorAnimTiles_KantoVermilion[] = INCGFX_U8("graphics/door_anims/kanto/vermilion.png", ".4bpp");
+
+static const u8 sDoorAnimPalettes_KantoGeneral[] = {2, 2, 2, 2, 2, 2, 2, 2};
+static const u8 sDoorAnimPalettes_KantoSliding[] = {3, 3, 3, 3, 3, 3, 3, 3};
+static const u8 sDoorAnimPalettes_KantoVermilion[] = {9, 9, 9, 9, 9, 9, 9, 9};
+
+// Kanto tilesets reuse the metatile ids of the Hoenn ones, so their doors need a table of their own.
+// The frames are only one metatile high, see DrawCurrentDoorAnimFrame.
+static const struct DoorGraphics sKantoDoorAnimGraphicsTable[] =
+{
+    {METATILE_KantoGeneral_Door,              DOOR_SOUND_NORMAL,  DOOR_SIZE_KANTO, sDoorAnimTiles_KantoGeneral, sDoorAnimPalettes_KantoGeneral},
+    {METATILE_KantoGeneral_Door_SlidingSingle, DOOR_SOUND_SLIDING, DOOR_SIZE_KANTO, sDoorAnimTiles_KantoSlidingSingle, sDoorAnimPalettes_KantoSliding},
+    {METATILE_KantoGeneral_Door_SlidingDouble, DOOR_SOUND_SLIDING, DOOR_SIZE_KANTO, sDoorAnimTiles_KantoSlidingDouble, sDoorAnimPalettes_KantoSliding},
+    {METATILE_KantoVermilionCity_Door,        DOOR_SOUND_NORMAL,  DOOR_SIZE_KANTO, sDoorAnimTiles_KantoVermilion, sDoorAnimPalettes_KantoVermilion},
+    {},
+};
+
 static const struct DoorGraphics sDoorAnimGraphicsTable[] =
 {
     {METATILE_General_Door,                                 DOOR_SOUND_NORMAL,  1, sDoorAnimTiles_General, sDoorAnimPalettes_General},
@@ -290,6 +313,8 @@ static void CopyDoorTilesToVram(const struct DoorGraphics *gfx, const struct Doo
 {
     if (gfx->size == 2)
         CpuFastCopy(gfx->tiles + frame->offset, (void *)(VRAM + TILE_OFFSET_4BPP(DOOR_TILE_START_SIZE2)), 16 * TILE_SIZE_4BPP);
+    else if (gfx->size == DOOR_SIZE_KANTO)
+        CpuFastCopy(gfx->tiles + frame->offset / 2, (void *)(VRAM + TILE_OFFSET_4BPP(DOOR_TILE_START_SIZE1)), 4 * TILE_SIZE_4BPP);
     else
         CpuFastCopy(gfx->tiles + frame->offset, (void *)(VRAM + TILE_OFFSET_4BPP(DOOR_TILE_START_SIZE1)), 8 * TILE_SIZE_4BPP);
 }
@@ -335,6 +360,11 @@ static void DrawCurrentDoorAnimFrame(const struct DoorGraphics *gfx, u32 x, u32 
         // Bottom right metatile
         BuildDoorTiles(&tiles[8], DOOR_TILE_START_SIZE2 + 12, &paletteNums[4]);
         DrawDoorMetatileAt(x + 1, y, &tiles[8]);
+    }
+    else if (gfx->size == DOOR_SIZE_KANTO)
+    {
+        BuildDoorTiles(&tiles[0], DOOR_TILE_START_SIZE1, &paletteNums[0]);
+        DrawDoorMetatileAt(x, y, &tiles[0]);
     }
     else
     {
@@ -425,6 +455,9 @@ static const struct DoorAnimFrame *GetLastDoorFrame(const struct DoorAnimFrame *
 
 static const struct DoorGraphics *GetDoorGraphics(const struct DoorGraphics *gfx, u16 metatileNum)
 {
+    if (IsPlayerInKanto())
+        gfx = sKantoDoorAnimGraphicsTable;
+
     while (gfx->tiles != NULL)
     {
         if (gfx->metatileNum == metatileNum)

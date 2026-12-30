@@ -288,3 +288,9 @@ const u8 gTrainerBackPic_Steven[] = INCGFX_U8("graphics/trainers/back_pics/steve
 
 const u32 gTrainerBackPicPalette_Red[] = INCGFX_U32("graphics/trainers/back_pics/red.png", ".gbapal.lz");
 const u32 gTrainerBackPicPalette_Leaf[] = INCGFX_U32("graphics/trainers/back_pics/leaf.png", ".gbapal.lz");
+
+const u32 gTrainerFrontPic_Engineer[] = INCGFX_U32("graphics/trainers/front_pics/engineer.png", ".4bpp.lz");
+const u32 gTrainerPalette_Engineer[] = INCGFX_U32("graphics/trainers/palettes/engineer.pal", ".gbapal.lz");
+
+const u32 gTrainerFrontPic_Gamer[] = INCGFX_U32("graphics/trainers/front_pics/gamer.png", ".4bpp.lz");
+const u32 gTrainerPalette_Gamer[] = INCGFX_U32("graphics/trainers/palettes/gamer.pal", ".gbapal.lz");

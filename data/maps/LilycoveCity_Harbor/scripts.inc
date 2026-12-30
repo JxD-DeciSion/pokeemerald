@@ -666,3 +666,50 @@ LilycoveCity_Harbor_Text_CollectorBagFull:
 	.string "Your BAG's KEY ITEMS POCKET is full.\p"
 	.string "Please store something in your PC,\n"
 	.string "then come back for the rest.$"
+
+@ The ship to Kanto, after the first time in the HALL OF FAME
+LilycoveCity_Harbor_EventScript_KantoSailor::
+	lock
+	faceplayer
+	goto_if_unset FLAG_SYS_GAME_CLEAR, LilycoveCity_Harbor_EventScript_KantoSailorOnlyChampions
+	msgbox LilycoveCity_Harbor_Text_SailToKanto, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, LilycoveCity_Harbor_EventScript_KantoSailorDeclined
+	msgbox LilycoveCity_Harbor_Text_KantoAllAboard, MSGBOX_DEFAULT
+	closemessage
+	fadescreen FADE_TO_BLACK
+	playse SE_SHIP
+	waitse
+	warpsilent MAP_VERMILION_CITY, 23, 32
+	waitstate
+	release
+	end
+
+LilycoveCity_Harbor_EventScript_KantoSailorOnlyChampions::
+	msgbox LilycoveCity_Harbor_Text_KantoOnlyChampions, MSGBOX_DEFAULT
+	release
+	end
+
+LilycoveCity_Harbor_EventScript_KantoSailorDeclined::
+	msgbox LilycoveCity_Harbor_Text_KantoComeBack, MSGBOX_DEFAULT
+	release
+	end
+
+LilycoveCity_Harbor_Text_KantoOnlyChampions:
+	.string "My ship sails to KANTO, a region\n"
+	.string "far away from HOENN.\p"
+	.string "The TRAINERS there are tough.\n"
+	.string "I only take aboard someone who has\l"
+	.string "beaten the POKéMON LEAGUE.$"
+
+LilycoveCity_Harbor_Text_SailToKanto:
+	.string "Oh! You're the new CHAMPION!\p"
+	.string "My ship sails to VERMILION CITY in\n"
+	.string "the KANTO region.\p"
+	.string "Would you like to come aboard?$"
+
+LilycoveCity_Harbor_Text_KantoAllAboard:
+	.string "All aboard!\n"
+	.string "Next stop, VERMILION CITY!$"
+
+LilycoveCity_Harbor_Text_KantoComeBack:
+	.string "Come back when the sea is calling!$"

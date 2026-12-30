@@ -825,3 +825,102 @@ const struct Tileset gTileset_UnionRoom =
     .metatileAttributes = gMetatileAttributes_UnionRoom,
     .callback = NULL,
 };
+
+const struct Tileset gTileset_KantoGeneral =
+{
+    .isCompressed = TRUE,
+    .isSecondary = FALSE,
+    .tiles = gTilesetTiles_KantoGeneral,
+    .palettes = gTilesetPalettes_KantoGeneral,
+    .metatiles = gMetatiles_KantoGeneral,
+    .metatileAttributes = gMetatileAttributes_KantoGeneral,
+    .callback = InitTilesetAnim_KantoGeneral,
+};
+
+const struct Tileset gTileset_KantoVermilionCity =
+{
+    .isCompressed = TRUE,
+    .isSecondary = TRUE,
+    .tiles = gTilesetTiles_KantoVermilionCity,
+    .palettes = gTilesetPalettes_KantoVermilionCity,
+    .metatiles = gMetatiles_KantoVermilionCity,
+    .metatileAttributes = gMetatileAttributes_KantoVermilionCity,
+    .callback = NULL,
+};
+
+const struct Tileset gTileset_KantoDiglettsCave =
+{
+    .isCompressed = TRUE,
+    .isSecondary = TRUE,
+    .tiles = gTilesetTiles_KantoDiglettsCave,
+    .palettes = gTilesetPalettes_KantoDiglettsCave,
+    .metatiles = gMetatiles_KantoDiglettsCave,
+    .metatileAttributes = gMetatileAttributes_KantoDiglettsCave,
+    .callback = NULL,
+};
+
+const struct Tileset gTileset_KantoBuilding =
+{
+    .isCompressed = TRUE,
+    .isSecondary = FALSE,
+    .tiles = gTilesetTiles_KantoBuilding,
+    .palettes = gTilesetPalettes_KantoBuilding,
+    .metatiles = gMetatiles_KantoBuilding,
+    .metatileAttributes = gMetatileAttributes_KantoBuilding,
+    .callback = NULL,
+};
+
+const struct Tileset gTileset_KantoGenericBuilding1 =
+{
+    .isCompressed = TRUE,
+    .isSecondary = TRUE,
+    .tiles = gTilesetTiles_KantoGenericBuilding1,
+    .palettes = gTilesetPalettes_KantoGenericBuilding1,
+    .metatiles = gMetatiles_KantoGenericBuilding1,
+    .metatileAttributes = gMetatileAttributes_KantoGenericBuilding1,
+    .callback = NULL,
+};
+
+const struct Tileset gTileset_KantoPokemonCenter =
+{
+    .isCompressed = TRUE,
+    .isSecondary = TRUE,
+    .tiles = gTilesetTiles_KantoPokemonCenter,
+    .palettes = gTilesetPalettes_KantoPokemonCenter,
+    .metatiles = gMetatiles_KantoPokemonCenter,
+    .metatileAttributes = gMetatileAttributes_KantoPokemonCenter,
+    .callback = NULL,
+};
+
+const struct Tileset gTileset_KantoFanClubDaycare =
+{
+    .isCompressed = TRUE,
+    .isSecondary = TRUE,
+    .tiles = gTilesetTiles_KantoFanClubDaycare,
+    .palettes = gTilesetPalettes_KantoFanClubDaycare,
+    .metatiles = gMetatiles_KantoFanClubDaycare,
+    .metatileAttributes = gMetatileAttributes_KantoFanClubDaycare,
+    .callback = NULL,
+};
+
+const struct Tileset gTileset_KantoMart =
+{
+    .isCompressed = TRUE,
+    .isSecondary = TRUE,
+    .tiles = gTilesetTiles_KantoMart,
+    .palettes = gTilesetPalettes_KantoMart,
+    .metatiles = gMetatiles_KantoMart,
+    .metatileAttributes = gMetatileAttributes_KantoMart,
+    .callback = NULL,
+};
+
+const struct Tileset gTileset_KantoGenericBuilding2 =
+{
+    .isCompressed = TRUE,
+    .isSecondary = TRUE,
+    .tiles = gTilesetTiles_KantoGenericBuilding2,
+    .palettes = gTilesetPalettes_KantoGenericBuilding2,
+    .metatiles = gMetatiles_KantoGenericBuilding2,
+    .metatileAttributes = gMetatileAttributes_KantoGenericBuilding2,
+    .callback = NULL,
+};

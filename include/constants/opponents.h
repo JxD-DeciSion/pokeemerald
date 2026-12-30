@@ -861,7 +861,28 @@
 //       More space can be made by shifting flags around in constants/flags.h or changing how trainer flags are handled
 //       MAX_TRAINERS_COUNT can be increased but will take up additional saveblock space
 
-#define TRAINERS_COUNT                      855
 #define MAX_TRAINERS_COUNT                  864
+
+// Kanto. Only append here, each trainer uses the flag KANTO_TRAINER_FLAGS_START + (id - KANTO_TRAINERS_START).
+// Must stay below TRAINER_FRONTIER_BRAIN.
+#define KANTO_TRAINERS_START                MAX_TRAINERS_COUNT
+#define TRAINER_BUG_CATCHER_KEIGO           (KANTO_TRAINERS_START + 0)
+#define TRAINER_CAMPER_RICKY                (KANTO_TRAINERS_START + 1)
+#define TRAINER_PICNICKER_NANCY             (KANTO_TRAINERS_START + 2)
+#define TRAINER_BUG_CATCHER_ELIJAH          (KANTO_TRAINERS_START + 3)
+#define TRAINER_PICNICKER_ISABELLE          (KANTO_TRAINERS_START + 4)
+#define TRAINER_CAMPER_JEFF                 (KANTO_TRAINERS_START + 5)
+#define TRAINER_YOUNGSTER_EDDIE             (KANTO_TRAINERS_START + 6)
+#define TRAINER_GAMER_HUGO                  (KANTO_TRAINERS_START + 7)
+#define TRAINER_YOUNGSTER_DILLON            (KANTO_TRAINERS_START + 8)
+#define TRAINER_YOUNGSTER_DAVE              (KANTO_TRAINERS_START + 9)
+#define TRAINER_GAMER_JASPER                (KANTO_TRAINERS_START + 10)
+#define TRAINER_GAMER_DARIAN                (KANTO_TRAINERS_START + 11)
+#define TRAINER_ENGINEER_BRAXTON            (KANTO_TRAINERS_START + 12)
+#define TRAINER_YOUNGSTER_YASU              (KANTO_TRAINERS_START + 13)
+#define TRAINER_GAMER_DIRK                  (KANTO_TRAINERS_START + 14)
+#define TRAINER_ENGINEER_BERNIE             (KANTO_TRAINERS_START + 15)
+
+#define TRAINERS_COUNT                      (KANTO_TRAINERS_START + 16)
 
 #endif  // GUARD_CONSTANTS_OPPONENTS_H

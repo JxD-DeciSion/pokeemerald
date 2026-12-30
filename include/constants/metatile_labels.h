@@ -787,4 +787,20 @@
 #define METATILE_RSMossdeepGym_Switch_Down     0x239
 #define METATILE_RSMossdeepGym_Switch_Up       0x238
 
+// Kanto tilesets
+#define METATILE_KantoGeneral_Door                     0x03D
+#define METATILE_KantoGeneral_Door_SlidingSingle       0x062
+#define METATILE_KantoGeneral_Door_SlidingDouble       0x15B
+#define METATILE_KantoGeneral_Grass                    0x00D
+#define METATILE_KantoGeneral_Grass_Mowed              0x001
+#define METATILE_KantoGeneral_ThinTreeTop_Grass        0x00A
+#define METATILE_KantoGeneral_ThinTreeTop_Mowed        0x013
+#define METATILE_KantoGeneral_WideTreeTopLeft_Grass    0x00B
+#define METATILE_KantoGeneral_WideTreeTopLeft_Mowed    0x00E
+#define METATILE_KantoGeneral_WideTreeTopRight_Grass   0x00C
+#define METATILE_KantoGeneral_WideTreeTopRight_Mowed   0x00F
+#define METATILE_KantoBuilding_PC_Off                  0x062
+#define METATILE_KantoBuilding_PC_On                   0x063
+#define METATILE_KantoVermilionCity_Door               0x29E
+
 #endif // GUARD_METATILE_LABELS_H

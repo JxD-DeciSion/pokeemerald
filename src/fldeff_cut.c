@@ -353,6 +353,26 @@ bool8 FldEff_CutGrass(void)
 // set map grid metatile depending on x, y
 static void SetCutGrassMetatile(s16 x, s16 y)
 {
+    if (IsPlayerInKanto())
+    {
+        switch (MapGridGetMetatileIdAt(x, y))
+        {
+        case METATILE_KantoGeneral_Grass:
+            MapGridSetMetatileIdAt(x, y, METATILE_KantoGeneral_Grass_Mowed);
+            break;
+        case METATILE_KantoGeneral_ThinTreeTop_Grass:
+            MapGridSetMetatileIdAt(x, y, METATILE_KantoGeneral_ThinTreeTop_Mowed);
+            break;
+        case METATILE_KantoGeneral_WideTreeTopLeft_Grass:
+            MapGridSetMetatileIdAt(x, y, METATILE_KantoGeneral_WideTreeTopLeft_Mowed);
+            break;
+        case METATILE_KantoGeneral_WideTreeTopRight_Grass:
+            MapGridSetMetatileIdAt(x, y, METATILE_KantoGeneral_WideTreeTopRight_Mowed);
+            break;
+        }
+        return;
+    }
+
     switch (MapGridGetMetatileIdAt(x, y))
     {
     case METATILE_Fortree_LongGrass_Root:
@@ -418,6 +438,9 @@ static void SetCutGrassMetatiles(s16 x, s16 y)
 {
     s16 i;
     s16 lowerY = y + sCutSquareSide;
+
+    if (IsPlayerInKanto()) // Kanto has no long grass
+        return;
 
     for (i = 0; i < sCutSquareSide; i++)
     {
@@ -590,6 +613,8 @@ static void CutGrassSpriteCallbackEnd(struct Sprite *sprite)
 void FixLongGrassMetatilesWindowTop(s16 x, s16 y)
 {
     u8 metatileBehavior = MapGridGetMetatileBehaviorAt(x, y);
+    if (IsPlayerInKanto())
+        return;
     if (MetatileBehavior_IsLongGrass_Duplicate(metatileBehavior))
     {
         switch (GetLongGrassCaseAt(x, y + 1))
@@ -612,6 +637,8 @@ void FixLongGrassMetatilesWindowTop(s16 x, s16 y)
 
 void FixLongGrassMetatilesWindowBottom(s16 x, s16 y)
 {
+    if (IsPlayerInKanto())
+        return;
     if (MapGridGetMetatileIdAt(x, y) == METATILE_General_Grass)
     {
         u8 metatileBehavior = MapGridGetMetatileBehaviorAt(x, y + 1);

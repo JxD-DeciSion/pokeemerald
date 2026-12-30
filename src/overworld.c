@@ -42,6 +42,7 @@
 #include "play_time.h"
 #include "pokedex.h"
 #include "random.h"
+#include "region_map.h"
 #include "roamer.h"
 #include "rotating_gate.h"
 #include "safari_zone.h"
@@ -1375,6 +1376,13 @@ bool8 Overworld_MapTypeAllowsTeleportAndFly(u8 mapType)
         return TRUE;
     else
         return FALSE;
+}
+
+// Kanto maps have their own tilesets with the ids of the Hoenn ones, so code that
+// compares or sets metatile ids has to check this first.
+bool8 IsPlayerInKanto(void)
+{
+    return IsKantoMapSecId(gMapHeader.regionMapSectionId);
 }
 
 bool8 IsMapTypeIndoors(u8 mapType)

@@ -207,3 +207,30 @@ const u16 gMetatileAttributes_MysteryEventsHouse[] = INCBIN_U16("data/tilesets/s
 
 const u16 gMetatiles_UnionRoom[] = INCBIN_U16("data/tilesets/secondary/union_room/metatiles.bin");
 const u16 gMetatileAttributes_UnionRoom[] = INCBIN_U16("data/tilesets/secondary/union_room/metatile_attributes.bin");
+
+const u16 gMetatiles_KantoGeneral[] = INCBIN_U16("data/tilesets/primary/kanto_general/metatiles.bin");
+const u16 gMetatileAttributes_KantoGeneral[] = INCBIN_U16("data/tilesets/primary/kanto_general/metatile_attributes.bin");
+
+const u16 gMetatiles_KantoVermilionCity[] = INCBIN_U16("data/tilesets/secondary/kanto_vermilion_city/metatiles.bin");
+const u16 gMetatileAttributes_KantoVermilionCity[] = INCBIN_U16("data/tilesets/secondary/kanto_vermilion_city/metatile_attributes.bin");
+
+const u16 gMetatiles_KantoDiglettsCave[] = INCBIN_U16("data/tilesets/secondary/kanto_digletts_cave/metatiles.bin");
+const u16 gMetatileAttributes_KantoDiglettsCave[] = INCBIN_U16("data/tilesets/secondary/kanto_digletts_cave/metatile_attributes.bin");
+
+const u16 gMetatiles_KantoBuilding[] = INCBIN_U16("data/tilesets/primary/kanto_building/metatiles.bin");
+const u16 gMetatileAttributes_KantoBuilding[] = INCBIN_U16("data/tilesets/primary/kanto_building/metatile_attributes.bin");
+
+const u16 gMetatiles_KantoGenericBuilding1[] = INCBIN_U16("data/tilesets/secondary/kanto_generic_building1/metatiles.bin");
+const u16 gMetatileAttributes_KantoGenericBuilding1[] = INCBIN_U16("data/tilesets/secondary/kanto_generic_building1/metatile_attributes.bin");
+
+const u16 gMetatiles_KantoPokemonCenter[] = INCBIN_U16("data/tilesets/secondary/kanto_pokemon_center/metatiles.bin");
+const u16 gMetatileAttributes_KantoPokemonCenter[] = INCBIN_U16("data/tilesets/secondary/kanto_pokemon_center/metatile_attributes.bin");
+
+const u16 gMetatiles_KantoFanClubDaycare[] = INCBIN_U16("data/tilesets/secondary/kanto_fan_club_daycare/metatiles.bin");
+const u16 gMetatileAttributes_KantoFanClubDaycare[] = INCBIN_U16("data/tilesets/secondary/kanto_fan_club_daycare/metatile_attributes.bin");
+
+const u16 gMetatiles_KantoMart[] = INCBIN_U16("data/tilesets/secondary/kanto_mart/metatiles.bin");
+const u16 gMetatileAttributes_KantoMart[] = INCBIN_U16("data/tilesets/secondary/kanto_mart/metatile_attributes.bin");
+
+const u16 gMetatiles_KantoGenericBuilding2[] = INCBIN_U16("data/tilesets/secondary/kanto_generic_building2/metatiles.bin");
+const u16 gMetatileAttributes_KantoGenericBuilding2[] = INCBIN_U16("data/tilesets/secondary/kanto_generic_building2/metatile_attributes.bin");

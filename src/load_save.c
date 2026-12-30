@@ -66,6 +66,31 @@ void ClearSav1(void)
     CpuFill16(0, &gSaveblock1, sizeof(struct SaveBlock1ASLR));
 }
 
+#define KANTO_SAVE_MAGIC 0x4F544E4B
+
+// In save files from older versions, the space for Kanto is empty or has the RNG data of RNGman.
+// The latter is moved to its new place, like RNGman does.
+void SetUpKantoSave(void)
+{
+    if (gSaveBlock1Ptr->kantoMagic != KANTO_SAVE_MAGIC)
+    {
+        if (gPokemonStoragePtr->rngTargetVersion == RNG_TARGET_NOT_MOVED)
+            memcpy(gPokemonStoragePtr->rngTarget, &gSaveBlock1Ptr->kanto, sizeof(gPokemonStoragePtr->rngTarget));
+        memset(&gSaveBlock1Ptr->kanto, 0, sizeof(gSaveBlock1Ptr->kanto));
+        memset(gSaveBlock1Ptr->unused_36F8, 0, sizeof(gSaveBlock1Ptr->unused_36F8));
+        gSaveBlock1Ptr->kantoMagic = KANTO_SAVE_MAGIC;
+    }
+    gPokemonStoragePtr->rngTargetVersion = RNG_TARGET_MOVED;
+}
+
+// For a new game, after SaveBlock1 was cleared
+void ClearKantoSave(void)
+{
+    gSaveBlock1Ptr->kantoMagic = KANTO_SAVE_MAGIC;
+    memset(gPokemonStoragePtr->rngTarget, 0, sizeof(gPokemonStoragePtr->rngTarget));
+    gPokemonStoragePtr->rngTargetVersion = RNG_TARGET_MOVED;
+}
+
 // Offset is the sum of the trainer id bytes
 void SetSaveBlocksPointers(u16 offset)
 {

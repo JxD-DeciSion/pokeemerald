@@ -1640,6 +1640,26 @@
 
 #define FLAGS_COUNT (DAILY_FLAGS_END + 1)
 
+// Kanto flags (stored in gSaveBlock1Ptr->kanto). Only append here, the numbers are part of the save format.
+#define KANTO_FLAGS_START                       0x1000
+#define KANTO_FLAGS_COUNT                       0x500
+#define FLAG_HIDE_ROUTE11_X_DEFEND              (KANTO_FLAGS_START + 0x0)
+#define FLAG_HIDE_ROUTE11_GREAT_BALL            (KANTO_FLAGS_START + 0x1)
+#define FLAG_HIDE_ROUTE11_AWAKENING             (KANTO_FLAGS_START + 0x2)
+#define FLAG_HIDDEN_ITEM_VERMILION_CITY_MAX_ETHER (KANTO_FLAGS_START + 0x3)
+#define FLAG_HIDDEN_ITEM_ROUTE6_SITRUS_BERRY    (KANTO_FLAGS_START + 0x4)
+#define FLAG_HIDDEN_ITEM_ROUTE6_RARE_CANDY      (KANTO_FLAGS_START + 0x5)
+#define FLAG_HIDDEN_ITEM_ROUTE11_ESCAPE_ROPE    (KANTO_FLAGS_START + 0x6)
+#define FLAG_DID_CH_DING_TRADE                  (KANTO_FLAGS_START + 0x7)
+#define FLAG_DID_NINA_TRADE                     (KANTO_FLAGS_START + 0x8)
+#define FLAG_HEARD_FAN_CLUB_CHAIRMAN_STORY      (KANTO_FLAGS_START + 0x9)
+#define FLAG_VISITED_VERMILION_CITY             (KANTO_FLAGS_START + 0xA)
+
+// One flag for each trainer from KANTO_TRAINERS_START on, in the order of constants/opponents.h
+#define KANTO_TRAINER_FLAGS_START               (KANTO_FLAGS_START + KANTO_FLAGS_COUNT)
+#define KANTO_TRAINER_FLAGS_COUNT               0x200
+#define KANTO_FLAGS_END                         (KANTO_TRAINER_FLAGS_START + KANTO_TRAINER_FLAGS_COUNT - 1)
+
 // Special Flags (Stored in EWRAM (sSpecialFlags), not in the SaveBlock)
 #define SPECIAL_FLAGS_START                     0x4000
 #define FLAG_HIDE_MAP_NAME_POPUP                (SPECIAL_FLAGS_START + 0x0)

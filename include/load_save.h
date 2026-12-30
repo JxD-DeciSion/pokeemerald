@@ -37,6 +37,8 @@ extern struct PokemonStorage *gPokemonStoragePtr;
 void CheckForFlashMemory(void);
 void ClearSav2(void);
 void ClearSav1(void);
+void SetUpKantoSave(void);
+void ClearKantoSave(void);
 void SetSaveBlocksPointers(u16 offset);
 void MoveSaveBlocks_ResetHeap(void);
 u32 UseContinueGameWarp(void);

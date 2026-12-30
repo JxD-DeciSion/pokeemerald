@@ -16,12 +16,21 @@ ROWS        0   1   2   3   4   5
             24  25  26  27  28  29
 */
 
+// For PokemonStorage.rngTargetVersion. This is the save file format of the RNGman version of this game,
+// it is kept here so that save files can be used in both.
+#define RNG_TARGET_NOT_MOVED 0 // The save file is older and might have RNG data in place of SaveBlock1.kanto
+#define RNG_TARGET_MOVED     1
+
 struct PokemonStorage
 {
     /*0x0000*/ u8 currentBox;
     /*0x0004*/ struct BoxPokemon boxes[TOTAL_BOXES_COUNT][IN_BOX_COUNT];
     /*0x8344*/ u8 boxNames[TOTAL_BOXES_COUNT][BOX_NAME_LENGTH + 1];
     /*0x83C2*/ u8 boxWallpapers[TOTAL_BOXES_COUNT];
+    // The original game ends here and leaves the rest of the sector empty
+    /*0x83D0*/ u32 checksumBalance; // Only set in the save file, see BalanceStorageChecksum
+    /*0x83D4*/ u32 rngTargetVersion;
+    /*0x83D8*/ u8 rngTarget[0x170]; // Not used here, only kept for RNGman
 };
 
 extern struct PokemonStorage *gPokemonStoragePtr;
