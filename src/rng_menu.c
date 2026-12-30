@@ -12,6 +12,7 @@
 #include "main.h"
 #include "overworld.h"
 #include "palette.h"
+#include "pokemon_storage_system.h"
 #include "pokemon_summary_screen.h"
 #include "random.h"
 #include "rng_hud.h"
@@ -515,10 +516,10 @@ static u8 *AddItemValue(u8 *dest, u32 item)
     case ITEM_TARGET:
         if (sIsEditingFrame)
             return RngText_AddDecimal(dest, sFrame, RNG_ADVANCE_DIGITS);
-        if (!gSaveBlock1Ptr->rngTarget.active)
+        if (!gPokemonStoragePtr->rngTarget.active)
             dest = RngText_AddString(RngText_AddString(dest, sText_NoTarget) - 1, sText_NoShift);
         else
-            dest = RngText_AddAdvances(dest, gSaveBlock1Ptr->rngTarget.advances);
+            dest = RngText_AddAdvances(dest, gPokemonStoragePtr->rngTarget.advances);
         return RngTimer_AddShift(RngText_AddString(dest, sText_Shift));
     case ITEM_SPECIAL:
         if (sFilter.special == RNG_SPECIAL_ANY)
@@ -1102,13 +1103,13 @@ static u32 GetMap(void)
 static void LoadSettings(void)
 {
     struct RngKept *kept = RngId_GetKept();
-    const struct RngSettings *saved = &gSaveBlock1Ptr->rngTarget.settings;
+    const struct RngSettings *saved = &gPokemonStoragePtr->rngTarget.settings;
 
     // After loading a save file from before going to another map, what was chosen back then fits better
     if (!kept->hasSettings || (kept->settings.map != GetMap() && saved->map == GetMap()))
     {
         kept->settings = *saved;
-        kept->filterExtra = gSaveBlock1Ptr->rngTarget.filterExtra;
+        kept->filterExtra = gPokemonStoragePtr->rngTarget.filterExtra;
         kept->hasSettings = TRUE;
     }
     sExtra = kept->filterExtra;
@@ -1123,8 +1124,8 @@ static void StoreSettings(void)
     kept->settings.filter = sFilter;
     kept->settings.map = sLastMap;
     kept->filterExtra = sExtra;
-    gSaveBlock1Ptr->rngTarget.settings = kept->settings;
-    gSaveBlock1Ptr->rngTarget.filterExtra = sExtra;
+    gPokemonStoragePtr->rngTarget.settings = kept->settings;
+    gPokemonStoragePtr->rngTarget.filterExtra = sExtra;
 }
 
 static void CopySettingsToPlan(void)
@@ -1473,7 +1474,7 @@ static void StartEditingFrame(u8 taskId)
     sStatus = RNG_SEARCH_OK;
     sIsEditingFrame = TRUE;
     sFrameDigit = RNG_ADVANCE_FIRST_DIGIT;
-    sFrame = gSaveBlock1Ptr->rngTarget.active ? gSaveBlock1Ptr->rngTarget.advances : RngHud_GetAdvances();
+    sFrame = gPokemonStoragePtr->rngTarget.active ? gPokemonStoragePtr->rngTarget.advances : RngHud_GetAdvances();
     DrawFilters();
     gTasks[taskId].func = Task_EditFrame;
 }

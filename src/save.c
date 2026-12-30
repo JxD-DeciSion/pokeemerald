@@ -174,6 +174,20 @@ static u8 WriteSaveSectorOrSlot(u16 sectorId, const struct SaveSectorLocation *l
     return status;
 }
 
+// The original game (and tools for its save files) only calculates the checksum of the last sector up to
+// the box wallpapers. This makes the sum of everything after that 0, so that the checksum stays valid there.
+static void BalanceStorageChecksum(void)
+{
+    u32 i;
+    u32 sum = 0;
+    u32 *data = (u32 *)&gReadWriteSector->data[offsetof(struct PokemonStorage, checksumBalance) % SECTOR_DATA_SIZE];
+
+    data[0] = 0;
+    for (i = 0; i < (sizeof(struct PokemonStorage) - offsetof(struct PokemonStorage, checksumBalance)) / 4; i++)
+        sum += data[i];
+    data[0] = -sum;
+}
+
 static u8 HandleWriteSector(u16 sectorId, const struct SaveSectorLocation *locations)
 {
     u16 i;
@@ -203,7 +217,13 @@ static u8 HandleWriteSector(u16 sectorId, const struct SaveSectorLocation *locat
     for (i = 0; i < size; i++)
         gReadWriteSector->data[i] = data[i];
 
-    gReadWriteSector->checksum = CalculateChecksum(data, size);
+    if (sectorId == SECTOR_ID_PKMN_STORAGE_END)
+    {
+        BalanceStorageChecksum();
+        gIsRngTargetMovePending = FALSE;
+    }
+
+    gReadWriteSector->checksum = CalculateChecksum(gReadWriteSector->data, size);
 
     return TryWriteSector(sector, gReadWriteSector->data);
 }
@@ -337,7 +357,20 @@ static u8 HandleReplaceSector(u16 sectorId, const struct SaveSectorLocation *loc
     for (i = 0; i < size; i++)
         gReadWriteSector->data[i] = data[i];
 
-    gReadWriteSector->checksum = CalculateChecksum(data, size);
+    if (sectorId == SECTOR_ID_PKMN_STORAGE_END)
+    {
+        BalanceStorageChecksum();
+        gIsRngTargetMovePending = FALSE;
+    }
+
+    // Saving without the PC would lose the RNG target if the PC in the save file doesn't have it yet,
+    // so it also stays at the old place until then.
+    if (sectorId == SECTOR_ID_SAVEBLOCK1_END && gIsRngTargetMovePending)
+        CpuCopy32(&gPokemonStoragePtr->rngTarget,
+                  &gReadWriteSector->data[offsetof(struct SaveBlock1, unused_3598) % SECTOR_DATA_SIZE],
+                  sizeof(struct RngTarget));
+
+    gReadWriteSector->checksum = CalculateChecksum(gReadWriteSector->data, size);
 
     // Erase old save data
     EraseFlashSector(sector);
@@ -885,6 +918,7 @@ u8 LoadGameSave(u8 saveType)
     case SAVE_NORMAL:
     default:
         status = TryLoadSaveSlot(FULL_SAVE_SLOT, gRamSaveSectorLocations);
+        SetUpSavedRngTarget();
         CopyPartyAndObjectsFromSave();
         gSaveFileStatus = status;
         gGameContinueCallback = NULL;

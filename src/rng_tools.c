@@ -1,6 +1,7 @@
 #include "global.h"
 #include "item.h"
 #include "main.h"
+#include "pokemon_storage_system.h"
 #include "rng_battle.h"
 #include "rng_hud.h"
 #include "rng_id.h"
@@ -122,7 +123,7 @@ static u8 *AddItemValue(u8 *dest, u32 item)
     switch (item)
     {
     case ITEM_DISPLAY:
-        return RngText_AddString(dest, gSaveBlock1Ptr->rngTarget.hideDisplay ? sText_Hidden : sText_Shown);
+        return RngText_AddString(dest, gPokemonStoragePtr->rngTarget.hideDisplay ? sText_Hidden : sText_Shown);
     case ITEM_REACTION:
         return RngTimer_AddMenuValue(dest);
     case ITEM_LIST:
@@ -255,7 +256,7 @@ void RngTools_OpenPage(u8 taskId)
 // Returns 0 if there is none, or not enough time before it
 static u32 GetFrameBeforeTarget(void)
 {
-    const struct RngTarget *target = &gSaveBlock1Ptr->rngTarget;
+    const struct RngTarget *target = &gPokemonStoragePtr->rngTarget;
     u32 rest = RngHud_GetDelay(target->type) + SKIP_REST;
 
     return (target->active && target->advances > rest) ? target->advances - rest : 0;
@@ -341,7 +342,7 @@ static bool32 ChangeItem(s32 change)
     switch (sCursor)
     {
     case ITEM_DISPLAY:
-        gSaveBlock1Ptr->rngTarget.hideDisplay ^= TRUE;
+        gPokemonStoragePtr->rngTarget.hideDisplay ^= TRUE;
         return TRUE;
     case ITEM_BATTLE:
         RngBattle_ChangeTool(change);

@@ -167,9 +167,10 @@ void NewGameInitData(void)
     ZeroEnemyPartyMons();
     ResetPokedex();
     ClearFrontierRecord();
-    hideDisplay = gSaveBlock1Ptr->rngTarget.hideDisplay;
+    hideDisplay = gPokemonStoragePtr->rngTarget.hideDisplay;
     ClearSav1();
-    gSaveBlock1Ptr->rngTarget.hideDisplay = hideDisplay;
+    ClearSavedRngTarget();
+    gPokemonStoragePtr->rngTarget.hideDisplay = hideDisplay;
     ClearAllMail();
     gSaveBlock2Ptr->specialSaveWarpFlags = 0;
     gSaveBlock2Ptr->gcnLinkFlags = 0;

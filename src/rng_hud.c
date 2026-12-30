@@ -3,6 +3,7 @@
 #include "main.h"
 #include "palette.h"
 #include "pokemon.h"
+#include "pokemon_storage_system.h"
 #include "pokemon_summary_screen.h"
 #include "random.h"
 #include "rng_battle.h"
@@ -237,7 +238,7 @@ static struct RngKept *GetKeptOffset(void)
     if (kept->offsetOwner != trainerId)
     {
         kept->offsetOwner = trainerId;
-        kept->advOffset = gSaveBlock1Ptr->rngTarget.advOffset;
+        kept->advOffset = gPokemonStoragePtr->rngTarget.advOffset;
     }
     return kept;
 }
@@ -251,7 +252,7 @@ void RngHud_ApplyOffset(void)
 {
     u32 offset = RngHud_GetOffset();
 
-    gSaveBlock1Ptr->rngTarget.advOffset = offset;
+    gPokemonStoragePtr->rngTarget.advOffset = offset;
     if (offset != 0)
         RngHud_SkipTo(offset);
 }
@@ -272,7 +273,7 @@ static s32 GetDifference(u32 to, u32 from)
 
 void RngHud_SetTarget(u32 type, u32 advances, bool32 fromReset)
 {
-    struct RngTarget *target = &gSaveBlock1Ptr->rngTarget;
+    struct RngTarget *target = &gPokemonStoragePtr->rngTarget;
 
     target->active = TRUE;
     target->type = type;
@@ -284,13 +285,13 @@ void RngHud_SetTarget(u32 type, u32 advances, bool32 fromReset)
 
 void RngHud_ClearTarget(void)
 {
-    gSaveBlock1Ptr->rngTarget.active = FALSE;
+    gPokemonStoragePtr->rngTarget.active = FALSE;
     sHit.hasOldTarget = TRUE;
 }
 
 bool32 RngHud_ArePeoplePaused(void)
 {
-    return gSaveBlock1Ptr->rngTarget.active && gSaveBlock1Ptr->rngTarget.type == RNG_TYPE_EGG;
+    return gPokemonStoragePtr->rngTarget.active && gPokemonStoragePtr->rngTarget.type == RNG_TYPE_EGG;
 }
 
 u32 RngHud_GetDelay(u32 type)
@@ -313,7 +314,7 @@ u32 RngHud_GetDelay(u32 type)
     // The others are learned from the last attempt
     if (RngId_GetKept()->delays[type] != 0)
         return RngId_GetKept()->delays[type];
-    return gSaveBlock1Ptr->rngTarget.delays[type];
+    return gPokemonStoragePtr->rngTarget.delays[type];
 }
 
 void RngHud_BeginHit(u32 type)
@@ -346,7 +347,7 @@ static void LearnReaction(u32 press, u32 bestPress)
 
 static void FinishHit(u32 personality)
 {
-    struct RngTarget *target = &gSaveBlock1Ptr->rngTarget;
+    struct RngTarget *target = &gPokemonStoragePtr->rngTarget;
     u32 delay;
 
     if (sPendingType != RNG_TYPE_EGG)
@@ -422,8 +423,8 @@ void RngHud_EndEggHit(u32 personality)
         AddToLog(GetDaycareEggSpecies(personality));
 
     // There can't be another Egg until this one is picked up
-    if (personality != 0 && gSaveBlock1Ptr->rngTarget.type == RNG_TYPE_EGG)
-        gSaveBlock1Ptr->rngTarget.active = FALSE;
+    if (personality != 0 && gPokemonStoragePtr->rngTarget.type == RNG_TYPE_EGG)
+        gPokemonStoragePtr->rngTarget.active = FALSE;
 }
 
 void RngHud_EndIdHit(u32 trainerId)
@@ -450,14 +451,14 @@ void RngHud_EndIdHit(u32 trainerId)
 // Advances until the button has to be pressed
 static s32 GetAdvancesToPress(u32 advances)
 {
-    const struct RngTarget *target = &gSaveBlock1Ptr->rngTarget;
+    const struct RngTarget *target = &gPokemonStoragePtr->rngTarget;
 
     return GetDifference(target->advances, advances) - RngHud_GetDelay(target->type);
 }
 
 static bool32 IsTargetValid(void)
 {
-    const struct RngTarget *target = &gSaveBlock1Ptr->rngTarget;
+    const struct RngTarget *target = &gPokemonStoragePtr->rngTarget;
 
     return target->active
         && target->type < RNG_TYPE_COUNT
@@ -508,7 +509,7 @@ void RngHud_Update(void)
 
     if ((gMain.heldKeysRaw & TOGGLE_HOLD) && (gMain.newKeysRaw & TOGGLE_PRESS))
     {
-        gSaveBlock1Ptr->rngTarget.hideDisplay ^= TRUE;
+        gPokemonStoragePtr->rngTarget.hideDisplay ^= TRUE;
         // Don't also use the registered item
         gMain.newKeys &= ~TOGGLE_PRESS;
         gMain.newAndRepeatedKeys &= ~TOGGLE_PRESS;
@@ -556,7 +557,7 @@ static void DrawRow(u32 row, const u8 *text)
 // Every Egg is another one from then on, so look for the next one that matches the last search.
 static void UpdateEggTarget(u32 advances)
 {
-    const struct RngTarget *target = &gSaveBlock1Ptr->rngTarget;
+    const struct RngTarget *target = &gPokemonStoragePtr->rngTarget;
     u32 difference = RngHud_GetEggDifference();
 
     if (!target->active || target->type != RNG_TYPE_EGG || target->seed != gRngSeed
@@ -649,7 +650,7 @@ static void DrawIdTargetRow(u32 advances)
 
 static void DrawTargetRow(u32 advances)
 {
-    const struct RngTarget *target = &gSaveBlock1Ptr->rngTarget;
+    const struct RngTarget *target = &gPokemonStoragePtr->rngTarget;
     u8 text[RNG_TEXT_COLUMNS * 2];
     u8 *end;
 
@@ -911,7 +912,7 @@ static void Draw(void)
     }
 
     paletteNum = FindFreePalette();
-    if (gSaveBlock1Ptr->rngTarget.hideDisplay || paletteNum == PALETTE_NONE || !AreTilesFree())
+    if (gPokemonStoragePtr->rngTarget.hideDisplay || paletteNum == PALETTE_NONE || !AreTilesFree())
     {
         Hide();
         return;
@@ -928,7 +929,7 @@ static void Draw(void)
         DrawRngRow(advances);
         if (sIsNewGame && RngId_IsTargetVisible())
             DrawIdTargetRow(advances);
-        else if (!sIsNewGame && gSaveBlock1Ptr->rngTarget.active)
+        else if (!sIsNewGame && gPokemonStoragePtr->rngTarget.active)
             DrawTargetRow(advances);
     }
     else if (RngBattle_IsShown())
