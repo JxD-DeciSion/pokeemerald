@@ -985,6 +985,16 @@ static void InitMapBasedOnPlayerLocation(void)
         return;
     }
 
+    if (IsPlayerInKanto())
+    {
+        // There is no map of Kanto yet. Show the port where the ship to Kanto leaves.
+        sRegionMap->mapSecId = MAPSEC_LILYCOVE_CITY;
+        sRegionMap->playerIsInCave = FALSE;
+        sRegionMap->cursorPosX = gRegionMapEntries[MAPSEC_LILYCOVE_CITY].x + MAPCURSOR_X_MIN;
+        sRegionMap->cursorPosY = gRegionMapEntries[MAPSEC_LILYCOVE_CITY].y + MAPCURSOR_Y_MIN;
+        return;
+    }
+
     switch (GetMapTypeByGroupAndId(gSaveBlock1Ptr->location.mapGroup, gSaveBlock1Ptr->location.mapNum))
     {
     default:
@@ -1632,9 +1642,18 @@ bool8 IsRegionMapZoomed(void)
     return sRegionMap->zoomed;
 }
 
+bool32 IsKantoMapSecId(mapsec_u8_t mapSecId)
+{
+    return mapSecId >= KANTO_MAPSEC_START && mapSecId <= KANTO_MAPSEC_END;
+}
+
+// Places that are not on the map of Hoenn
 bool32 IsEventIslandMapSecId(mapsec_u8_t mapSecId)
 {
     u32 i;
+
+    if (IsKantoMapSecId(mapSecId))
+        return TRUE;
 
     for (i = 0; i < ARRAY_COUNT(sMapSecIdsOffMap); i++)
     {

@@ -12434,3 +12434,211 @@ static const struct TrainerMonNoItemDefaultMoves sParty_MayLinkPlaceholder[] = {
     .species = SPECIES_KYOGRE,
     }
 };
+
+static const struct TrainerMonNoItemDefaultMoves sParty_KeigoKanto[] = {
+    {
+    .iv = 50,
+    .lvl = 46,
+    .species = SPECIES_BEEDRILL,
+    },
+    {
+    .iv = 50,
+    .lvl = 46,
+    .species = SPECIES_BUTTERFREE,
+    },
+    {
+    .iv = 50,
+    .lvl = 47,
+    .species = SPECIES_VENOMOTH,
+    }
+};
+
+static const struct TrainerMonNoItemDefaultMoves sParty_RickyKanto[] = {
+    {
+    .iv = 50,
+    .lvl = 49,
+    .species = SPECIES_WARTORTLE,
+    }
+};
+
+static const struct TrainerMonNoItemDefaultMoves sParty_NancyKanto[] = {
+    {
+    .iv = 50,
+    .lvl = 47,
+    .species = SPECIES_RATICATE,
+    },
+    {
+    .iv = 50,
+    .lvl = 48,
+    .species = SPECIES_PIKACHU,
+    }
+};
+
+static const struct TrainerMonNoItemDefaultMoves sParty_ElijahKanto[] = {
+    {
+    .iv = 50,
+    .lvl = 49,
+    .species = SPECIES_BUTTERFREE,
+    }
+};
+
+static const struct TrainerMonNoItemDefaultMoves sParty_IsabelleKanto[] = {
+    {
+    .iv = 50,
+    .lvl = 46,
+    .species = SPECIES_PIDGEOTTO,
+    },
+    {
+    .iv = 50,
+    .lvl = 46,
+    .species = SPECIES_PIDGEOTTO,
+    },
+    {
+    .iv = 50,
+    .lvl = 48,
+    .species = SPECIES_PIDGEOT,
+    }
+};
+
+static const struct TrainerMonNoItemDefaultMoves sParty_JeffKanto[] = {
+    {
+    .iv = 50,
+    .lvl = 47,
+    .species = SPECIES_FEAROW,
+    },
+    {
+    .iv = 50,
+    .lvl = 47,
+    .species = SPECIES_RATICATE,
+    }
+};
+
+static const struct TrainerMonNoItemDefaultMoves sParty_EddieKanto[] = {
+    {
+    .iv = 50,
+    .lvl = 50,
+    .species = SPECIES_ARBOK,
+    }
+};
+
+static const struct TrainerMonNoItemDefaultMoves sParty_HugoKanto[] = {
+    {
+    .iv = 50,
+    .lvl = 48,
+    .species = SPECIES_POLIWHIRL,
+    },
+    {
+    .iv = 50,
+    .lvl = 48,
+    .species = SPECIES_SEADRA,
+    }
+};
+
+static const struct TrainerMonNoItemDefaultMoves sParty_DillonKanto[] = {
+    {
+    .iv = 50,
+    .lvl = 48,
+    .species = SPECIES_SANDSLASH,
+    },
+    {
+    .iv = 50,
+    .lvl = 48,
+    .species = SPECIES_GOLBAT,
+    }
+};
+
+static const struct TrainerMonNoItemDefaultMoves sParty_DaveKanto[] = {
+    {
+    .iv = 50,
+    .lvl = 48,
+    .species = SPECIES_NIDORINO,
+    },
+    {
+    .iv = 50,
+    .lvl = 48,
+    .species = SPECIES_NIDORINA,
+    }
+};
+
+static const struct TrainerMonNoItemDefaultMoves sParty_JasperKanto[] = {
+    {
+    .iv = 50,
+    .lvl = 48,
+    .species = SPECIES_WEEPINBELL,
+    },
+    {
+    .iv = 50,
+    .lvl = 48,
+    .species = SPECIES_GLOOM,
+    }
+};
+
+static const struct TrainerMonNoItemDefaultMoves sParty_DarianKanto[] = {
+    {
+    .iv = 50,
+    .lvl = 48,
+    .species = SPECIES_GROWLITHE,
+    },
+    {
+    .iv = 50,
+    .lvl = 48,
+    .species = SPECIES_VULPIX,
+    }
+};
+
+static const struct TrainerMonNoItemDefaultMoves sParty_BraxtonKanto[] = {
+    {
+    .iv = 50,
+    .lvl = 50,
+    .species = SPECIES_MAGNETON,
+    }
+};
+
+static const struct TrainerMonNoItemDefaultMoves sParty_YasuKanto[] = {
+    {
+    .iv = 50,
+    .lvl = 47,
+    .species = SPECIES_RATICATE,
+    },
+    {
+    .iv = 50,
+    .lvl = 47,
+    .species = SPECIES_RATICATE,
+    },
+    {
+    .iv = 50,
+    .lvl = 48,
+    .species = SPECIES_RATICATE,
+    }
+};
+
+static const struct TrainerMonNoItemDefaultMoves sParty_DirkKanto[] = {
+    {
+    .iv = 50,
+    .lvl = 48,
+    .species = SPECIES_ELECTRODE,
+    },
+    {
+    .iv = 50,
+    .lvl = 48,
+    .species = SPECIES_MAGNETON,
+    }
+};
+
+static const struct TrainerMonNoItemDefaultMoves sParty_BernieKanto[] = {
+    {
+    .iv = 50,
+    .lvl = 47,
+    .species = SPECIES_MAGNEMITE,
+    },
+    {
+    .iv = 50,
+    .lvl = 47,
+    .species = SPECIES_MAGNEMITE,
+    },
+    {
+    .iv = 50,
+    .lvl = 49,
+    .species = SPECIES_MAGNETON,
+    }
+};

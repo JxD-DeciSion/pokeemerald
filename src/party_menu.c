@@ -3895,7 +3895,8 @@ static void DisplayCantUseSurfMessage(void)
 
 static bool8 SetUpFieldMove_Fly(void)
 {
-    if (Overworld_MapTypeAllowsTeleportAndFly(gMapHeader.mapType) == TRUE)
+    if (Overworld_MapTypeAllowsTeleportAndFly(gMapHeader.mapType) == TRUE
+     && !IsPlayerInKanto()) // There is no map of Kanto yet
         return TRUE;
     else
         return FALSE;

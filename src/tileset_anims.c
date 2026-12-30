@@ -1186,3 +1186,75 @@ static void BlendAnimPalette_BattleDome_FloorLightsNoBlend(u16 timer)
             sSecondaryTilesetAnimCallback = NULL;
     }
 }
+
+// Kanto. The tiles are the same as in FireRed.
+static const u16 sTilesetAnims_KantoGeneral_Flower_Frame0[] = INCGFX_U16("data/tilesets/primary/kanto_general/anim/flower/0.png", ".4bpp");
+static const u16 sTilesetAnims_KantoGeneral_Flower_Frame1[] = INCGFX_U16("data/tilesets/primary/kanto_general/anim/flower/1.png", ".4bpp");
+static const u16 sTilesetAnims_KantoGeneral_Flower_Frame2[] = INCGFX_U16("data/tilesets/primary/kanto_general/anim/flower/2.png", ".4bpp");
+static const u16 sTilesetAnims_KantoGeneral_Flower_Frame3[] = INCGFX_U16("data/tilesets/primary/kanto_general/anim/flower/3.png", ".4bpp");
+static const u16 sTilesetAnims_KantoGeneral_Flower_Frame4[] = INCGFX_U16("data/tilesets/primary/kanto_general/anim/flower/4.png", ".4bpp");
+
+static const u16 *const sTilesetAnims_KantoGeneral_Flower[] = {
+    sTilesetAnims_KantoGeneral_Flower_Frame0,
+    sTilesetAnims_KantoGeneral_Flower_Frame1,
+    sTilesetAnims_KantoGeneral_Flower_Frame2,
+    sTilesetAnims_KantoGeneral_Flower_Frame3,
+    sTilesetAnims_KantoGeneral_Flower_Frame4,
+};
+
+static const u16 sTilesetAnims_KantoGeneral_Water_Frame0[] = INCGFX_U16("data/tilesets/primary/kanto_general/anim/water_current_landwatersedge/0.png", ".4bpp");
+static const u16 sTilesetAnims_KantoGeneral_Water_Frame1[] = INCGFX_U16("data/tilesets/primary/kanto_general/anim/water_current_landwatersedge/1.png", ".4bpp");
+static const u16 sTilesetAnims_KantoGeneral_Water_Frame2[] = INCGFX_U16("data/tilesets/primary/kanto_general/anim/water_current_landwatersedge/2.png", ".4bpp");
+static const u16 sTilesetAnims_KantoGeneral_Water_Frame3[] = INCGFX_U16("data/tilesets/primary/kanto_general/anim/water_current_landwatersedge/3.png", ".4bpp");
+static const u16 sTilesetAnims_KantoGeneral_Water_Frame4[] = INCGFX_U16("data/tilesets/primary/kanto_general/anim/water_current_landwatersedge/4.png", ".4bpp");
+static const u16 sTilesetAnims_KantoGeneral_Water_Frame5[] = INCGFX_U16("data/tilesets/primary/kanto_general/anim/water_current_landwatersedge/5.png", ".4bpp");
+static const u16 sTilesetAnims_KantoGeneral_Water_Frame6[] = INCGFX_U16("data/tilesets/primary/kanto_general/anim/water_current_landwatersedge/6.png", ".4bpp");
+static const u16 sTilesetAnims_KantoGeneral_Water_Frame7[] = INCGFX_U16("data/tilesets/primary/kanto_general/anim/water_current_landwatersedge/7.png", ".4bpp");
+
+static const u16 *const sTilesetAnims_KantoGeneral_Water[] = {
+    sTilesetAnims_KantoGeneral_Water_Frame0,
+    sTilesetAnims_KantoGeneral_Water_Frame1,
+    sTilesetAnims_KantoGeneral_Water_Frame2,
+    sTilesetAnims_KantoGeneral_Water_Frame3,
+    sTilesetAnims_KantoGeneral_Water_Frame4,
+    sTilesetAnims_KantoGeneral_Water_Frame5,
+    sTilesetAnims_KantoGeneral_Water_Frame6,
+    sTilesetAnims_KantoGeneral_Water_Frame7,
+};
+
+static const u16 sTilesetAnims_KantoGeneral_Sand_Frame0[] = INCGFX_U16("data/tilesets/primary/kanto_general/anim/sandwatersedge/0.png", ".4bpp");
+static const u16 sTilesetAnims_KantoGeneral_Sand_Frame1[] = INCGFX_U16("data/tilesets/primary/kanto_general/anim/sandwatersedge/1.png", ".4bpp");
+static const u16 sTilesetAnims_KantoGeneral_Sand_Frame2[] = INCGFX_U16("data/tilesets/primary/kanto_general/anim/sandwatersedge/2.png", ".4bpp");
+static const u16 sTilesetAnims_KantoGeneral_Sand_Frame3[] = INCGFX_U16("data/tilesets/primary/kanto_general/anim/sandwatersedge/3.png", ".4bpp");
+static const u16 sTilesetAnims_KantoGeneral_Sand_Frame4[] = INCGFX_U16("data/tilesets/primary/kanto_general/anim/sandwatersedge/4.png", ".4bpp");
+static const u16 sTilesetAnims_KantoGeneral_Sand_Frame5[] = INCGFX_U16("data/tilesets/primary/kanto_general/anim/sandwatersedge/5.png", ".4bpp");
+static const u16 sTilesetAnims_KantoGeneral_Sand_Frame6[] = INCGFX_U16("data/tilesets/primary/kanto_general/anim/sandwatersedge/6.png", ".4bpp");
+static const u16 sTilesetAnims_KantoGeneral_Sand_Frame7[] = INCGFX_U16("data/tilesets/primary/kanto_general/anim/sandwatersedge/7.png", ".4bpp");
+
+static const u16 *const sTilesetAnims_KantoGeneral_Sand[] = {
+    sTilesetAnims_KantoGeneral_Sand_Frame0,
+    sTilesetAnims_KantoGeneral_Sand_Frame1,
+    sTilesetAnims_KantoGeneral_Sand_Frame2,
+    sTilesetAnims_KantoGeneral_Sand_Frame3,
+    sTilesetAnims_KantoGeneral_Sand_Frame4,
+    sTilesetAnims_KantoGeneral_Sand_Frame5,
+    sTilesetAnims_KantoGeneral_Sand_Frame6,
+    sTilesetAnims_KantoGeneral_Sand_Frame7,
+};
+
+static void TilesetAnim_KantoGeneral(u16 timer)
+{
+    if (timer % 8 == 0)
+        AppendTilesetAnimToBuffer(sTilesetAnims_KantoGeneral_Sand[timer / 8 % ARRAY_COUNT(sTilesetAnims_KantoGeneral_Sand)], (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(464)), 18 * TILE_SIZE_4BPP);
+    if (timer % 16 == 1)
+        AppendTilesetAnimToBuffer(sTilesetAnims_KantoGeneral_Water[timer / 16 % ARRAY_COUNT(sTilesetAnims_KantoGeneral_Water)], (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(416)), 48 * TILE_SIZE_4BPP);
+    if (timer % 16 == 2)
+        AppendTilesetAnimToBuffer(sTilesetAnims_KantoGeneral_Flower[timer / 16 % ARRAY_COUNT(sTilesetAnims_KantoGeneral_Flower)], (u16 *)(BG_VRAM + TILE_OFFSET_4BPP(508)), 4 * TILE_SIZE_4BPP);
+}
+
+void InitTilesetAnim_KantoGeneral(void)
+{
+    sPrimaryTilesetAnimCounter = 0;
+    sPrimaryTilesetAnimCounterMax = 640;
+    sPrimaryTilesetAnimCallback = TilesetAnim_KantoGeneral;
+}

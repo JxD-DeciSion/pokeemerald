@@ -1,0 +1,40 @@
+# Own texts of the Kanto maps. The dialogs from FireRed are not translated yet.
+
+# data/maps/LilycoveCity_Harbor/scripts.inc
+
+EN "My ship sails to KANTO, a region\nfar away from HOENN.\pThe TRAINERS there are tough.\nI only take aboard someone who has\lbeaten the POKéMON LEAGUE.$"
+DE "Mein Schiff fährt nach KANTO, in eine\nRegion weit weg von HOENN.\pDie TRAINER dort sind stark. Ich\nnehme nur jemanden mit, der die\lPOKéMON LIGA besiegt hat.$"
+
+EN "Oh! You're the new CHAMPION!\pMy ship sails to VERMILION CITY in\nthe KANTO region.\pWould you like to come aboard?$"
+DE "Oh! Du hast die POKéMON LIGA\nbesiegt!\pMein Schiff fährt nach ORANIA CITY\nin der Region KANTO.\pMöchtest du an Bord kommen?$"
+
+EN "All aboard!\nNext stop, VERMILION CITY!$"
+DE "Alle an Bord!\nNächster Halt: ORANIA CITY!$"
+
+EN "Come back when the sea is calling!$"
+DE "Komm wieder, wenn das Meer ruft!$"
+
+# data/maps/VermilionCity/scripts.inc
+
+EN "The door is locked.\pThere's a note on it.\n“Out for special training!”\lLT. SURGE$"
+DE "Die Tür ist verschlossen.\pDaran hängt ein Zettel.\n“Bin beim Spezialtraining!”\lMAJOR BOB$"
+
+EN "The ship to LILYCOVE CITY in HOENN\nis ready to sail.\pWould you like to come aboard?$"
+DE "Das Schiff nach SEEGRASULB CITY in\nHOENN ist bereit zum Ablegen.\pMöchtest du an Bord kommen?$"
+
+EN "All aboard!\nNext stop, LILYCOVE CITY!$"
+DE "Alle an Bord!\nNächster Halt: SEEGRASULB CITY!$"
+
+EN "Enjoy your stay in KANTO!$"
+DE "Viel Spaß in KANTO!$"
+
+# Closed ways out of the area
+
+EN "Hold it there!\nROUTE 12 is closed.\pA sleeping POKéMON is blocking the\nwhole road!$"
+DE "Halt!\nROUTE 12 ist gesperrt.\pEin schlafendes POKéMON blockiert\nden ganzen Weg!$"
+
+EN "The exit to ROUTE 2 is boarded up.$"
+DE "Der Ausgang zu ROUTE 2 ist mit\nBrettern vernagelt.$"
+
+EN "A sign says, “The UNDERGROUND PATH\nis closed for repairs.”$"
+DE "Auf dem Schild steht: “Der TUNNELPFAD\nist wegen Reparatur gesperrt.”$"

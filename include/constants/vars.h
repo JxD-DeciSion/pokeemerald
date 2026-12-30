@@ -277,6 +277,11 @@
 #define VARS_END                                         0x40FF
 #define VARS_COUNT                                       (VARS_END - VARS_START + 1)
 
+// Kanto vars (stored in gSaveBlock1Ptr->kanto). Only append here, the numbers are part of the save format.
+#define KANTO_VARS_START                                 0x4100
+#define KANTO_VARS_COUNT                                 0x40
+#define KANTO_VARS_END                                   (KANTO_VARS_START + KANTO_VARS_COUNT - 1)
+
 #define SPECIAL_VARS_START            0x8000
 // special vars
 // They are commonly used as parameters to commands, or return values from commands.

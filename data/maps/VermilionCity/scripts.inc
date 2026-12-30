@@ -1,0 +1,165 @@
+VermilionCity_MapScripts::
+	map_script MAP_SCRIPT_ON_TRANSITION, VermilionCity_OnTransition
+	.byte 0
+
+VermilionCity_OnTransition:
+	setflag FLAG_VISITED_VERMILION_CITY
+	end
+
+VermilionCity_EventScript_Woman::
+	msgbox VermilionCity_Text_GrimerMultipliesInSludge, MSGBOX_NPC
+	end
+
+VermilionCity_EventScript_OldMan1::
+	msgbox VermilionCity_Text_SSAnneHasDepartedForYear, MSGBOX_NPC
+	end
+
+VermilionCity_EventScript_OldMan2::
+	msgbox VermilionCity_Text_BuildingOnThisLand, MSGBOX_NPC
+	end
+
+VermilionCity_EventScript_Sailor::
+	msgbox VermilionCity_Text_SSAnneVisitsOnceAYear, MSGBOX_NPC
+	end
+
+VermilionCity_EventScript_Machop::
+	lock
+	faceplayer
+	waitse
+	playmoncry SPECIES_MACHOP, CRY_MODE_NORMAL
+	msgbox VermilionCity_Text_Machop, MSGBOX_DEFAULT
+	waitmoncry
+	msgbox VermilionCity_Text_MachopStompingLandFlat, MSGBOX_DEFAULT
+	release
+	end
+
+VermilionCity_EventScript_FerrySailor::
+	lock
+	faceplayer
+	msgbox VermilionCity_Text_FerrySailToHoenn, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, YES, VermilionCity_EventScript_SailToHoenn
+	msgbox VermilionCity_Text_FerryComeAgain, MSGBOX_DEFAULT
+	release
+	end
+
+@ The end of the pier, next to the sailor
+VermilionCity_EventScript_BoardFerryTrigger::
+	lockall
+	applymovement LOCALID_VERMILION_FERRY_SAILOR, Common_Movement_WalkInPlaceFasterLeft
+	applymovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFasterRight
+	waitmovement 0
+	msgbox VermilionCity_Text_FerrySailToHoenn, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, YES, VermilionCity_EventScript_SailToHoenn
+	msgbox VermilionCity_Text_FerryComeAgain, MSGBOX_DEFAULT
+	closemessage
+	applywaitmovement LOCALID_PLAYER, VermilionCity_Movement_WalkUpPier
+	releaseall
+	end
+
+VermilionCity_Movement_WalkUpPier:
+	walk_up
+	step_end
+
+VermilionCity_EventScript_SailToHoenn::
+	msgbox VermilionCity_Text_FerryAllAboard, MSGBOX_DEFAULT
+	closemessage
+	fadescreen FADE_TO_BLACK
+	playse SE_SHIP
+	waitse
+	warpsilent MAP_LILYCOVE_CITY_HARBOR, 5, 12
+	waitstate
+	releaseall
+	end
+
+VermilionCity_EventScript_CitySign::
+	msgbox VermilionCity_Text_CitySign, MSGBOX_SIGN
+	end
+
+VermilionCity_EventScript_SnorlaxNotice::
+	msgbox VermilionCity_Text_SnorlaxBlockingRoute12, MSGBOX_SIGN
+	end
+
+VermilionCity_EventScript_PokemonFanClubSign::
+	msgbox VermilionCity_Text_PokemonFanClubSign, MSGBOX_SIGN
+	end
+
+VermilionCity_EventScript_GymSign::
+	msgbox VermilionCity_Text_GymSign, MSGBOX_SIGN
+	end
+
+VermilionCity_EventScript_GymDoor::
+	msgbox VermilionCity_Text_GymDoorLocked, MSGBOX_SIGN
+	end
+
+VermilionCity_EventScript_HarborSign::
+	msgbox VermilionCity_Text_VermilionHarbor, MSGBOX_SIGN
+	end
+
+VermilionCity_Text_GrimerMultipliesInSludge:
+	.string "We're careful about pollution here.\p"
+	.string "We've heard GRIMER multiplies in\n"
+	.string "toxic sludge.$"
+
+VermilionCity_Text_SSAnneHasDepartedForYear:
+	.string "So, the S.S. ANNE has departed?\p"
+	.string "She'll be back in VERMILION about\n"
+	.string "this time next year.$"
+
+VermilionCity_Text_BuildingOnThisLand:
+	.string "I'm putting up a building on this\n"
+	.string "plot of land. I own it all.\p"
+	.string "My POKéMON is tamping the land\n"
+	.string "to lay the foundation.$"
+
+VermilionCity_Text_Machop:
+	.string "MACHOP: Guoh! Gogogoh!$"
+
+VermilionCity_Text_MachopStompingLandFlat:
+	.string "A MACHOP is stomping the land flat.$"
+
+VermilionCity_Text_SSAnneVisitsOnceAYear:
+	.string "The S.S. ANNE is a famous luxury\n"
+	.string "cruise ship.\p"
+	.string "It visits VERMILION once a year.$"
+
+VermilionCity_Text_CitySign:
+	.string "VERMILION CITY\n"
+	.string "The Port of Exquisite Sunsets$"
+
+VermilionCity_Text_SnorlaxBlockingRoute12:
+	.string "NOTICE!\p"
+	.string "ROUTE 12 may be blocked off by a\n"
+	.string "sleeping POKéMON.\p"
+	.string "Detour through ROCK TUNNEL to\n"
+	.string "LAVENDER TOWN.\p"
+	.string "VERMILION POLICE$"
+
+VermilionCity_Text_PokemonFanClubSign:
+	.string "POKéMON FAN CLUB\n"
+	.string "All POKéMON fans welcome!$"
+
+VermilionCity_Text_GymSign:
+	.string "VERMILION CITY POKéMON GYM\n"
+	.string "LEADER: LT. SURGE\l"
+	.string "The Lightning American!$"
+
+VermilionCity_Text_VermilionHarbor:
+	.string "VERMILION HARBOR$"
+
+VermilionCity_Text_GymDoorLocked:
+	.string "The door is locked.\p"
+	.string "There's a note on it.\n"
+	.string "“Out for special training!”\l"
+	.string "LT. SURGE$"
+
+VermilionCity_Text_FerrySailToHoenn:
+	.string "The ship to LILYCOVE CITY in HOENN\n"
+	.string "is ready to sail.\p"
+	.string "Would you like to come aboard?$"
+
+VermilionCity_Text_FerryAllAboard:
+	.string "All aboard!\n"
+	.string "Next stop, LILYCOVE CITY!$"
+
+VermilionCity_Text_FerryComeAgain:
+	.string "Enjoy your stay in KANTO!$"
