@@ -1,6 +1,7 @@
 #include "global.h"
 #include "m4a.h"
 #include "main.h"
+#include "pokemon_storage_system.h"
 #include "rng_id.h"
 #include "rng_menu.h"
 #include "rng_text.h"
@@ -78,8 +79,8 @@ static struct RngKept *GetKept(void)
 
     if (!kept->hasReaction)
     {
-        kept->reaction = gSaveBlock1Ptr->rngTarget.reaction;
-        kept->signals = gSaveBlock1Ptr->rngTarget.signals;
+        kept->reaction = gPokemonStoragePtr->rngTarget.reaction;
+        kept->signals = gPokemonStoragePtr->rngTarget.signals;
         kept->hasReaction = TRUE;
     }
     return kept;
@@ -187,8 +188,8 @@ bool32 RngTimer_IsTraining(void)
 
 void RngTimer_CopyToSave(void)
 {
-    gSaveBlock1Ptr->rngTarget.reaction = GetKept()->reaction;
-    gSaveBlock1Ptr->rngTarget.signals = GetKept()->signals;
+    gPokemonStoragePtr->rngTarget.reaction = GetKept()->reaction;
+    gPokemonStoragePtr->rngTarget.signals = GetKept()->signals;
 }
 
 s32 RngTimer_GetReaction(void)

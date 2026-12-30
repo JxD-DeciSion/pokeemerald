@@ -1,5 +1,6 @@
 #include "global.h"
 #include "pokemon.h"
+#include "pokemon_storage_system.h"
 #include "random.h"
 #include "rng_hud.h"
 #include "rng_id.h"
@@ -96,23 +97,23 @@ void RngId_ResetEwram(void)
 
 bool32 RngId_IsClockMode(void)
 {
-    return gSaveBlock1Ptr->rngTarget.mode == RNG_MODE_CLOCK;
+    return gPokemonStoragePtr->rngTarget.mode == RNG_MODE_CLOCK;
 }
 
 void RngId_SetClockMode(bool32 enabled)
 {
-    gSaveBlock1Ptr->rngTarget.mode = enabled ? RNG_MODE_CLOCK : RNG_MODE_EASY;
+    gPokemonStoragePtr->rngTarget.mode = enabled ? RNG_MODE_CLOCK : RNG_MODE_EASY;
 }
 
 u32 RngId_GetStartSeed(void)
 {
-    return (gSaveBlock1Ptr->rngTarget.mode == RNG_MODE_SEED) ? gSaveBlock1Ptr->rngTarget.startSeed : 0;
+    return (gPokemonStoragePtr->rngTarget.mode == RNG_MODE_SEED) ? gPokemonStoragePtr->rngTarget.startSeed : 0;
 }
 
 void RngId_SetStartSeed(u32 seed)
 {
-    gSaveBlock1Ptr->rngTarget.mode = (seed != 0) ? RNG_MODE_SEED : RNG_MODE_EASY;
-    gSaveBlock1Ptr->rngTarget.startSeed = seed;
+    gPokemonStoragePtr->rngTarget.mode = (seed != 0) ? RNG_MODE_SEED : RNG_MODE_EASY;
+    gPokemonStoragePtr->rngTarget.startSeed = seed;
 }
 
 static u32 GetClockSeconds(void)
@@ -431,14 +432,14 @@ void RngId_StartSpeech(u16 tid)
 void RngId_FinishNewGame(void)
 {
     sStage = STAGE_DONE;
-    gSaveBlock1Ptr->rngTarget.mode = sChosenMode;
+    gPokemonStoragePtr->rngTarget.mode = sChosenMode;
     sChosenMode = RNG_MODE_EASY;
     RngPlan_StartNewGame(RngId_GetTrainerId());
     RngTimer_CopyToSave();
     if (sTarget.kept.hasSettings)
     {
-        gSaveBlock1Ptr->rngTarget.settings = sTarget.kept.settings;
-        gSaveBlock1Ptr->rngTarget.filterExtra = sTarget.kept.filterExtra;
+        gPokemonStoragePtr->rngTarget.settings = sTarget.kept.settings;
+        gPokemonStoragePtr->rngTarget.filterExtra = sTarget.kept.filterExtra;
     }
 }
 

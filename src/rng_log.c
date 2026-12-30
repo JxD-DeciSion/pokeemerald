@@ -3,6 +3,7 @@
 #include "main.h"
 #include "overworld.h"
 #include "pokemon.h"
+#include "pokemon_storage_system.h"
 #include "pokemon_summary_screen.h"
 #include "random.h"
 #include "region_map.h"
@@ -103,7 +104,7 @@ static struct RngTargetList *GetList(void)
     if (kept->listOwner != trainerId)
     {
         kept->listOwner = trainerId;
-        kept->list = gSaveBlock1Ptr->rngTarget.list;
+        kept->list = gPokemonStoragePtr->rngTarget.list;
         if (kept->list.count > RNG_TARGET_LIST_SIZE)
             kept->list.count = 0;
     }
@@ -112,7 +113,7 @@ static struct RngTargetList *GetList(void)
 
 static void StoreList(void)
 {
-    gSaveBlock1Ptr->rngTarget.list = *GetList();
+    gPokemonStoragePtr->rngTarget.list = *GetList();
 }
 
 static void RemoveTarget(u32 index)
@@ -154,12 +155,12 @@ void RngList_StopAutomatic(void)
 static void MakeTarget(const struct RngListedTarget *target)
 {
     RngHud_SetTarget(target->type, target->advances, target->seed == 0);
-    gSaveBlock1Ptr->rngTarget.seed = target->seed;
+    gPokemonStoragePtr->rngTarget.seed = target->seed;
 }
 
 static bool32 IsCurrentTarget(const struct RngListedTarget *target)
 {
-    const struct RngTarget *current = &gSaveBlock1Ptr->rngTarget;
+    const struct RngTarget *current = &gPokemonStoragePtr->rngTarget;
 
     return current->active
         && current->type == target->type
@@ -189,15 +190,15 @@ bool32 RngList_Add(const struct RngListedTarget *target)
     StoreList();
 
     // This one comes before the one that the player is already aiming for
-    if (list->isAutomatic && isCurrentListed && target->seed == gSaveBlock1Ptr->rngTarget.seed
-     && target->advances < gSaveBlock1Ptr->rngTarget.advances)
+    if (list->isAutomatic && isCurrentListed && target->seed == gPokemonStoragePtr->rngTarget.seed
+     && target->advances < gPokemonStoragePtr->rngTarget.advances)
         MakeTarget(target);
     return TRUE;
 }
 
 void RngList_Update(u32 advances)
 {
-    const struct RngTarget *current = &gSaveBlock1Ptr->rngTarget;
+    const struct RngTarget *current = &gPokemonStoragePtr->rngTarget;
     struct RngTargetList *list = GetList();
     u32 i;
 

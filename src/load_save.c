@@ -35,6 +35,7 @@ EWRAM_DATA struct PokemonStorageASLR gPokemonStorage = {0};
 
 EWRAM_DATA struct LoadedSaveData gLoadedSaveData = {0};
 EWRAM_DATA u32 gLastEncryptionKey = 0;
+EWRAM_DATA bool8 gIsRngTargetMovePending = FALSE; // Whether the save file still has the RNG target at the old place
 
 // IWRAM common
 COMMON_DATA bool32 gFlashMemoryPresent = 0;
@@ -64,6 +65,31 @@ void ClearSav2(void)
 void ClearSav1(void)
 {
     CpuFill16(0, &gSaveblock1, sizeof(struct SaveBlock1ASLR));
+}
+
+// Older save files have the RNG target in SaveBlock1. Moves it from there and leaves that space empty
+void SetUpSavedRngTarget(void)
+{
+    struct RngTarget *target = &gPokemonStoragePtr->rngTarget;
+
+    gIsRngTargetMovePending = FALSE;
+    if (gPokemonStoragePtr->rngTargetVersion != RNG_TARGET_NOT_MOVED)
+        return;
+
+    CpuCopy32(gSaveBlock1Ptr->unused_3598, target, sizeof(*target));
+    CpuFill32(0, gSaveBlock1Ptr->unused_3598, sizeof(gSaveBlock1Ptr->unused_3598));
+    // Might have data from before these were unused
+    CpuFill32(0, target->unused2, sizeof(target->unused2));
+    memset(target->unused1, 0, sizeof(target->unused1));
+    gPokemonStoragePtr->rngTargetVersion = RNG_TARGET_MOVED;
+    gIsRngTargetMovePending = TRUE;
+}
+
+void ClearSavedRngTarget(void)
+{
+    CpuFill32(0, &gPokemonStoragePtr->rngTarget, sizeof(gPokemonStoragePtr->rngTarget));
+    gPokemonStoragePtr->rngTargetVersion = RNG_TARGET_MOVED;
+    gIsRngTargetMovePending = FALSE;
 }
 
 // Offset is the sum of the trainer id bytes
