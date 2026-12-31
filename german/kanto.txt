@@ -1,4 +1,4 @@
-# Own texts of the Kanto maps. The dialogs from FireRed are not translated yet.
+# Own texts of the Kanto maps. The dialogs from FireRed are in kanto_original.txt.
 
 # data/maps/LilycoveCity_Harbor/scripts.inc
 
@@ -38,3 +38,94 @@ DE "Der Ausgang zu ROUTE 2 ist mit\nBrettern vernagelt.$"
 
 EN "A sign says, “The UNDERGROUND PATH\nis closed for repairs.”$"
 DE "Auf dem Schild steht: “Der TUNNELPFAD\nist wegen Reparatur gesperrt.”$"
+
+# The guard in Route6_NorthEntrance, his text in the German FireRed is for later
+
+EN "Hi, how's it going?$"
+DE "Hallo, wie geht's?$"
+
+# Names from the German FireRed
+
+EN "ENGINEER$"
+DE "MECHANIKER$"
+
+EN "GAMER$"
+DE "SPIELER$"
+
+EN "CH'DING$"
+DE "POLENTE$"
+
+EN "ELYSSA$"
+DE "ELISA$"
+
+EN "NINA$"
+DE "RIDONINO$"
+
+EN "TURNER$"
+DE "THOMAS$"
+
+# Trainers
+
+AT gTrainers#855
+EN "KEIGO$"
+DE "NELSON$"
+
+AT gTrainers#856
+EN "RICKY$"
+DE "GÜNTHER$"
+
+AT gTrainers#857
+EN "NANCY$"
+DE "NANCY$"
+
+AT gTrainers#858
+EN "ELIJAH$"
+DE "BASTIAN$"
+
+AT gTrainers#859
+EN "ISABELLE$"
+DE "HEDWIG$"
+
+AT gTrainers#860
+EN "JEFF$"
+DE "RAPHAEL$"
+
+AT gTrainers#861
+EN "EDDIE$"
+DE "HENRY$"
+
+AT gTrainers#862
+EN "HUGO$"
+DE "JANNES$"
+
+AT gTrainers#863
+EN "DILLON$"
+DE "SÖNCKE$"
+
+AT gTrainers#864
+EN "DAVE$"
+DE "MAIK$"
+
+AT gTrainers#865
+EN "JASPER$"
+DE "KUNIBERT$"
+
+AT gTrainers#866
+EN "DARIAN$"
+DE "MARCO$"
+
+AT gTrainers#867
+EN "BRAXTON$"
+DE "DENNIS$"
+
+AT gTrainers#868
+EN "YASU$"
+DE "VALENTIN$"
+
+AT gTrainers#869
+EN "DIRK$"
+DE "DIRK$"
+
+AT gTrainers#870
+EN "BERNIE$"
+DE "HASSO$"

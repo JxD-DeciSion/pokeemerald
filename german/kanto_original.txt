@@ -1,0 +1,349 @@
+# Dialogs of the Kanto maps from the German FireRed. Written by tools/kanto/import_german.py, do not edit.
+
+# VermilionCity
+
+EN "We're careful about pollution here.\pWe've heard GRIMER multiplies in\ntoxic sludge.$"
+DE "Wir sind sehr umweltbewusst!\pWir haben gehört, dass SLEIMA sich\nin giftigem Dreck wohl fühlt und\lentwickelt!$"
+
+EN "So, the S.S. ANNE has departed?\pShe'll be back in VERMILION about\nthis time next year.$"
+DE "Die M.S. ANNE ist ausgelaufen!\pSie wird in einem Jahr wieder hier\nanlegen.$"
+
+EN "I'm putting up a building on this\nplot of land. I own it all.\pMy POKéMON is tamping the land\nto lay the foundation.$"
+DE "Ich möchte auf diesem Land bauen.\nMein POKéMON ebnet den Boden!$"
+
+EN "MACHOP: Guoh! Gogogoh!$"
+DE "MACHOLLO: Macho! MACHOLLO!$"
+
+EN "A MACHOP is stomping the land flat.$"
+DE "Ein MACHOLLO ebnet das Land!$"
+
+EN "The S.S. ANNE is a famous luxury\ncruise ship.\pIt visits VERMILION once a year.$"
+DE "Die M.S. ANNE ist ein luxuriöses\nKreuzfahrtschiff.\pWir besuchen ORANIA CITY einmal\nim Jahr.$"
+
+EN "VERMILION CITY\nThe Port of Exquisite Sunsets$"
+DE "ORANIA CITY\nDie Hafenstadt der einmaligen\lSonnenuntergänge!$"
+
+EN "NOTICE!\pROUTE 12 may be blocked off by a\nsleeping POKéMON.\pDetour through ROCK TUNNEL to\nLAVENDER TOWN.\pVERMILION POLICE$"
+DE "ACHTUNG!\pROUTE 12 wird von einem\nschlafenden POKéMON blockiert.\pUmleitung: FELSTUNNEL nach\nLAVANDIA.\pPOLIZEI VON ORANIA CITY$"
+
+EN "POKéMON FAN CLUB\nAll POKéMON fans welcome!$"
+DE "POKéMON-FANCLUB\nAlle POKéMON-Fans sind willkommen!$"
+
+EN "VERMILION CITY POKéMON GYM\nLEADER: LT. SURGE\lThe Lightning American!$"
+DE "ORANIA CITY POKéMON-ARENA\nARENALEITER: MAJOR BOB\lDer Blitzschnelle Arenaleiter!$"
+
+EN "VERMILION HARBOR$"
+DE "HAFEN VON ORANIA CITY$"
+
+# Route6
+
+EN "There aren't many bugs out here.$"
+DE "Man findet hier draußen nicht viele\nKäfer...$"
+
+EN "No!\nYou're kidding!$"
+DE "Du beliebst zu scherzen, oder?$"
+
+EN "I like bugs, so I'm going back to\nVIRIDIAN FOREST.$"
+DE "Ich gehe in den VERTANIA-WALD\nzurück. Dort gibt es mehr Käfer!$"
+
+EN "Who's there?\nQuit listening in on us!$"
+DE "Wer da? Heh, hör auf, uns heimlich\nzu belauschen!$"
+
+EN "I just can't win!$"
+DE "Ich kann einfach nie siegen!$"
+
+EN "Whisper…\nWhisper…$"
+DE "Flüster...\nTuschel...$"
+
+EN "Excuse me!\nThis is a private conversation!$"
+DE "Entschuldige, aber das hier ist\nPrivatsache!$"
+
+EN "Ugh!\nI hate losing.$"
+DE "Grr!\nIch hasse es, zu verlieren!$"
+
+EN "Whisper…\nWhisper…$"
+DE "Flüster...\nTuschel...$"
+
+EN "I've never seen you around.\nAre you good?$"
+DE "Dich habe ich noch nie gesehen!\nBist du ein guter TRAINER?$"
+
+EN "You're too good!$"
+DE "Du bist ein zu guter TRAINER!$"
+
+EN "Are my POKéMON weak?\nOr, am I just bad?\lWhich do you think?$"
+DE "Ist mein POKéMON zu schwach,\noder bin ich etwa nicht gut genug?$"
+
+EN "Me?\nWell, okay. I'll play!$"
+DE "Kämpfen? Meinst du mich?\nNa gut!$"
+
+EN "Things just didn't work…$"
+DE "Das hat nicht ganz geklappt!$"
+
+EN "I want to get stronger.\nWhat's your secret?$"
+DE "Verrätst du mir dein Geheimnis?\nIch möchte auch stärker werden!$"
+
+EN "Huh?\nYou want to talk to me?$"
+DE "Hörte ich da jemanden vom Kämpfen\nsprechen?$"
+
+EN "This stinks…\nI couldn't beat your challenge…$"
+DE "Hmm, ich hätte es besser überhört!$"
+
+EN "I should bring more POKéMON with\nme. I'll feel safer that way.$"
+DE "Zu meiner eigenen Sicherheit sollte\nich mehr POKéMON bei mir tragen!$"
+
+EN "UNDERGROUND PATH\nCERULEAN CITY - VERMILION CITY$"
+DE "TUNNELPFAD\nAZURIA CITY - ORANIA CITY$"
+
+# Route11
+
+EN "Let's go, but don't cheat!$"
+DE "Hast du Lust mit mir zu kämpfen?$"
+
+EN "Huh?\nThat's not right!$"
+DE "Hä?\nDas ist gemein!$"
+
+EN "I did my best.\nI have no regrets.$"
+DE "Immerhin habe ich es versucht!\nIch schäme mich nicht!$"
+
+EN "Win, lose, or draw!$"
+DE "Versuche dein Glück gegen mich!$"
+
+EN "Atcha!\nDidn't go my way!$"
+DE "Das Glück hat mich verlassen!$"
+
+EN "POKéMON is life!\nAnd to live is to play games!$"
+DE "Das ganze Leben ist ein\nGlücksspiel!$"
+
+EN "I just became a TRAINER.\nBut, I think I can win.$"
+DE "Ich habe gerade erst angefangen,\nPOKéMON zu trainieren!$"
+
+EN "My POKéMON couldn't win…\nHaven't they grown enough?$"
+DE "Mist!\nIch hasse schwache POKéMON!$"
+
+EN "What now?\nLeave me alone!$"
+DE "Was willst du noch?\nLass mich endlich allein!$"
+
+EN "I raised my POKéMON carefully.\nThey should be ready by now!$"
+DE "Meine POKéMON müssten bereit sein!$"
+
+EN "Bye-bye!\nThank you, and good-bye!$"
+DE "Das war schwach!$"
+
+EN "Tch…\nI better go find stronger ones!$"
+DE "Ich muss ein paar stärkere fangen!$"
+
+EN "Competition!\nI can't get enough!$"
+DE "Wettkämpfe!\nIch kann ihnen nicht widerstehen!$"
+
+EN "I had a chance!$"
+DE "Immerhin hatte ich eine Chance!$"
+
+EN "You can't be a coward in the world\nof POKéMON!$"
+DE "Feiglinge haben in der Welt der\nPOKéMON keine Chance!$"
+
+EN "I have never won before…$"
+DE "Ich habe noch nie gewonnen...$"
+
+EN "I saw this coming…$"
+DE "Das habe ich kommen sehen!$"
+
+EN "I was unlucky, as always.$"
+DE "Das war nichts als Glück.\nPurer Zufall!$"
+
+EN "Careful!\nI'm laying down some cables!$"
+DE "Vorsicht!\nIch verlege hier gerade Kabel!$"
+
+EN "That was electric!$"
+DE "Das war ein Stromschlag!$"
+
+EN "Spread the word to save energy!$"
+DE "Schone die Umwelt und spare\nEnergie!$"
+
+EN "I'm the best in my class.\nI train every morning.$"
+DE "In meiner Klasse bin ich der Beste!$"
+
+EN "Darn!\nMy POKéMON need to be stronger!$"
+DE "Ich muss meine POKéMON mehr\ntrainieren!$"
+
+EN "There's a fat POKéMON that comes\ndown from the mountains.\pI bet it'd be strong if you can\ncatch it.$"
+DE "Aus den Bergen steigt manchmal ein\ndickes POKéMON herab.\pEs ist sehr stark!\nVersuche es zu fangen!$"
+
+EN "Fwahaha!\nI have never lost!$"
+DE "Haha!\nBisher habe ich noch nie verloren!$"
+
+EN "My first loss!$"
+DE "Es gibt immer ein erstes Mal...$"
+
+EN "You were just lucky, that's all.$"
+DE "Das war purer Zufall!\nNichts als Glück!$"
+
+EN "Watch out for live wires!$"
+DE "Nimm dich vor Hochspannung in\nAcht!$"
+
+EN "Whoa!\nYou spark plug!$"
+DE "Au!\nDer Funke ist übergesprungen!$"
+
+EN "Well, better get back to work.$"
+DE "Ich mache mich besser wieder an\ndie Arbeit.$"
+
+EN "DIGLETT'S CAVE$"
+DE "DIGDAs HÖHLE$"
+
+# DiglettsCave_NorthEntrance
+
+EN "I went inside ROCK TUNNEL, but it's\npitch-black and scary in there.\pIf I could get a POKéMON to use\nFLASH and light it up…$"
+DE "Im FELSTUNNEL ist es stockdunkel\nund furchtbar gruselig!\pWenn nur ein POKéMON mit einem\nBLITZ für Licht sorgen könnte...$"
+
+# DiglettsCave_SouthEntrance
+
+EN "Well, isn't this a surprise!\nDIGLETT dug this long tunnel!\pIt goes right to VIRIDIAN CITY,\nthey tell me.$"
+DE "Das ist cool!\nDIGDA hat einen Tunnel gegraben!\pEr führt direkt nach VERTANIA\nCITY!$"
+
+# VermilionCity_House1
+
+EN "I'm the FISHING GURU!\pI simply looove fishing!\nI can't bear to go without.\pTell me, do you like to fish?$"
+DE "Ich bin der PROFIANGLER!\pIch liebe den Angelsport!\pAngelst du auch gerne?$"
+
+EN "Grand! I like your style.\nI think we can be friends.\pTake this and fish, young friend!$"
+DE "Klasse! Du bist mir sympathisch!\pNimm das hier und gehe angeln!$"
+
+EN "Fishing is a way of life!\nIt is like the finest poetry.\pFrom the seas to rivers, go out\nand land the big one, my friend.$"
+DE "Angeln ist meine Leidenschaft!\pSuche in Seen und Flüssen und\nlande den großen Fang!$"
+
+EN "Oh…\nThat's so disappointing…$"
+DE "Oh!\nDas ist so enttäuschend...$"
+
+EN "Hello there, {PLAYER}!\pHow are the fish biting?$"
+DE "Hallo, {PLAYER}!\pWie beißen die Fische?$"
+
+# VermilionCity_PokemonCenter_1F
+
+EN "Even if they are the same level,\nPOKéMON can have very different\lstats and abilities.\pA POKéMON raised by a TRAINER is\nstronger than one in the wild.$"
+DE "Auch wenn sie den gleichen Level\nhaben, können die Fähigkeiten von\lPOKéMON trotzdem verschieden sein.\pDas POKéMON eines TRAINERs ist\nstärker als ein wild lebendes.$"
+
+EN "My POKéMON was poisoned!\nIt fainted while we were walking!$"
+DE "Mein POKéMON wurde vergiftet!\nDas Gift hat es lange nach dem\lKampf besiegt!$"
+
+EN "It is true that a higher-level\nPOKéMON will be more powerful…\pBut, all POKéMON will have weak\npoints against specific types.\pSo, there appears to be no\nuniversally strong POKéMON.$"
+DE "Es stimmt, dass ein POKéMON mit\neinem hohen Level sehr stark ist...\pAllerdings haben alle POKéMON\nSchwächen. Die richtige Attacke\lkann sie leicht besiegen!\pDaher gibt es kein Universal-\nPOKéMON.$"
+
+# VermilionCity_PokemonFanClub
+
+EN "Won't you admire my PIKACHU's\nadorable tail?$"
+DE "Hat mein PIKACHU nicht einen\nwunderschönen Schweif?$"
+
+EN "Humph!\pMy PIKACHU is twice as cute as\nthat one!$"
+DE "Hmpf!\pMein PIKACHU ist viel süßer als ihr\nPOKéMON!$"
+
+EN "I just adore my SEEL!\nIt's so lovable!\pIt squeals, “Kyuuuh,” when I\nhug it!$"
+DE "Ich liebe mein JUROB!\pEs quiekt, wenn ich es in den Arm\nnehme!$"
+
+EN "Oh, dear!\pMy SEEL is far more attractive.\nBy double, I would say.$"
+DE "Du meine Güte!\pMein JUROB ist viel hübscher!$"
+
+EN "PIKACHU: Chu! Pikachu!$"
+DE "PIKACHU: Pi! Pi-ka-chu!$"
+
+EN "SEEL: Kyuoo!$"
+DE "JUROB: JUROB!$"
+
+EN "I chair the POKéMON Fan Club!\pI raise more than a hundred\nPOKéMON!\pI'm very fussy when it comes to\nPOKéMON! I surely am!\pSo…\pDid you come visit to hear about\nmy POKéMON?$"
+DE "Ich bin der Vorsitzende des\nPOKéMON-FANCLUBs!\pIch habe mehr als 100 POKéMON\ngefangen!\pIch bin sehr kleinlich, wenn es um\nPOKéMON geht!\pAlso...\pBist du hergekommen, um etwas über\nmeine POKéMON zu hören?$"
+
+EN "Good!\nThen listen up!\pMy favorite RAPIDASH…\pIt's…cute…lovely…smart… \nplus…amazing…you think so?…\loh yes…it's…stunning…\lkindly…love it!\pHug it…when…sleeping…warm\nand cuddly…spectacular…\lravishing…\l…Oops! Look at the time!\lI kept you too long!\pThanks for hearing me out!\nI want you to have this!$"
+DE "Sehr schön!\nDann höre mir zu!\pAm liebsten mag ich GALLOPA!\pEs ist... süß... schön... klug...\nund... aufregend!\lStimmst du mir zu?\lEs... ist... majestätisch...\lfreundlich... ich liebe es!\pWenn... es... schläft... warm\nund kuschelig... spektakulär...\lhinreißend...\lUps! Wie die Zeit vergeht! Ich\lhalte dich auf!\pDanke, dass du mir zugehört hast!\nNimm dieses Geschenk von mir!$"
+
+EN "Oh. Come back when you want to\nhear my story!$"
+DE "Oh. Komm wieder vorbei, wenn ich\ndir etwas erzählen soll!$"
+
+EN "Hello, {PLAYER}!\pDid you come see me about my\nPOKéMON again?\pNo?\nToo bad!$"
+DE "Hallo, {PLAYER}!\pSoll ich dir von meinen POKéMON\nerzählen?\pNein? Schade!$"
+
+EN "Our CHAIRMAN is very vocal about\nPOKéMON.$"
+DE "Der Vorsitzende redet sehr gerne\nüber POKéMON!$"
+
+EN "Let's all listen politely to other\nTRAINERS!$"
+DE "Hört anderen TRAINERn aufmerksam\nzu!$"
+
+EN "If someone brags, brag right back!$"
+DE "Wenn jemand prahlt, dann prahle\nzurück!$"
+
+# VermilionCity_House2
+
+EN "Hi!\nDo you have a {STR_VAR_1}?\pWant to trade it for my\n{STR_VAR_2}?$"
+DE "Besitzt du ein {STR_VAR_1}?\pWillst du es gegen {STR_VAR_2}\ntauschen?$"
+
+EN "Thank you!$"
+DE "Vielen Dank!$"
+
+EN "That's too bad.$"
+DE "Schade!$"
+
+EN "…This is no {STR_VAR_1}.\pIf you get one, please trade it\nto me!$"
+DE "Das ist kein {STR_VAR_1}!\pKomm wieder, wenn du eines besitzt!$"
+
+EN "How is my old {STR_VAR_2}?\pMy {STR_VAR_1} is doing great!$"
+DE "Wie geht es {STR_VAR_2}?\pMein {STR_VAR_1} fühlt sich super!$"
+
+# VermilionCity_Mart
+
+EN "I think POKéMON can be good or\nbad. It depends on the TRAINER.$"
+DE "POKéMON können gut oder böse sein.\nDas hängt ganz von ihrem TRAINER\lab!$"
+
+EN "There are wicked people who will\nuse POKéMON for criminal acts.\pTEAM ROCKET traffics in rare\nPOKéMON, for example.\pThey also abandon POKéMON that\nthey consider unpopular or useless.\pThat's the sort of horrid people\nthey are, TEAM ROCKET.$"
+DE "Es gibt böse Menschen, die POKéMON\nfür Verbrechen missbrauchen.\pDas TEAM ROCKET macht mit seltenen\nPOKéMON Geschäfte.\pDie POKéMON, die ihrer Meinung nach\nnicht selten genug sind, werden von\lihnen ausgesetzt.$"
+
+# VermilionCity_House3
+
+EN "I'm getting my PIDGEY to fly a\nletter to SAFFRON in the north.$"
+DE "Ich lasse TAUBSI einen Brief nach\nSAFFRONIA CITY im Norden bringen!$"
+
+EN "PIDGEY: Kurukkoo!$"
+DE "TAUBSI: TAUBSI!$"
+
+EN "Dear PIPPI,\nI hope to see you soon.\pI heard SAFFRON has problems with\nTEAM ROCKET.\pVERMILION appears to be safe.$"
+DE "Liebe NIKKI! Ich hoffe, wir sehen\nuns bald wieder!\pWie ich höre, stiftet das TEAM\nROCKET in SAFFRONIA CITY Unruhe!\pIn ORANIA CITY scheint es sicher\nzu sein.$"
+
+EN "I want to exchange MAIL with all\nsorts of people.\pI send my PIDGEY to a UNION ROOM\nto exchange MAIL for me.$"
+DE "Ich möchte mit allen Menschen\nBRIEFE austauschen.\pIch schicke mein TAUBSI in einen\nKONNEX-KLUB, um BRIEFE\lfür mich auszutauschen.$"
+
+# Route6_NorthEntrance
+
+EN "I'm on guard duty.\nGee, I'm thirsty, though!\pOh, wait there, the road's closed.$"
+DE "Ich schiebe hier Wache.\nOhhh... ich bin so durstig...\pHalt! Stopp!\nDer Durchgang ist gesperrt!$"
+
+# Route11_EastEntrance_1F
+
+EN "Don't you think it's hard to think\nup good names for POKéMON?\pEspecially if you've caught a\nwhole bunch?\pIn LAVENDER TOWN, there's a man\nwho rates POKéMON nicknames.\pHe can even help you rename your\nPOKéMON, too.$"
+DE "Je mehr POKéMON man fängt, desto\nschwieriger wird es, ihnen allen\lSpitznamen zu geben!\pIn LAVANDIA lebt ein Mann, der\nSpitznamen von POKéMON bewertet.\pEr nimmt auch Namensänderungen\nvor!$"
+
+EN "If you're aiming to reach LAVENDER\nTOWN, take ROCK TUNNEL.\pYou can get to ROCK TUNNEL from\nCERULEAN CITY.$"
+DE "Falls du nach LAVANDIA möchtest,\nempfehle ich dir den FELSTUNNEL.\pDu kannst den FELSTUNNEL von\nAZURIA CITY aus erreichen.$"
+
+# Route11_EastEntrance_2F
+
+EN "Let's see what the binoculars have\nto show…\pA big POKéMON is asleep on a road!$"
+DE "Du schaust durch das Fernrohr.\pMitten auf dem Weg schläft ein\ngroßes POKéMON!$"
+
+EN "Let's see what the binoculars have\nto show…\pTo get to LAVENDER TOWN from\nCERULEAN CITY…\pROCK TUNNEL appears to be a good\nroute to take.$"
+DE "Du schaust durch das Fernrohr.\pDer einzige Weg von AZURIA CITY\nnach LAVANDIA führt durch den\lFELSTUNNEL.$"
+
+EN "I'm looking for the POKéMON\n{STR_VAR_1}!\pWanna trade one for my\n{STR_VAR_2}?$"
+DE "Ich suche nach {STR_VAR_1}!\pTauschst du es gegen {STR_VAR_2}?$"
+
+EN "Hey, thanks!$"
+DE "Vielen Dank!$"
+
+EN "Awww!\nOh, well…$"
+DE "Oje!\nWenn das so ist...$"
+
+EN "What?\nThat's no {STR_VAR_1}!$"
+DE "Was?\nDas ist aber kein {STR_VAR_1}!$"
+
+EN "Isn't my old {STR_VAR_2} great?$"
+DE "Ist {STR_VAR_2} nicht cool?$"
+
+# UndergroundPath_SouthEntrance
+
+EN "People often lose things in the\ndarkness of the UNDERGROUND PATH.$"
+DE "Schon viele Leute haben Dinge auf\ndem TUNNELPFAD verloren.$"
