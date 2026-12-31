@@ -78,6 +78,15 @@ MAP_NAME := $(ROM_NAME:.gba=.map)
 MODERN_ELF_NAME := $(MODERN_ROM_NAME:.gba=.elf)
 MODERN_MAP_NAME := $(MODERN_ROM_NAME:.gba=.map)
 
+# Builds a separate ROM that lets a new game start at points for testing, see src/debug_start.c
+DEBUG ?= 0
+ifeq ($(DEBUG),1)
+  ROM_NAME := $(FILE_NAME)_debug.gba
+  OBJ_DIR_NAME := $(OBJ_DIR_NAME)_debug
+  MODERN_ROM_NAME := $(FILE_NAME)_modern_debug.gba
+  MODERN_OBJ_DIR_NAME := $(MODERN_OBJ_DIR_NAME)_debug
+endif
+
 # Pick our active variables
 ifeq ($(MODERN),0)
   ROM := $(ROM_NAME)
@@ -105,7 +114,7 @@ MID_BUILDDIR = $(OBJ_DIR)/$(MID_SUBDIR)
 SHELL := bash -o pipefail
 
 # Set flags for tools
-ASFLAGS := -mcpu=arm7tdmi --defsym MODERN=$(MODERN)
+ASFLAGS := -mcpu=arm7tdmi --defsym MODERN=$(MODERN) --defsym DEBUG=$(DEBUG)
 
 INCLUDE_DIRS := include
 INCLUDE_CPP_ARGS := $(INCLUDE_DIRS:%=-iquote %)
@@ -128,6 +137,8 @@ else
   LIBPATH := -L "$(dir $(shell $(PATH_MODERNCC) -mthumb -print-file-name=libgcc.a))" -L "$(dir $(shell $(PATH_MODERNCC) -mthumb -print-file-name=libnosys.a))" -L "$(dir $(shell $(PATH_MODERNCC) -mthumb -print-file-name=libc.a))"
   LIB := $(LIBPATH) -lc -lnosys -lgcc -L../../libagbsyscall -lagbsyscall
 endif
+# For src/debug_start.c
+CPPFLAGS += -DDEBUG=$(DEBUG)
 # Enable debug info if set
 ifeq ($(DINFO),1)
   override CFLAGS += -g

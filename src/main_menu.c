@@ -5,6 +5,7 @@
 #include "constants/songs.h"
 #include "constants/trainers.h"
 #include "data.h"
+#include "debug_start.h"
 #include "decompress.h"
 #include "event_data.h"
 #include "field_effect.h"
@@ -1058,7 +1059,11 @@ static void Task_HandleMainMenuAPressed(u8 taskId)
         {
             case ACTION_NEW_GAME:
             default:
+#if DEBUG
+                SetMainCallback2(CB2_InitDebugStartMenu); // Continues with one of the following or CB2_NewDebugGame
+#else
                 SetMainCallback2(CB2_InitNuzlockeMenu); // Continues with CB2_StartNewGameBirchSpeech
+#endif
                 DestroyTask(taskId);
                 break;
             case ACTION_CONTINUE:
